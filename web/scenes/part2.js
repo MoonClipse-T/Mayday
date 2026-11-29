@@ -34,7 +34,7 @@ const GAME={part:2, cp:null,
     await this.recap([['2091년, 목성 곁','웜홀이 열렸다'],['너머로 떠난 하위헌스 1호','대원 열두 명 · 312일째 끊긴 교신 — 그리고 일곱 달 동안 되풀이된 신호, MAYDAY'],['외부 은하 NGC 3500','전파를 거슬러, 별빛으로 거리를 재어 — 1호를 찾았다'],['1인 구조정 R-1','돌아가는 길은 하나 — 1호를 깨워, 1호를 몰고']]);
     await card('2부','Mayday_The Atrox','',4200);
     document.body.classList.remove('overfade'); FLIGHT.rig.visible=true; return this.dock(); },
-  async dock(){ await FLIGHT.run(); await this.ship(); FLIGHT.free(); GUN.held.visible=true; HELMET.on(true); return this.board(); },
+  async dock(){ SAVE.at('cockpit'); await FLIGHT.run(); await this.ship(); FLIGHT.free(); GUN.held.visible=true; HELMET.on(true); return this.board(); },
   // 지난 이야기 : 검은 화면에 한 장면씩 (화면을 누르거나 Space 로 건너뛴다)
   recap(list){ const e=document.createElement('div'); e.id='recap'; e.innerHTML='<p class="k">지난 이야기</p><h2></h2><p class="s"></p><button>건너뛰기</button>'; document.body.appendChild(e); requestAnimationFrame(()=>e.classList.add('on'));
     return new Promise(res=>{ let i=-1, tm=0, over=false; const end=()=>{ if(over) return; over=true; clearTimeout(tm); removeEventListener('keydown',kb); e.classList.remove('on'); setTimeout(()=>{ e.remove(); res(); },700); };
@@ -94,7 +94,7 @@ const GAME={part:2, cp:null,
   save(x,z,yaw,reset){ this.cp={x,z,yaw,reset}; },
 
   /* ---- ② 1호 에어록 → 복도 ---- */
-  async board(){ const f=S.flags; warp(50.43,6.6,Math.PI); P.eye=1.66; P.look=false; P.pinY=false; this.save(50.43,6.6,Math.PI); await fade(false,1800); S.phase='play'; P.free=true;
+  async board(){ SAVE.at('board'); const f=S.flags; warp(50.43,6.6,Math.PI); P.eye=1.66; P.look=false; P.pinY=false; this.save(50.43,6.6,Math.PI); await fade(false,1800); S.phase='play'; P.free=true;
     // 우주복을 입고 건너왔다 (scenes/flight.js) : VEGA 가 1호 안의 공기를 재고 → 헬멧을 벗는다 (그제야 입김이 보인다)
     if(HELMET.is){ await TALK.say([VG('기압 정상. 산소 19 퍼센트. 독성 기체 없음. 숨 쉴 수 있습니다, 크리스.'),I('…믿는다, VEGA.')]); SFX.play('airlock',{vol:.5}); SFX.play('cloth'); HELMET.on(false); await sleep(1100); }
     await TALK.say([I('…춥다. 입김이 나.'),VG('1호 비상 전력 0. 모든 문이 열린 채입니다.'),I('손전등뿐이군. …선장부터 찾는다. 레아 문 — 이 배의 선장.')]);
@@ -134,7 +134,7 @@ const GAME={part:2, cp:null,
 
   /* ---- ③ 동면 구역 C 의 생존자 ---- */
   // 4.23 사용자 : 1호에 생존자는 없다 — 생명 신호는 넉 달 전에 숨진 레아의 몸 안에서 나온다
-  async survivor(){ const f=S.flags; S.phase='play'; P.free=true;
+  async survivor(){ SAVE.at('survivor'); const f=S.flags; S.phase='play'; P.free=true;
     goal('선장 레아 문을 찾는다 — 동면 구역 C (복도 서쪽)');
     const lx=24.5, lz=-5.0, le=this.leah=await this.leahBody(lx,lz);
     BLOOD.pool(lx,lz-1,1.8); le.wear.add([[.5,.6,.85,.1,'o']]);
@@ -169,7 +169,7 @@ const GAME={part:2, cp:null,
   leahDead(){ const lx=24.5, lz=-5.0; this.leahBody(lx,lz).then(le=>{ le.wear.add([[.5,.68,.9,.11,'w'],[.5,.6,.85,.13,'b']]); le.wrap.rotation.x=-Math.PI/2+.12; }); BLOOD.pool(lx,lz-1,2.2); S.flags.leahFound=true; },
 
   /* ---- ④ 애벌레 사냥 ---- */
-  async hunt(){ const f=S.flags; S.phase='play'; P.free=true; LARVA.on=true; this.save(28.5,10.5,.69);
+  async hunt(){ SAVE.at('hunt'); const f=S.flags; S.phase='play'; P.free=true; LARVA.on=true; this.save(28.5,10.5,.69);
     const show=n=>goal(n>0?'애벌레를 모두 없앤다 — 남은 생체 반응 '+n:'');
     show(LARVA.left()); toast('시신에 다가가면 깨어난다 — 쏴라',3000);
     await new Promise(res=>{ LARVA.onKill=n=>{ show(n); if(n===0) res(); else if(n===4) TALK.say([VG('절반입니다. 남은 반응 넷.')]); };
@@ -180,7 +180,7 @@ const GAME={part:2, cp:null,
     return this.engine(); },
 
   /* ---- ⑤ 기관실 : 원자로 재가동 · 시신을 먹던 성체 ---- */
-  async engine(){ const f=S.flags, R=SHIP.rooms.engine; S.phase='play'; P.free=true; this.save(46,10.5,-Math.PI/2);
+  async engine(){ SAVE.at('engine'); const f=S.flags, R=SHIP.rooms.engine; S.phase='play'; P.free=true; this.save(46,10.5,-Math.PI/2);
     goal('기관실로 — 원자로를 다시 켠다 (복도 동쪽 끝)');
     // 원자로 옆에서 시신을 먹고 있다 (등을 돌린 채)
     const [ex,ez]=freeSpot(59.2,19.3,{r:.6}); await this.crewBody(ex+1.15,ez,Math.PI/2,3); BLOOD.pool(ex+.9,ez,2.6);
@@ -211,7 +211,7 @@ const GAME={part:2, cp:null,
     return this.escape(); },
 
   /* ---- ⑥ 함교로 → 1호를 몰고 웜홀로 ---- */
-  async escape(){ const f=S.flags; S.phase='play'; P.free=true;
+  async escape(){ SAVE.at('bridge'); const f=S.flags; S.phase='play'; P.free=true;
     if(!this.beast) this.beast=await BEAST.spawn({at:{x:57,z:18.5},face:-Math.PI/2,clip:'idle'});
     if(!STALK.on) await STALK.start({beast:this.beast,first:16,onCatch:()=>this.died()});      // 함교까지 가는 동안에도 찾아온다 — 소리가 나면 숨는다
     this.save(50,10.5,Math.PI/2,async()=>STALK.reset(18));

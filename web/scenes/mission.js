@@ -73,7 +73,7 @@ const PARALLAX={P_DEG:11, P_SEC:39600,
     const cvs=$('#c'), down=e=>{ if(!want||TALK.on) return; const p=toPaper(e); if(!p) return; stroke=[p]; }, move=e=>{ if(!stroke) return; const p=toPaper(e); if(!p) return; const q=stroke[stroke.length-1]; stroke.push(p); line(q,p,7,'#4a5060'); tex.needsUpdate=true; },
       up=()=>{ if(!stroke) return; const s=stroke; stroke=null; const ok=want.check(s);
         if(ok){ AUDIO.tone(880,.12,'sine',.08); AUDIO.tone(1320,.16,'sine',.07,.1); done.push(ok); base(); miss=0; tk.hint(''); tk.set(); if(want.more()) return; const r=want.res; want=null; r(); }
-        else { AUDIO.tone(220,.18,'square',.04); base(); miss++; tk.hint(miss>=2?want.hint:'다시 그려 보자'); } };
+        else { AUDIO.tone(220,.18,'square',.04); base(); miss++; tk.hint('다시 그려 보자'); } };      // 4.26 : 틀려도 힌트 없음
     this._t={E1,E2,Sun,Star,WALL,ext,paper,CW,CH};                    // 시험용
 
     // ---- 창가 바 의자에 앉는다 → 혼잣말 · VEGA ----
@@ -146,9 +146,9 @@ const PARALLAX={P_DEG:11, P_SEC:39600,
         <div class="eq"><span class="lhs">거리 <b>d</b><small>pc</small></span><span class="op">=</span><span class="frac"><span class="num">1</span><span class="den"><input class="bx" data-k="p" aria-label="연주 시차 (초)"><em>″</em></span></span>
           <span class="op">=</span><input class="bx" data-k="d" aria-label="거리 (pc)"></div>`,
       check:(k,v,n)=>k==='p'?(v===P?{ok:'맞아요 — '+D+'° = '+P.toLocaleString()+'″. 이제 1 ÷ p'}
-          :{no:v===D?'칸은 초(″) 단위예요. 도(°)로 넣으면 안 돼요':n<2?'다시 — 도(°)를 초(″)로':`1° = 60′ = 3600″ 이니까, ${D}° 는?`})
+          :{no:'다시 풀어 보자'})
         :Math.abs(v-d)/d<.02?{ok:'정답 — d ≈ '+numStr(d)+' pc'}
-          :{no:Math.abs(v-1/D)/(1/D)<.02?'p 는 초(″)로 바꾼 값으로 나눠야 해요':v===P?'거리는 1 ÷ p 예요':n<2?'다시 — 1 ÷ '+P.toLocaleString():'계산기에서 1 ÷ '+P+' = 을 눌러 보자'} }); },
+          :{no:'다시 풀어 보자'} }); },
 };
 
 /* ---- 동면 캡슐 잠금 : 다니엘의 쪽지 (동물 이름 암호) · 영어 네 글자 ---- */

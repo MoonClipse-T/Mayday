@@ -20,7 +20,7 @@ const JOURNEY={
   V:(t,auto)=>({who:'VEGA',ch:'구조정 AI',kind:'vega',t,auto:auto||Math.max(1800,t.length*95+800)}),
 
   /* ---- ① 발사 ---- */
-  async launch(){ const {R,C}=this; S.phase='cut'; P.free=false; goal('');
+  async launch(){ SAVE.at('launch'); const {R,C}=this; S.phase='cut'; P.free=false; goal('');
     await LEVEL.load('launch',{solid:false}); SKY.clear();
     // 새벽 하늘 : 지평선은 주황, 위로 갈수록 남색
     const sky=new THREE.Mesh(new THREE.SphereGeometry(1600,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
@@ -84,7 +84,7 @@ const JOURNEY={
     this.tick(cam); return {rig,head,cam}; },
 
   /* ---- ② 지구 궤도 출발 ---- */
-  async depart(){ const {R,C,V}=this; S.phase='cut'; P.free=false; goal('');
+  async depart(){ SAVE.at('depart'); const {R,C,V}=this; S.phase='cut'; P.free=false; goal('');
     const {head}=await this.cockpit();
     await SKY.space({dir:[0,-1,0],R:.0001,jupiter:false,sunDir:[1,.25,.3]});
     renderer.toneMappingExposure=1.05; scene.background=new THREE.Color(0x000000);
@@ -140,7 +140,7 @@ const JOURNEY={
      목성 · 위성 · 웜홀은 공간에 실제로 놓인 물체 (예전엔 카메라에 붙은 그림이라 웜홀에 들어갈 때 목성이 따라 들어왔다)
      웜홀 : 렌즈 셰이더의 방향 · 크기를 매 프레임 '내 자리에서 본' 값으로 → 다가가면 커지고, 기수를 돌리면 목성 · 웜홀이 창밖에서 제자리에 있다
      조작은 scenes/flight.js 와 같다 (화면 단추 · 키보드 · 끌기 = 기수) · 웜홀 경계에 닿으면 자동 조종으로 진입 → 터널 → 하얗게 */
-  async jupiter(){ const {C,V}=this; S.phase='cut'; P.free=false; goal('');
+  async jupiter(){ SAVE.at('jupiter'); const {C,V}=this; S.phase='cut'; P.free=false; goal('');
     await card('넉 달 뒤','목성','2091년 7월 · 웜홀까지 41만 km',3000);
     const {rig,head,cam}=await this.cockpit(); P.look=false;
     camera.far=12000; camera.updateProjectionMatrix();

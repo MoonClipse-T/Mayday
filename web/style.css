@@ -493,3 +493,9 @@ body.tp #helmet{opacity:0!important}
 #uparrow i{width:0;height:0;border-left:26px solid transparent;border-right:26px solid transparent;border-bottom:22px solid rgba(255,194,74,.9);filter:drop-shadow(0 0 6px #000);animation:uparr 1s ease-in-out infinite}
 #uparrow i:nth-child(2){animation-delay:.15s;opacity:.7} #uparrow i:nth-child(3){animation-delay:.3s;opacity:.45}
 @keyframes uparr{0%{transform:translateY(14px);opacity:0}40%{opacity:1}100%{transform:translateY(-14px);opacity:0}}
+/* 4.26 주기 그래프 48일 : 화면 가로를 거의 다 쓴다 */
+#seek .side.curve{width:min(1200px,calc(100vw - 2*var(--pad) - 16px))}
+/* 4.26 : 1부 끝 — 2부는 아직 잇지 않는다 · 시작 화면 [처음부터] · 산소 모자람 */
+#ending .soon{font-size:17px;color:var(--mute);letter-spacing:.06em}
+#restart{display:block;width:auto!important;min-width:0!important;margin:12px 0 0;min-height:40px;padding:0 20px;border:1px solid var(--hair);background:none;color:var(--mute);font-size:14px;letter-spacing:.1em}
+#helmet .hud.low{color:#ff6a4a} #helmet .hud.low .o2 i{background:#ff5a36!important;animation:o2low .8s steps(2) infinite} @keyframes o2low{50%{opacity:.35}}

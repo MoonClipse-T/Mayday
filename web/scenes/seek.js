@@ -7,6 +7,7 @@
    ⑤ 절대 등급 : 남은 별의 밝기가 되풀이되는 주기를 재고 → 같은 종류의 별 다섯에서 규칙(주기가 두 배 → 0.7 작아진다)을 찾아 절대 등급을 알아낸다 (지식이 아니라 규칙 찾기) → −4.5
    ⑥ 겉보기 등급 (4.25) : 변광성은 평균 등급을 쓴다 — 기록의 가장 밝을 때 −2.0 · 가장 밝을 때는 가장 어두울 때의 100배 → 가장 어두울 때 3.0 → 평균 0.5 (단답)
    4.25 : ⑤ ⑥ ⑦ 의 답은 밀대가 아니라 단답(숫자 자판) — 찍어서 맞히지 못하게
+   4.26 : 틀려도 힌트 없이 '다시 풀어 보자' 만 (사용자 : 힌트를 주면 너무 쉬워진다) · 주기 그래프는 48일 (되풀이가 여러 번 보이게) · 평균 등급은 한 번에
    ⑦ 거리 : 5등급 차 = 밝기 100배 → 10 pc 의 10배 = 100 pc (시험 신호로 확인)
    ⑧ 도약 : 주름길(웜홀이 열리며 시공간에 잡힌 주름 — 1호도 전파도 이 길로 왔다)을 100 pc → 소행성 지대(scenes/belt.js) → 노란 변광성 곁에 1호의 그림자 → 1부 끝 (도킹은 2부)
    홀로그램은 모두 3D (additive · 벽에 가리지 않음) · 재는 장치는 그 옆 판(#seek)
@@ -63,7 +64,7 @@ const SEEK={
   hum(){ AUDIO.tone(520,.18,'sine',.05); AUDIO.tone(780,.3,'sine',.045,.1); AUDIO.noise(.5,.04,0,4000,'highpass'); },
 
   /* ============ ① 여기는 어디 ============ */
-  async arrive(){ const {V,C}=this, {head}=this.J; S.phase='cut'; P.free=false; goal(''); stamp('구조정 R-1 · 조종석','2091.07.21 · 웜홀 통과 +00:04'); AUDIO.hum(.35,34); MUSIC.play('space',{fade:4});
+  async arrive(){ SAVE.at('seek'); const {V,C}=this, {head}=this.J; S.phase='cut'; P.free=false; goal(''); stamp('구조정 R-1 · 조종석','2091.07.21 · 웜홀 통과 +00:04'); AUDIO.hum(.35,34); MUSIC.play('space',{fade:4});
     await fade(false,2600); $('#fade').style.background=''; await card('웜홀 건너편','여기는 어디인가','지구를 떠난 지 넉 달 · 1호가 끊긴 지 열한 달',3400);
     S.phase='play'; P.look=true; let moved=0; const dh=window.dragHook; window.dragHook=(dx,dy,e)=>{ moved+=Math.abs(dx)+Math.abs(dy); dh(dx,dy,e); };
     await TALK.say([V('웜홀 통과 완료. 선체 이상 없음. 크리스, 괜찮습니까?'),C('…괜찮아.')]);
@@ -186,7 +187,7 @@ const SEEK={
     goal('1호의 옛 기록에서 — 전파가 온 쪽을 여러 날 찍은 기록을 찾는다');
     await new Promise(res=>{ go.onclick=async()=>{ if(TALK.on||sel<0) return; const k=this.ARC[sel][4]; AUDIO.click();
       if(k==='ok'){ this.ok(); heat('ok',true); s.classList.add('good'); msg.textContent='열세 빛의 밝기 — 날짜별로'; go.disabled=true; res(); return; }
-      this.no(); miss++; msg.textContent=k==='one'?'한 장뿐이다 — 밝기가 변하는지 알려면 여러 날 찍은 기록이어야 한다':k==='dir'?'방향이 다르다 — 전파는 방위 244° · 고도 +15° 에서 왔다':k==='hull'?'하늘 사진이 아니다':'이 하늘이 아니다 — 방향을 보자'; }; });
+      this.no(); miss++; msg.textContent='이 기록이 아니다 — 다시 찾아보자'; }; });
     goal(''); await sleep(900);
     await TALK.say([V('S-구역 하늘 탐사, 1호가 하루 한 장씩 열이레 동안 찍었습니다. 빛을 내는 것 열셋의 밝기를 날짜별로 그렸습니다.'),C('줄마다 색이 그대로인 것도 있고, 밝아졌다 어두워졌다 하는 것도 있다.'),V('로비 홀로그램에 열이레 치를 띄우겠습니다.')]);
     this.off('.side'); },
@@ -195,7 +196,7 @@ const SEEK={
   HZ:-5.75, EYE:{x:0,z:-7.5,yaw:Math.PI,pitch:-.03,eye:1.5},
   // 판이 다 보이는 자리 : 세로 화면이면 물러선다 · 보는 동안 화면을 돌리면 다시 맞춘다 (4.19)
   fitEye(){ this.EYE.z=Math.max(-8.6,this.HZ-Math.max(1.75,1.08/(Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*camera.aspect))); },
-  async hologram(){ this.fitEye(); this.atHolo=false; if(!this._rs){ this._rs=()=>setTimeout(()=>{ if(!this.atHolo) return; this.fitEye(); if(!camAnim) camTo({...this.EYE},.5); },120); addEventListener('resize',this._rs); }
+  async hologram(){ SAVE.at('holo'); this.fitEye(); this.atHolo=false; if(!this._rs){ this._rs=()=>setTimeout(()=>{ if(!this.atHolo) return; this.fitEye(); if(!camAnim) camTo({...this.EYE},.5); },120); addEventListener('resize',this._rs); }
     const G=this.makeBoard(); this.J.head.y=0; R1.g.add(G); G.position.set(0,1.56,this.HZ); G.rotation.y=Math.PI; this.ba=1; this.S.forEach(s=>s.a=1);
     // 바닥의 투영 장치 : 원판 · 빛기둥
     const base=this.base=new THREE.Group(); R1.g.add(base); base.position.set(0,0,this.HZ); const ring=new THREE.Mesh(new THREE.CylinderGeometry(.2,.24,.05,28),new THREE.MeshStandardMaterial({color:0x22282e,roughness:.6,metalness:.2})), lens=new THREE.Mesh(new THREE.CircleGeometry(.15,28),new THREE.MeshBasicMaterial({color:0x9fe0ff,toneMapped:false})); ring.position.y=.025; lens.rotation.x=-Math.PI/2; lens.position.y=.053; base.add(ring,lens);
@@ -226,11 +227,9 @@ const SEEK={
     let miss2=0; await new Promise(res=>{ go.onclick=async()=>{ if(done||TALK.on) return; const L=left().map(s=>s.d.n), NM=n=>this.S.find(s=>s.d.n===n).name; AUDIO.click();
         if(phase===1){ const keep=L.filter(n=>!VAR.includes(n)), lost=VAR.filter(n=>!L.includes(n));
           if(!keep.length&&!lost.length){ phase=2; this.ok(); go.textContent='이 별을 쫓는다'; await TALK.say([V('변광성 넷 — S-04, S-08, S-09, S-11.'),C('기록 조각 1 — 창밖의 별, 표면 온도 5,500 K.'),V('이 가운데 그 표면 온도인 별 하나만 남기십시오.')]); goal('2단계 — 변광성 가운데 표면 온도 5,500 K 인 별 하나만 남긴다 (별을 누르면 색이 보인다)'); upd(); return; }
-          this.no(); miss++; const Ls=[]; if(lost.length) Ls.push(V(`${ID(lost[0])} 는 밝기가 변하는 별입니다. 다시 눌러 되살리십시오.`)); if(keep.length) Ls.push(V(`${ID(keep[0])} 의 밝기는 열이레 동안 그대로였습니다.`+(keep.length>1?` 그런 별이 ${keep.length}개 남아 있습니다.`:''))); if(miss>=2) Ls.push(V('막대를 천천히 밀며 별 하나만 지켜보십시오. 커졌다 작아졌다 하면 변광성입니다.')); await TALK.say(Ls); return; }
+          this.no(); miss++; await TALK.say([V('기록과 맞지 않습니다. 다시 해 보십시오.')]); return; }
         if(L.length===1&&L[0]===this.TARGET){ done=true; this.ok(); res(); return; }
-        this.no(); miss2++; const Ls=[], wrongC=L.filter(n=>this.S.find(s=>s.d.n===n).d.c!=='y'), still=L.filter(n=>!VAR.includes(n));
-        if(still.length) Ls.push(V(`${ID(still[0])} 는 밝기가 변하지 않는 별입니다.`)); else if(!L.includes(this.TARGET)) Ls.push(V('남은 별 가운데 표면 온도 5,500 K 인 별이 없습니다. 지운 변광성을 되살려 보십시오.')); else if(wrongC.length) Ls.push(V(`${ID(wrongC[0])}, ${NM(wrongC[0])}. 표면 온도 5,500 K 인 별의 색이 아닙니다.`));
-        Ls.push(miss2<2?V('하나만 남기십시오.'):V('표면 온도가 높은 별은 파랗고, 낮은 별은 붉습니다. 5,500 K 는 태양과 비슷합니다.')); await TALK.say(Ls); }; });
+        this.no(); miss2++; await TALK.say([V(L.length===1?'기록과 맞지 않습니다. 다시 해 보십시오.':'하나만 남기십시오.')]); }; });
     TICK.splice(TICK.indexOf(f),1); el.removeEventListener('pointerdown',down); removeEventListener('pointermove',move); removeEventListener('pointerup',upx); removeEventListener('pointercancel',upx); chip.classList.remove('on'); this.off('.bot'); goal('');
     this.E.querySelector('.rec').classList.remove('on');
     // 남은 하나 : 판 가운데로 커진다
@@ -243,15 +242,15 @@ const SEEK={
   curve(g,W,H,{P,t0,days,x0=0,x1=W,y0=8,y1=H-8,color='#ffd02a',dots=false}){ g.lineWidth=2.4; g.strokeStyle=color; g.beginPath(); const n=Math.max(140,days*8); for(let i=0;i<=n;i++){ const d=i/n*days, x=x0+(x1-x0)*i/n, y=y1-(y1-y0)*this.wave(d,P,t0); i?g.lineTo(x,y):g.moveTo(x,y); } g.stroke();
     if(dots){ g.fillStyle='#fff'; for(let d=0;d<=days;d++){ g.beginPath(); g.arc(x0+(x1-x0)*d/days,y1-(y1-y0)*this.wave(d,P,t0),4.4,0,7); g.fill(); } } },
   async absolute(){ const {V,C}=this;
-    const s=this.side('<p class="hd">S-09 · 열이레 동안의 밝기</p><canvas class="lc" width="1120" height="420"></canvas><div class="row"><p class="read">두 막대 사이 <b>0.0</b>일</p><button class="go">주기로 기록</button></div><p class="msg">두 막대를 끌어, 밝기가 <b>한 번 되풀이되는 데 걸리는 날수</b>를 재자</p>','curve');
-    const cv=s.querySelector('canvas'), g=cv.getContext('2d'), W=1120, H=420, X0=92, X1=W-96, Y0=44, Y1=H-70, D=16, x=d=>X0+(X1-X0)*d/D, rd=s.querySelector('.read b'), msg=s.querySelector('.msg'), bar=[1,6]; let dr=-1;
-    const draw=()=>{ g.clearRect(0,0,W,H); g.font='24px "IBM Plex Mono","IBM Plex Sans KR",monospace'; g.textAlign='center'; g.fillStyle='rgba(191,230,255,.75)'; g.strokeStyle='rgba(159,216,255,.16)'; g.lineWidth=1.5; for(let d=0;d<=D;d++){ g.beginPath(); g.moveTo(x(d),Y0-14); g.lineTo(x(d),Y1+14); g.stroke(); if(d%2===0) g.fillText(d+1,x(d),Y1+44); } g.textAlign='left'; g.fillText('일째',X1+24,Y1+44); g.fillText('밝음',6,Y0+10); g.fillText('어두움',6,Y1+4);
+    const s=this.side('<p class="hd">S-09 · 1호가 따로 남긴 관측 기록 — 48일 동안의 밝기</p><canvas class="lc" width="1800" height="420"></canvas><div class="row"><p class="read">두 막대 사이 <b>0.0</b>일</p><button class="go">주기로 기록</button></div><p class="msg">두 막대를 끌어, 밝기가 <b>한 번 되풀이되는 데 걸리는 날수</b>를 재자</p>','curve');
+    const cv=s.querySelector('canvas'), g=cv.getContext('2d'), W=1800, H=420, X0=92, X1=W-96, Y0=44, Y1=H-70, D=48, x=d=>X0+(X1-X0)*d/D, rd=s.querySelector('.read b'), msg=s.querySelector('.msg'), bar=[1,6]; let dr=-1;
+    const draw=()=>{ g.clearRect(0,0,W,H); g.font='24px "IBM Plex Mono","IBM Plex Sans KR",monospace'; g.textAlign='center'; g.fillStyle='rgba(191,230,255,.75)'; g.strokeStyle='rgba(159,216,255,.16)'; g.lineWidth=1.5; for(let d=0;d<=D;d++){ g.beginPath(); g.moveTo(x(d),Y0-14); g.lineTo(x(d),Y1+14); g.stroke(); if(d%4===0) g.fillText(d+1,x(d),Y1+44); } g.textAlign='left'; g.fillText('일째',X1+24,Y1+44); g.fillText('밝음',6,Y0+10); g.fillText('어두움',6,Y1+4);
       this.curve(g,W,H,{P:this.PERIOD,t0:3,days:D,x0:X0,x1:X1,y0:Y0,y1:Y1,dots:true});
       const [a,b]=[Math.min(...bar),Math.max(...bar)]; g.fillStyle='rgba(255,90,54,.1)'; g.fillRect(x(a),Y0-14,x(b)-x(a),Y1-Y0+28); bar.forEach(d=>{ g.strokeStyle='#ff5a36'; g.lineWidth=4; g.beginPath(); g.moveTo(x(d),Y0-24); g.lineTo(x(d),Y1+14); g.stroke(); g.fillStyle='#ff5a36'; g.beginPath(); g.arc(x(d),Y0-24,15,0,7); g.fill(); }); rd.textContent=(b-a).toFixed(1); };
     const dayAt=e=>{ const r=cv.getBoundingClientRect(); return clamp(((e.clientX-r.left)/r.width*W-X0)/(X1-X0)*D,0,D); }; draw();
     this.grab(cv,{down:e=>{ const d=dayAt(e); dr=Math.abs(d-bar[0])<=Math.abs(d-bar[1])?0:1; bar[dr]=d; draw(); },move:e=>{ let d=dayAt(e); const n=Math.round(d*2)/2; if(Math.abs(n-d)<.14) d=n; bar[dr]=d; draw(); }});
     goal('S-09 의 밝기가 되풀이되는 주기를 잰다'); let miss=0;
-    await new Promise(res=>{ s.querySelector('.go').onclick=()=>{ if(TALK.on) return; const d=Math.abs(bar[0]-bar[1]); if(Math.abs(d-this.PERIOD)<=.35){ this.ok(); msg.textContent='주기 8일 — 기록했다'; s.classList.add('good'); setTimeout(res,1100); } else { this.no(); miss++; msg.textContent=miss<2?d.toFixed(1)+'일 뒤에는 밝기가 처음과 다르다 — 다시 재자':'가장 밝은 날에서 다음 가장 밝은 날까지 재 보자'; } }; });
+    await new Promise(res=>{ s.querySelector('.go').onclick=()=>{ if(TALK.on) return; const d=Math.abs(bar[0]-bar[1]); if(Math.abs(d-this.PERIOD)<=.35){ this.ok(); msg.textContent='주기 8일 — 기록했다'; s.classList.add('good'); setTimeout(res,1100); } else { this.no(); miss++; msg.textContent='다시 재 보자'; } }; });
     this.off('.side'); goal('');
     await TALK.say([V('S-09. 주기 8일.'),V('우리은하의 기록에서 같은 종류의 별 다섯을 찾았습니다. 가까이 있어, 절대 등급을 이미 아는 별들입니다.'),C('규칙이 있는지 보자. 무엇이 변할 때 절대 등급이 따라 변하는지.')]);
     // 카드 여섯 : 끌어서 순서를 바꾼다
@@ -262,28 +261,22 @@ const SEEK={
     const m2=q.querySelector('.msg'), A=this.ask(q.querySelector('.ask'),{unit:'등급',go:q.querySelector('.go')});
     goal('규칙을 찾아 S-09 의 절대 등급을 알아낸다'); miss=0;
     await new Promise(res=>{ q.querySelector('.go').onclick=()=>{ if(TALK.on) return; const v=A.v; if(isNaN(v)){ m2.textContent='숫자를 넣자 (자판의 − 는 음수)'; return; } if(Math.abs(v-this.ABS)<.051){ this.ok(); els[3].querySelector('dd.ab').textContent=this.N(this.ABS); q.classList.add('good'); m2.textContent='절대 등급 '+this.N(this.ABS)+' — 규칙에 꼭 맞는다'; order.sort((a,b)=>this.CARDS[a].P-this.CARDS[b].P); place(); setTimeout(res,2600); }
-      else { this.no(); miss++; A.clear(); m2.textContent=miss<2?this.N(v)+' 이면 규칙에서 벗어난다':miss<4?'주기가 짧은 것부터 늘어놓고, 절대 등급이 얼마씩 달라지는지 보자':'주기가 두 배가 될 때마다 절대 등급은 얼마씩 작아지는가?'; } }; });
+      else { this.no(); miss++; A.clear(); m2.textContent='다시 풀어 보자'; } }; });
     removeEventListener('resize',rs); this.off('.side'); goal('');
     await TALK.say([C('주기가 두 배가 될 때마다 절대 등급이 0.7씩 작아진다. 천천히 숨 쉬는 별일수록 실제로 더 밝아.'),V('S-09 의 절대 등급, '+this.N(this.ABS)+'.'),V('헨리에타 리비트가 1912년에 찾아낸 규칙입니다.'),C('이제 이 별이 여기서 얼마나 밝게 보이는지만 재면 된다.')]); },
 
   /* ============ ⑥ 겉보기 등급 : 광도계 ============ */
   async apparent(){ const {V,C}=this;
-    await TALK.say([V('S-09 는 8일마다 밝아졌다 어두워졌다 합니다. 이런 별의 겉보기 등급은 가장 밝을 때와 가장 어두울 때 등급의 평균으로 씁니다.'),V('1호의 기록에 따르면 가장 밝을 때 −2.0 등급. 그리고 가장 밝을 때는 가장 어두울 때보다 밝기가 100배입니다.'),C('그럼 가장 어두울 때는 몇 등급이지.')]);
-    const s=this.side('<p class="hd">S-09 의 겉보기 등급 — 평균 밝기를 등급으로</p><canvas width="1120" height="330"></canvas><p class="note">기록 : 가장 밝을 때 <b>−2.0 등급</b> · 가장 밝을 때의 밝기 = 가장 어두울 때의 <b>100배</b></p><div class="dialrow"><p class="lb q"></p><div class="ask"></div><button class="go">기록</button></div><p class="msg">등급이 작을수록 밝다</p>','mag');
+    await TALK.say([V('S-09 는 8일마다 밝아졌다 어두워졌다 합니다. 이런 별의 겉보기 등급은 가장 밝을 때와 가장 어두울 때 등급의 평균으로 씁니다.'),V('1호의 기록에 따르면 가장 밝을 때 −2.0 등급. 그리고 가장 밝을 때는 가장 어두울 때보다 밝기가 100배입니다.'),C('평균 등급을 구해 보자.')]);
+    const s=this.side('<p class="hd">S-09 의 겉보기 등급 — 평균 밝기를 등급으로</p><canvas width="1120" height="330"></canvas><p class="note">기록 : 가장 밝을 때 <b>−2.0 등급</b> · 가장 밝을 때의 밝기 = 가장 어두울 때의 <b>100배</b></p><div class="dialrow"><p class="lb q"></p><div class="ask"></div><button class="go">기록</button></div><p class="msg"></p>','mag');
     const cv=s.querySelector('canvas'), g=cv.getContext('2d'), W=1120, H=330, X0=60, X1=W-250, Y0=50, Y1=H-46, msg=s.querySelector('.msg'), q=s.querySelector('.q'), go=s.querySelector('.go'), A=this.ask(s.querySelector('.ask'),{unit:'등급',go});
     const draw=(lo,avg)=>{ g.clearRect(0,0,W,H); this.curve(g,W,H,{P:this.PERIOD,t0:3,days:24,x0:X0,x1:X1,y0:Y0,y1:Y1});
       const ln=(y,c,dash,t)=>{ g.setLineDash(dash); g.strokeStyle=c; g.lineWidth=2.5; g.beginPath(); g.moveTo(X0,y); g.lineTo(X1+14,y); g.stroke(); g.setLineDash([]); g.fillStyle=c; g.font='500 27px "IBM Plex Sans KR",sans-serif'; g.textAlign='left'; g.fillText(t,X1+26,y+9); };
       ln(Y0,'#ffe9a8',[10,8],'가장 밝을 때 −2.0'); ln(Y1,'#9fd8ff',[10,8],'가장 어두울 때 '+(lo===undefined?'?':this.N(lo))); if(avg!==undefined) ln((Y0+Y1)/2,'#6dffb0',[],'평균 '+this.N(avg)); };
-    draw(); let miss=0;
-    // ① 가장 어두울 때
-    q.textContent='가장 어두울 때의 등급'; goal('S-09 가 가장 어두울 때의 등급을 구한다');
-    await new Promise(res=>{ go.onclick=()=>{ if(TALK.on) return; const v=A.v; if(isNaN(v)) return; if(Math.abs(v-this.MIN)<.051){ this.ok(); draw(this.MIN); msg.textContent='밝기 100배 = 5등급 차이 — 가장 어두울 때 '+this.N(this.MIN)+' 등급'; A.clear(); res(); return; }
-      this.no(); miss++; A.clear(); msg.textContent=v<this.MAX?'등급이 작을수록 밝다 — 어두울 때는 −2.0 보다 큰 수':miss<2?this.N(v)+' 등급이면 밝기 차이가 100배가 아니다':'1등급 차이 ≈ 2.5배 · 5등급 차이 = 정확히 100배'; }; });
-    await sleep(900);
-    // ② 평균
-    q.textContent='평균 등급 (겉보기 등급)'; msg.textContent='가장 밝을 때와 가장 어두울 때 등급의 평균'; goal('두 등급의 평균 — S-09 의 겉보기 등급을 구한다'); miss=0;
+    draw();
+    q.textContent='평균 등급 (겉보기 등급)'; goal('S-09 의 평균 등급 — 겉보기 등급을 구한다');
     await new Promise(res=>{ go.onclick=()=>{ if(TALK.on) return; const v=A.v; if(isNaN(v)) return; if(Math.abs(v-this.APP)<.051){ this.ok(); draw(this.MIN,this.APP); s.classList.add('good'); msg.textContent='겉보기 등급 '+this.N(this.APP); setTimeout(res,1700); return; }
-      this.no(); miss++; A.clear(); msg.textContent=miss<2?this.N(v)+' 은 평균이 아니다':'(−2.0 + 3.0) ÷ 2'; }; });
+      this.no(); A.clear(); msg.textContent='다시 풀어 보자'; }; });
     this.off('.side'); goal(''); await TALK.say([V('S-09 의 겉보기 등급, '+this.N(this.APP)+'.'),C('겉보기 등급 '+this.N(this.APP)+'. 절대 등급 '+this.N(this.ABS)+'.'),C('절대 등급은 별을 10 pc 에 놓았다고 쳤을 때의 등급. …실제로는 그보다 어둡게 보인다. 10 pc 보다 멀다는 뜻이지.')]); },
 
   /* ============ ⑦ 거리 ============ */
@@ -301,7 +294,7 @@ const SEEK={
     const A=this.ask(s.querySelector('.ask'),{unit:'배',go:s.querySelector('.go'),on:x=>{ n=Number.isInteger(x)&&x>=1&&x<=20?x:1; draw(); }}); goal('겉보기 등급과 절대 등급을 견줘 거리를 알아낸다'); const R=k=>k>=10?Math.round(k):k.toFixed(1);
     await new Promise(res=>{ let busyP=false; s.querySelector('.go').onclick=async()=>{ if(TALK.on||busyP) return; const a=A.v; if(!(a>=1)||!Number.isInteger(a)){ msg.textContent='1 보다 큰 자연수를 넣자'; return; } n=a; busyP=true; AUDIO.tone(1400,.2,'sine',.06); msg.textContent='신호를 보냈다…'; await over(1.1,(e,k)=>{ ping=k; draw(); }); ping=0; draw(); busyP=false; const r=100/(n*n);
         if(n===this.MULT){ this.ok(); s.classList.add('good'); AUDIO.radio(1.6); msg.textContent='되돌아왔다 — 100 pc. S-09 는 거기 있다'; setTimeout(res,2400); return; }
-        this.no(); miss++; msg.textContent=(r>1?`빈 공간이다. ${n*10} pc 라면 별이 지금보다 ${R(r)}배 밝게 보여야 한다`:`빈 공간이다. ${n*10} pc 라면 별이 지금보다 ${R(1/r)}배 어둡게 보여야 한다`)+(miss>=2?' · 5등급 차이는 밝기 100배':''); A.clear(); }; });
+        this.no(); miss++; msg.textContent='빈 공간이다 — 다시 풀어 보자'; A.clear(); }; });
     this.off('.side'); goal(''); await TALK.say([C('등급 차이 5. 밝기로는 100배. 빛은 거리의 제곱으로 퍼지니까, 10배 멀다. 10 pc 의 10배 — 100 pc.'),V('시험 신호가 되돌아왔습니다. 100 pc. 1호의 전파와 같은 자리입니다.'),C('…찾았다.'),
       C('그런데 100 pc 면 빛으로도 326년이야. 1호가 거기까지 어떻게 갔지?'),V('제 힘으로 간 것이 아닙니다. 웜홀이 열릴 때 이 은하의 시공간에도 주름이 잡혔습니다. 1호는 그 주름에 휩쓸려 갔습니다.'),V('1호의 전파도 주름을 타고 왔습니다. 그래서 우리가 들을 수 있었습니다.'),C('그럼 우리도 그 길을 탈 수 있겠군.'),V('방향은 전파에서, 거리는 별빛에서 얻었습니다. 둘이 맞아야 1호 곁에서 내립니다. 조종석으로 오십시오.')]); },
   async closeHolo(){ this.live=false; this.atHolo=false; prefetch(['r1_ext','rocks']); this.hum(); S.phase='cut'; this.E.classList.remove('on'); await this.show(this.board,false,.8); R1.g.remove(this.board); R1.g.remove(this.base); this.dim(1,1.4); await camTo({z:-7.2,eye:1.66,pitch:0},.8); window.dragHook=(dx,dy,e)=>{ if(R1.seated){ const h=this.J.head,k=IS_TOUCH?.004:.003; h.y=clamp(h.y-dx*k,-1.1,1.1); h.p=clamp(h.p-dy*k,-.6,.5); return; } const k=e&&e.pointerType==='touch'?.0048:.0032; P.yaw-=dx*k; P.pitch=clamp(P.pitch-dy*k,-1.3,1.3); }; S.phase='play'; P.free=true; },
@@ -313,7 +306,7 @@ const SEEK={
     this.grab(slot,{down:ev=>{ on=true; last=ev.clientY; },move:ev=>{ const d=(last-ev.clientY)/Math.max(60,slot.clientHeight-40); last=ev.clientY; setK(k+d); },up:()=>on=false});
     let nt=0; await until(dt=>{ if(keys.KeyW||keys.ArrowUp) setK(k+dt*.7); else if(!on&&k>0) setK(k-dt*.25); nt-=dt; if(k>.05&&nt<=0){ nt=.14; AUDIO.noise(.3,.05+.12*k,0,200+500*k); } return k>=.995; });
     goal(''); this.off('.bot'); return th; },
-  async warp(){ const {V,C}=this, {rig,head}=this.J; loadGLB('ship_ext').then(h=>this.hull=h); await R1.task('seat','조종석으로 — 주름길 도약 100 pc'); await R1.sit(); head.y=0; head.p=-.02; S.phase='play'; P.free=false; window.dragHook=()=>{}; this.dim(.35,1);
+  async warp(){ SAVE.at('warp'); const {V,C}=this, {rig,head}=this.J; loadGLB('ship_ext').then(h=>this.hull=h); await R1.task('seat','조종석으로 — 주름길 도약 100 pc'); await R1.sit(); head.y=0; head.p=-.02; S.phase='play'; P.free=false; window.dragHook=()=>{}; this.dim(.35,1);
     stamp('구조정 R-1 · 조종석','2091.07.22 · 도약 100 pc');
     await TALK.say([V('방향, 1호의 전파. 거리, 100 pc. 주름길 입구를 열었습니다.'),{who:'크리스',ch:'무전',kind:'me',t:'…기다려, 1호. 지금 간다.'}]);
     const th=await this.throttle('추력 손잡이를 끝까지 민다',byDevice('추력 손잡이를 위로 끝까지 민다 (또는 W)','추력 손잡이를 위로 끝까지 민다')), z0=th?th.userData.z0:0; S.phase='cut'; AUDIO.tone(50,7,'sawtooth',.07,0,60); AUDIO.noise(6,.22,0,500); SFX.play('thruster',{vol:1});
@@ -322,7 +315,7 @@ const SEEK={
     let t=0; await until(dt=>{ t+=dt; const s=Math.min(1,t/4.2), v=4+s*s*260, len=.05+s*s*34; st.forEach((o,i)=>{ o.z-=v*dt; if(o.z<-4){ o.z=160; o.a=Math.random()*6.283; } const x=Math.cos(o.a)*o.r, y=Math.sin(o.a)*o.r; pos.set([x,y,o.z,x,y,o.z+len],i*6); }); ge.attributes.position.needsUpdate=true; ln.material.opacity=Math.min(.9,t*.8); camera.fov=70+s*s*26; camera.updateProjectionMatrix(); head.sx=(Math.random()-.5)*.016*s; head.sy=(Math.random()-.5)*.016*s; SKY.U.tun.value=0; return t>5.4; });
     const fe=$('#fade'); fe.style.background='#fff'; AUDIO.noise(1,.5,0,700); fade.next='주름길에서 튕겨 나가는 중'; await fade(true,350); rig.remove(ln); camera.fov=70; camera.updateProjectionMatrix(); head.sx=head.sy=0; if(th) th.position.z=z0; AUDIO.hum(.25,30); await BELT.run('fly'); await this.found(); },
   // 도착 : 노란 변광성 · 그 앞을 지나는 1호의 그림자
-  async found(){ const {V,C}=this, {rig,head}=this.J; await SKY.space({dir:[0,0,-1],R:.0001,jupiter:false,sunDir:[0,0,1],far:true,sunI:.05}); scene.background=new THREE.Color(0x000000);
+  async found(){ SAVE.at('found'); const {V,C}=this, {rig,head}=this.J; await SKY.space({dir:[0,0,-1],R:.0001,jupiter:false,sunDir:[0,0,1],far:true,sunI:.05}); scene.background=new THREE.Color(0x000000);
     rig.position.set(0,0,0); rig.quaternion.set(0,0,0,1); head.y=0; head.p=-.02;
     // 별 : 노란 공 + 둘레 빛 — 여드레에 한 번 숨을 쉰다 (지금은 어두워지는 중)
     const sd=new THREE.Vector3(-.16,.1,1).normalize(), SP=sd.clone().multiplyScalar(860), star=new THREE.Mesh(new THREE.SphereGeometry(62,48,32),new THREE.ShaderMaterial({uniforms:{t:{value:0},k:{value:1}},vertexShader:'varying vec3 vN; varying vec3 vP; varying vec3 vV; void main(){ vP=position; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.0); vV=normalize(cameraPosition-w.xyz); gl_Position=projectionMatrix*viewMatrix*w; }',

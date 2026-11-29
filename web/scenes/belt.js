@@ -1,9 +1,12 @@
 /* ============================================================
    소행성 지대 (4.17) — 주름길에서 튕겨 나온 곳 : 1호 앞을 막은 돌의 무리 (1부 · scenes/seek.js 의 도약과 1호 사이)
-   ① 비행 : 화면을 끌어 기수를 돌려 돌을 피한다 (부딪히면 선체가 깎이고 밀려난다) — 4.25 : 붉은 고리 없음 · 갑자기 날아드는 돌(약 10초마다 · 배를 쫓아온다) → 1분 안에 다섯 번
+   ① 비행 : 화면을 끌어 기수를 돌려 돌을 피한다 (부딪히면 선체가 깎이고 밀려난다) — 4.26 : 붉은 고리 없음 · 돌이 빽빽 · 빠르게 날아드는 돌(쫓아오지 않는다 — 빨리 틀면 피한다) · 다섯 번 맞거나 90초를 버티면 큰 충돌
    ② 충돌 : 앞에서 큰 돌 둘이 부서진다 → 파편 하나가 R-1 을 친다 → 불이 나가고 배가 돈다 → 별이 흐르는 쪽으로 끌어 멈춘다
    ③ 나갈 채비 : 홀로그램의 붉은 점 = 엔진 냉각관 → 우주복 → 칸막이를 닫고 공기를 뺀다 → 외부 해치
    ④ 선체 위 : 안전줄을 걸고 손잡이를 하나씩 잡아 옮겨 간다 (손이 실제로 잡는다)
+      4.26 : 1인칭 터치 · 아무것도 알려 주지 않는다 — 고리 · 손잡이 · 고장 난 곳을 스스로 찾아 누른다 (BELT.nav)
+        고리 둘 (해치 옆 A1 · 선체 위 가운데 A2) — A1 에만 걸면 줄이 손잡이 5 까지 · 고리 없이 해치를 벗어나면 떠내려가 '우주 미아' → 해치로
+        산소는 선외 활동 동안 초당 0.2 % (약 8분 · 대화 중엔 멈춤) — 바닥나면 해치 앞(site)부터 다시 · 놀라면 숨이 가빠진다 (HELMET.rate)
    ⑤ 수리 앞 절반 : 밸브를 잠근다 → 박힌 것을 좌우로 흔들어 헐겁게 → (4.25) 화면을 위로 끌어 뽑는다 = 돌이 아니라 1호의 외판
    ⑥ 돌 무리 : 방열판 뒤에 숨는다 → (4.25) 숨자마자 쏟아진다 · 20초 버티면 → 큰 돌이 방열판을 치고 → 내던져진다 → 안전줄을 당겨 돌아온다
    ⑦ 수리 뒤 절반 : 찢어진 끝을 떼고 → 새 관을 맞춰 끼우고 → 볼트 둘을 알맞게 조이고 → 밸브를 연다 (압력계가 초록으로)
@@ -39,14 +42,14 @@ const BELT={
     // 돌
     this.geo=[0,1,2,3].map(i=>{ let g=null; rk.traverse(o=>{ if(o.isMesh&&o.name==='rock'+i) g=o.geometry; if(o.isMesh) this.rmat=o.material; }); return g; }); this.rmat.metalness=0; this.rmat.roughness=1; this.rmat.color.setScalar(1.35);
     this.pebG=this.pebG||new THREE.DodecahedronGeometry(1,0);      // 잔돌은 면이 적은 것으로 (디벗)
-    this.near=this.field(LITE?88:150); this.far=this.field(LITE?40:64);
+    this.near=this.field(LITE?130:220); /* 4.26 : 더 빽빽하게 */ this.far=this.field(LITE?40:64);
     this.tick(dt=>{ this.upd(this.near,dt); this.upd(this.far,dt); });
     // 먼지
     { const N=LITE?400:900, pos=new Float32Array(N*3); for(let i=0;i<N*3;i++) pos[i]=(Math.random()-.5)*90; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); const pt=this.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xc9b48e,size:.08,transparent:true,opacity:.5,depthWrite:false}))); pt.frustumCulled=false;
       this.tick(()=>{ const c=camera.position, o=[c.x,c.y,c.z]; for(let i=0;i<N*3;i++){ const d=pos[i]-o[i%3]; if(d>45) pos[i]-=90; else if(d<-45) pos[i]+=90; } g.attributes.position.needsUpdate=true; }); }
     // 겉모습
     if(!this.ext){ this.ext=ext; ext.traverse(o=>{ if(!o.isMesh) return; const m=o.material; m.metalness=Math.min(.3,m.metalness); if(/hull|foil|strip|rad|steel|rail|org|red/.test(m.name)) m.side=THREE.FrontSide; }); }
-    R1.g.add(ext); this.objs.push(ext); ext.visible=false; const N=n=>ext.getObjectByName(n); this.N=N; N('anchor').position.set(1.24,1.78,-12.02); this.reset();
+    R1.g.add(ext); this.objs.push(ext); ext.visible=false; const N=n=>ext.getObjectByName(n); this.N=N; N('anchor').position.set(1.24,1.78,-12.02); if(!N('anchor2')){ const a2=N('anchor').clone(); a2.name='anchor2'; a2.position.set(.42,2.9,-9.0); a2.rotation.set(-Math.PI/2,0,0); ext.add(a2); }      /* 4.26 : 선체 위 가운데 두 번째 고리 (BELT.A2) */ this.reset();
     // 붉은 비상등 · 헬멧 등 (빛은 처음에 다 만들어 둔다 — 나중에 더하면 화면이 멈칫한다)
     this.rl=new THREE.PointLight(0xff2a12,0,9,1.4); this.rl.userData.holo=true; this.rl.position.set(0,2.0,-5.2); this.add(this.rl,R1.g);
     this.hl=new THREE.SpotLight(0xeaf2ff,0,11,.55,.7,1.2); this.hl.position.set(0,.12,0); this.hl.target.position.set(0,-.25,-3); this.add(this.hl,camera); this.add(this.hl.target,camera);
@@ -59,35 +62,36 @@ const BELT={
   /* ---- 돌 무리 : 모양 넷을 여러 개씩 한 번에 그린다 ---- */
   field(n){ const per=Math.ceil(n/4), I=this.geo.map(g=>{ const m=new THREE.InstancedMesh(g,this.rmat,per); m.frustumCulled=false; this.add(m); return m; }), L=[]; for(let i=0;i<per*4;i++) L.push({k:i%4,j:i/4|0,p:new THREE.Vector3(0,0,-9999),q:new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.random()*6,Math.random()*6,0)),ax:new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize(),ws:.1+Math.random()*.5,r:3,v:new THREE.Vector3()}); return {I,L}; },
   _m:new THREE.Matrix4(), _q:new THREE.Quaternion(), _s:new THREE.Vector3(),
-  upd(F,dt){ for(const o of F.L){ o.p.addScaledVector(o.v,dt); o.q.premultiply(this._q.setFromAxisAngle(o.ax,o.ws*dt)); F.I[o.k].setMatrixAt(o.j,this._m.compose(o.p,o.q,this._s.setScalar(o.r))); } F.I.forEach(m=>m.instanceMatrix.needsUpdate=true); },
+  upd(F,dt){ const kc=this.keepOut&&F===this.near&&R1.g?R1.g.localToWorld(V3(0,1,-5)):null; for(const o of F.L){ o.p.addScaledVector(o.v,dt);
+      if(kc){ const d=o.p.clone().sub(kc), L=d.length(), mn=o.r+16; if(L<mn){ d.divideScalar(L||1); o.p.copy(kc).addScaledVector(d,mn); const vn=o.v.dot(d); if(vn<0) o.v.addScaledVector(d,-2*vn); } } o.q.premultiply(this._q.setFromAxisAngle(o.ax,o.ws*dt)); F.I[o.k].setMatrixAt(o.j,this._m.compose(o.p,o.q,this._s.setScalar(o.r))); } F.I.forEach(m=>m.instanceMatrix.needsUpdate=true); },
 
   /* ============ ① 비행 ============ */
   // 4.23 사용자 : 조종은 온전히 내 손에 — 저절로 끌려가거나 되돌아오지 않는다 · 다섯 번 부딪히면 끝 · 시간이 갈수록 돌이 빽빽해져 결국 부딪힌다
-  async fly(){ const {V,C}=this, {rig,head}=this.J, R=Math.random, g3=()=>(R()+R()+R()-1.5)/1.5; S.phase='cut'; stamp('구조정 R-1 · 조종석','2091.07.22 · 도약 중단'); SEEK.dim(.5,0);
+  async fly(){ SAVE.at('belt'); const {V,C}=this, {rig,head}=this.J, R=Math.random, g3=()=>(R()+R()+R()-1.5)/1.5; S.phase='cut'; stamp('구조정 R-1 · 조종석','2091.07.22 · 도약 중단'); SEEK.dim(.5,0);
     for(const o of this.far.L){ const a=R()*6.28, d=150+R()*420; o.r=14+R()*R()*52; o.p.set(Math.cos(a)*d,Math.sin(a)*d*.55,-150+R()*1500); o.ws=.02+R()*.06; o.v.set(0,0,0); if(Math.hypot(o.p.x,o.p.y)<o.r*1.5+70) o.p.multiplyScalar(1.8); }
     let dens=0;      // 0 → 1 : 시간이 갈수록 앞길에 놓이는 돌이 늘고 커진다
     const fw=new THREE.Vector3(0,0,1), rt=new THREE.Vector3(), up=new THREE.Vector3();
-    const place=(o,z0,z1)=>{ const aim=R()<.12+.7*dens; o.r=aim?2+R()*(3.5+3*dens):1.2+R()*R()*8; const z=z0+R()*(z1-z0), w=aim?14+18*(1-dens):105; rt.set(1,0,0).applyQuaternion(rig.quaternion); up.set(0,1,0).applyQuaternion(rig.quaternion);
+    const place=(o,z0,z1)=>{ const aim=R()<.3+.6*dens; o.r=aim?2+R()*(3.5+3*dens):1.2+R()*R()*8; const z=z0+R()*(z1-z0), w=aim?10+14*(1-dens):105; rt.set(1,0,0).applyQuaternion(rig.quaternion); up.set(0,1,0).applyQuaternion(rig.quaternion);
       o.p.copy(rig.position).addScaledVector(fw,z).addScaledVector(rt,g3()*w).addScaledVector(up,g3()*w*.8); o.v.set(g3()*1.6,g3()*1.2,g3()*1.2); o.ws=.1+R()*.5; };
     this.near.L.forEach(o=>place(o,130,560));
     let v=0, yaw=0, pit=0, wy=0, wp=0, hits=0, live=false, cool=0, pb=1, t=0;
-    let amb=7;      // 4.25 : 갑자기 날아드는 돌 — 처음 7초 뒤, 그다음 10초마다 (피해도 따라와 결국 친다 → 1분 안에 다섯 번)
+    let amb=6;      // 4.26 : 빠르게 날아드는 돌 — 지금 배가 갈 자리를 겨눠 곧게 온다 (쫓아오지 않는다 · 재빨리 기수를 틀면 피한다)
     const E=this.E; E.className=''; E.querySelector('.k').textContent='선체 충돌'; const de=E.querySelector('.d'), be=E.querySelector('.bar i'), he=E.querySelector('.h');
     // 끌기 : 끈 만큼 기수가 돈다 (손을 떼면 그 방향 그대로 — 되돌아가지 않는다)
     window.dragHook=(dx,dy)=>{ if(!live||TALK.on) return; const k=IS_TOUCH?.0042:.003; wy-=dx*k; wp+=dy*k; };
     const a=new THREE.Vector3(), c=new THREE.Vector3();
-    const f=this.tick(dt=>{ const K=keys; if(live&&!TALK.on){ t+=dt; dens=Math.min(1,t/45); wy+=((K.ArrowLeft||K.KeyA?1:0)-(K.ArrowRight||K.KeyD?1:0))*1.1*dt; wp+=((K.ArrowDown||K.KeyS?1:0)-(K.ArrowUp||K.KeyW?1:0))*.9*dt; }
+    const f=this.tick(dt=>{ const K=keys; if(live&&!TALK.on){ t+=dt; dens=Math.min(1,t/35); wy+=((K.ArrowLeft||K.KeyA?1:0)-(K.ArrowRight||K.KeyD?1:0))*1.1*dt; wp+=((K.ArrowDown||K.KeyS?1:0)-(K.ArrowUp||K.KeyW?1:0))*.9*dt; }
       const y0=yaw; yaw=lerp(yaw,wy,Math.min(1,dt*7)); wp=clamp(wp,-1.25,1.25); pit=lerp(pit,wp,Math.min(1,dt*7)); const bank=clamp((yaw-y0)/Math.max(dt,.001)*-.25,-.4,.4); rig.rotation.set(pit,yaw,lerp(rig.rotation.z,bank,Math.min(1,dt*3)),'YXZ');
       fw.set(0,0,1).applyQuaternion(rig.quaternion); rig.position.addScaledVector(fw,v*dt); cool-=dt;
       // 갑자기 날아드는 돌 : 옆 · 위에서 나타나 배를 쫓아온다 (피하려 해도 늦다)
-      if(live&&!TALK.on&&t>=amb&&hits<5){ amb=t+10; let o=null, far=-1; for(const q of this.near.L){ if(q.homing) continue; const d=q.p.distanceToSquared(rig.position); if(d>far){ far=d; o=q; } }
-        if(o){ rt.set(1,0,0).applyQuaternion(rig.quaternion); up.set(0,1,0).applyQuaternion(rig.quaternion); const sd=R()<.5?-1:1; o.r=2.6+R()*2.2; o.p.copy(rig.position).addScaledVector(fw,46+R()*20).addScaledVector(rt,sd*(26+R()*14)).addScaledVector(up,(R()-.5)*24); o.homing=true; o.v.copy(rig.position).sub(o.p).setLength(40); AUDIO.noise(.5,.18,0,1800,'highpass'); AUDIO.tone(1400,.35,'sawtooth',.03,0,-900); } }
-      for(const o of this.near.L){ if(!o.homing) continue; c.copy(rig.position).addScaledVector(fw,v*.35).sub(o.p); o.v.lerp(c.setLength(Math.max(40,v+22)),Math.min(1,dt*2.4)); }
+      if(live&&!TALK.on&&t>=amb&&hits<5){ amb=t+5+R()*4; let o=null, far=-1; for(const q of this.near.L){ if(q.fast) continue; const d=q.p.distanceToSquared(rig.position); if(d>far){ far=d; o=q; } }
+        if(o){ rt.set(1,0,0).applyQuaternion(rig.quaternion); up.set(0,1,0).applyQuaternion(rig.quaternion); const sd=R()<.5?-1:1, T=1.5+R()*.6; o.r=2.4+R()*2.4; o.p.copy(rig.position).addScaledVector(fw,70+R()*30).addScaledVector(rt,sd*(30+R()*25)).addScaledVector(up,(R()-.5)*40);
+          c.copy(rig.position).addScaledVector(fw,v*T); o.v.copy(c).sub(o.p).divideScalar(T); o.fast=true; AUDIO.noise(.5,.18,0,1800,'highpass'); AUDIO.tone(1400,.35,'sawtooth',.03,0,-900); } }
       // 뒤로 지나갔거나 옆으로 멀어진 돌은 다시 앞에 (지금 가는 쪽으로)
-      for(const o of this.near.L){ a.copy(o.p).sub(rig.position); const al=a.dot(fw), lat=Math.sqrt(Math.max(0,a.lengthSq()-al*al)); if(!o.homing&&(al<-40||lat>220||al>720)) place(o,330-200*dens,640); }
+      for(const o of this.near.L){ a.copy(o.p).sub(rig.position); const al=a.dot(fw), lat=Math.sqrt(Math.max(0,a.lengthSq()-al*al)); if(al<-40||lat>220||al>720){ o.fast=false; place(o,330-200*dens,640); } }
       // 부딪힘 : 배 = 코(+2 m)에서 꼬리(−12 m)까지의 막대
       let th=[]; if(live) for(const o of this.near.L){ a.copy(o.p).sub(rig.position); const z=clamp(a.dot(fw),-11,1.5); c.copy(rig.position).addScaledVector(fw,z); const d=c.distanceTo(o.p), hit=o.r*.92+1.9;
-          if(d<hit&&cool<=0){ cool=1.8; hits++; o.homing=false; const n=o.p.clone().sub(c).normalize(); o.p.addScaledVector(n,hit-d+.8); o.v.addScaledVector(n,9).addScaledVector(fw,v*.7); this.shake(.06+.012*o.r,.8); this.thud(.6); AUDIO.noise(.6,.4,0,700); FX.flash('#ff2a10',300); E.classList.add('bad'); setTimeout(()=>E.classList.remove('bad'),700);
+          if(d<hit&&cool<=0){ cool=1.8; hits++; o.fast=false; const n=o.p.clone().sub(c).normalize(); o.p.addScaledVector(n,hit-d+.8); o.v.addScaledVector(n,9).addScaledVector(fw,v*.7); this.shake(.06+.012*o.r,.8); this.thud(.6); AUDIO.noise(.6,.4,0,700); FX.flash('#ff2a10',300); E.classList.add('bad'); setTimeout(()=>E.classList.remove('bad'),700);
             he.textContent=hits>=5?'':['','선체에 부딪혔다','또 부딪혔다 — 선체가 깎인다','선체 손상이 크다','한 번만 더 맞으면 위험하다'][hits]; if(hits===3) toast('VEGA · 선체 손상 60 %. 조심하십시오',2200); }
           const tt=a.dot(fw)/Math.max(v,1); if(tt>.3&&tt<5.5){ const miss=Math.sqrt(Math.max(0,a.lengthSq()-a.dot(fw)**2)); if(miss<o.r+4.2) th.push([tt,o]); } }
       pb-=dt; if(live&&pb<0){ pb=.5+R()*1.6; AUDIO.noise(.05,.08+R()*.1,0,2600+R()*2000); if(R()<.4) AUDIO.tone(900+R()*900,.04,'triangle',.03); }
@@ -96,11 +100,11 @@ const BELT={
     SEEK.L.forEach(l=>{ if(l.isHemisphereLight) l.color.set(0xffd9a8); }); AUDIO.hum(.5,42); MUSIC.play('space',{fade:2});
     await fade(false,1200); $('#fade').style.background=''; this.shake(.09,1.2); AUDIO.noise(1.2,.3,0,400); S.phase='play'; over(2.5,e=>v=20*e);
     await TALK.say([V('도약 중단. 예정보다 앞에서 주름길 밖으로 튕겨 나왔습니다.'),C('뭐에 걸린 거야?'),V('돌입니다. 별을 두르는 소행성 지대 — 1호는 이 지대 바로 너머에 있습니다.'),C('소행성대는 원래 텅 비어 있잖아. 돌과 돌 사이가 수십만 킬로미터는 된다고.'),V('보통은 그렇습니다. 이곳은 큰 천체 하나가 부서진 지 얼마 되지 않았습니다. 조각들이 아직 흩어지지 못했습니다.'),
-      V(byDevice('자동 회피는 이 밀도를 감당하지 못합니다. 직접 모십시오 — 화면을 끌거나 방향키로 기수를 돌립니다.','자동 회피는 이 밀도를 감당하지 못합니다. 직접 모십시오 — 화면을 끌어 기수를 돌립니다.')),V('선체는 다섯 번까지 버팁니다. 옆에서 날아드는 돌도 있습니다.'),C('…지나간다.')]);
+      V(byDevice('자동 회피는 이 밀도를 감당하지 못합니다. 직접 모십시오 — 화면을 끌거나 방향키로 기수를 돌립니다.','자동 회피는 이 밀도를 감당하지 못합니다. 직접 모십시오 — 화면을 끌어 기수를 돌립니다.')),V('선체는 다섯 번까지 버팁니다. 빠르게 날아드는 돌도 있습니다.'),C('…지나간다.')]);
     live=true; E.classList.add('on'); goal(byDevice('돌을 피해 간다 — 화면을 끌거나 방향키로 기수를 돌린다','돌을 피해 간다 — 화면을 끌어 기수를 돌린다')); over(3,e=>v=20+14*e);
-    await until(()=>{ if(t>25&&!this._dsay){ this._dsay=1; toast('VEGA · 돌이 점점 빽빽해집니다',2200); } return hits>=5; });
+    await until(()=>{ if(t>25&&!this._dsay){ this._dsay=1; toast('VEGA · 돌이 점점 빽빽해집니다',2200); } return hits>=5||t>=90; });      // 끝까지 버티면 앞에서 큰 돌 (4.17 충돌 장면으로)
     // 다섯 번째 : 큰 충돌
-    live=false; this.near.L.forEach(o=>o.homing=false); this.off(f); window.dragHook=()=>{}; goal(''); this.near.L.forEach(o=>{ o.lock=false; o.v.multiplyScalar(.12); }); E.classList.remove('on'); },
+    live=false; this.near.L.forEach(o=>o.fast=false); this.off(f); window.dragHook=()=>{}; goal(''); this.near.L.forEach(o=>{ o.lock=false; o.v.multiplyScalar(.12); }); E.classList.remove('on'); },
   ringTex(){ return this._rt||(this._rt=(()=>{ const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'); x.strokeStyle='#fff'; x.lineWidth=7; x.beginPath(); x.arc(64,64,52,0,7); x.stroke(); return new THREE.CanvasTexture(c); })()); },
 
   /* ============ 충돌 → 도는 배를 멈춘다 ============ */
@@ -109,7 +113,7 @@ const BELT={
   scatter(){ const R=Math.random, g3=()=>(R()+R()+R()-1.5)/1.5, c=this.J.rig.position; for(const o of this.near.L){ o.lock=true; const a=R()*6.28, z=2*R()-1, d=36+R()*R()*210, s=Math.sqrt(1-z*z); o.p.set(c.x+Math.cos(a)*s*d,c.y+z*d*.7,c.z+Math.sin(a)*s*d); o.r=.4+R()*R()*(d*.05+1.5); o.v.set(g3(),g3(),g3()).multiplyScalar(.5); o.ws=.05+R()*.25; }
     for(const o of this.far.L){ const a=R()*6.28, d=190+R()*460; o.r=8+R()*R()*44; o.p.set(c.x+Math.cos(a)*d,c.y+(R()-.5)*d*.7,c.z+Math.sin(a)*d); o.v.set(0,0,0); } },
   calm(){ this.scatter(); const {rig}=this.J; this.drift=this.tick(dt=>{ rig.rotateY(.012*dt); rig.rotateX(.004*dt); if(R1.seated) this.J.cam(); }); return Promise.resolve(); },
-  async crash(){ const {V,C}=this, {rig,head}=this.J; S.phase='cut'; FX.flash('#ffffff',900); this.shake(.34,1.8); AUDIO.noise(1.6,.7,0,520); AUDIO.tone(44,1.8,'sawtooth',.16,0,-14); this.thud(.8); SEEK.dim(.02,.12); this.lamp.intensity=0; MUSIC.play(null,{fade:.4}); AUDIO.hum(0,30); this.scatter();
+  async crash(){ SAVE.at('crash'); const {V,C}=this, {rig,head}=this.J; S.phase='cut'; FX.flash('#ffffff',900); this.shake(.34,1.8); AUDIO.noise(1.6,.7,0,520); AUDIO.tone(44,1.8,'sawtooth',.16,0,-14); this.thud(.8); SEEK.dim(.02,.12); this.lamp.intensity=0; MUSIC.play(null,{fade:.4}); AUDIO.hum(0,30); this.scatter();
     const av=new THREE.Vector3(.42,-1.7,0); let roll=.9, idle=0, on=false; const f=this.tick(dt=>{ if(on){ const K=keys, ky=((K.ArrowLeft||K.KeyA?1:0)-(K.ArrowRight||K.KeyD?1:0)), kx=((K.ArrowDown||K.KeyS?1:0)-(K.ArrowUp||K.KeyW?1:0)); av.y+=ky*.5*dt; av.x+=kx*.4*dt; if(ky||kx) idle=0; roll*=1-Math.min(1,dt*.5); } rig.rotateX(av.x*dt); rig.rotateY(av.y*dt); rig.rotateZ(roll*dt); this.J.cam(); });
     await sleep(1500); this.red(true); SEEK.dim(.05,.6); AUDIO.noise(.8,.2,0,900); await sleep(700);
     S.phase='play'; await TALK.say([V('충돌. 엔진 정지. 자세 제어 장치 손상. 배가 돌고 있습니다.'),V(byDevice('보조 분사기는 살아 있습니다. 별이 흐르는 쪽으로 화면을 끌어(또는 방향키) 회전을 멈추십시오.','보조 분사기는 살아 있습니다. 별이 흐르는 쪽으로 화면을 끌어 회전을 멈추십시오.'))]);
@@ -141,7 +145,7 @@ const BELT={
   door(k){ this.dl.forEach(l=>{ l.position.x=l.userData.s*(.26+.54*(1-k)); l.visible=k>0; }); this.closed=k>.5; },
   vacuum(on){ this.vac=on; AUDIO.hum(0,30); if(on) MUSIC.play(null,{fade:2}); },
   look(){ window.dragHook=(dx,dy,e)=>{ if(R1.seated){ const h=this.J.head,k=IS_TOUCH?.004:.003; h.y=clamp(h.y-dx*k,-1.1,1.1); h.p=clamp(h.p-dy*k,-.6,.5); return; } if(!P.free&&!P.look) return; const k=e&&e.pointerType==='touch'?.0048:.0032; P.yaw-=dx*k; P.pitch=clamp(P.pitch-dy*k,-1.35,1.35); }; },
-  async prep(){ const {V,C}=this; this.shade(.03); this.look(); R1.view='…창밖으로 돌이 천천히 지나간다. 소리 하나 없이.'; await R1.stand(this.J.head);
+  async prep(){ SAVE.at('eva'); const {V,C}=this; this.shade(.03); this.look(); R1.view='…창밖으로 돌이 천천히 지나간다. 소리 하나 없이.'; await R1.stand(this.J.head);
     R1.on.hatch=()=>TALK.say([V('우주복부터 입으십시오.')]); await R1.task('locker','우주복을 입는다 — 해치 방(맨 뒤) 보관함'); delete R1.on.hatch;
     // 우주복
     S.phase='cut'; P.free=false; goal(''); await camTo({x:0,z:-10.6,yaw:Math.PI/2,pitch:-.1,eye:1.5},.8); await DO.doors(true); SFX.play('cloth'); const hs=[HANDS.make('R'),HANDS.make('L')], sp=DO.D.suits&&DO.D.suits[0]; if(sp){ const c=DO.gp(sp,V3(0,.15,.1)); await Promise.all(hs.map((h,i)=>HANDS.enter(h,R1.g,c.clone().add(V3(0,0,i?.16:-.16)),V3(0,1,0),.6))); }
@@ -151,7 +155,35 @@ const BELT={
     AUDIO.noise(4.6,.3,0,2600,'highpass'); AUDIO.noise(4.6,.2,0,500); const b=FXEL('belt-air'); let t=0; toast('감압',2200); await until(dt=>{ t+=dt; if(this.alarm) this._at=.5+t; return t>4.4; }); this.vacuum(true);
     await TALK.say([C('…소리가 사라졌다. 내 숨소리밖에 안 들린다.')]); S.phase='play'; P.free=true; await R1.task('hatch','외부 해치를 연다'); await DO.wheel(-1,1.25);
     S.phase='cut'; P.free=false; goal(''); this.ext.visible=true; this.shade(.3,2.5); await camTo({x:0,z:-10.95,yaw:0,pitch:0,eye:1.55},.6); const d=R1.items.hatchdoor, x0=d.position.x; R1.hatchOpen=true; AUDIO.tone(48,1.8,'sine',.1); await over(2.2,e=>{ d.position.x=x0+1.45*e; DO.D.W.position.x=1.45*e; }); this.thud(.3); },
-  o2hud(){ const h=document.querySelector('#helmet .hud'); if(!h||this._of) return; this._of=this.tick(dt=>{ if(!HELMET.is) return; this.o2=Math.max(34,this.o2-dt*.085); const s=Math.round(this.o2); if(s!==this._os){ this._os=s; h.firstChild.textContent='EVA 우주복 · 산소 '+s+' %'; h.querySelector('i').style.width=s+'%'; } }); },
+  O2R:.2,      /* 4.26 : 선외 활동 중 산소 초당 0.2 % — 약 8분 (대화 중에는 줄지 않는다) */
+  o2hud(){ const h=document.querySelector('#helmet .hud'); if(!h||this._of) return; this._of=this.tick(dt=>{ if(!HELMET.is) return;
+      if(this.o2run&&!this.dead&&!TALK.on){ this.o2=Math.max(0,this.o2-dt*this.O2R); if(this.o2<=0) this.suffocate(); }
+      const base=this.o2run&&this.o2<25?1.8:1; HELMET.rate=Math.max(base,HELMET.rate+(base-HELMET.rate)*Math.min(1,dt*.09));      // 헐떡임은 천천히 가라앉는다
+      const s=Math.round(this.o2); if(s!==this._os){ this._os=s; h.firstChild.textContent='EVA 우주복 · 산소 '+s+' %'; h.querySelector('i').style.width=s+'%'; h.classList.toggle('low',s<25); if(this.o2run&&s<=25&&s%5===0) AUDIO.tone(880,.12,'square',.04); } }); },
+  pant(r){ HELMET.rate=Math.max(HELMET.rate,r); HELMET.t=Math.min(HELMET.t,.25); },
+  // 산소가 바닥났다 → 고치러 나가는 처음(해치 앞)부터 다시
+  async suffocate(){ if(this.dead) return; this.dead=true; S.phase='cut'; P.free=false; goal(''); this.pant(4.5); SFX.play('gasp',{vol:.9}); this.shake(.02,2); await sleep(2200); fade.next='산소가 바닥났다…'; await fade(true,2600); await sleep(1800); SAVE.at('site'); try{ sessionStorage.setItem('mayday.auto','1'); }catch(_){} location.reload(); },
+  // 선외 이동 (4.26) : 손잡이 · 고리를 직접 눌러 옮겨 간다 — 표시 · 안내 없음 · 손이 닿는 데(2.6 m)만
+  A1:V3(1.24,1.78,-12.06), A2:V3(.42,2.98,-9.0),
+  navT(){ const T=[]; for(let k=0;k<10;k++) T.push({k,p:this.N('HR_0'+k).position.clone()}); T.push({ring:0,p:this.A1},{ring:1,p:this.A2}); return T; },
+  tapAt(){ return new Promise(res=>{ const el=$('#c'); let d=null; const dn=e=>{ d=TALK.on?null:[e.clientX,e.clientY]; }, up=e=>{ if(!d) return; const mv=Math.hypot(e.clientX-d[0],e.clientY-d[1]); d=null; if(mv>14||TALK.on||S.phase!=='play') return;
+      let best=null, bd=Math.max(60,Math.min(innerWidth,innerHeight)*.09); for(const t of this.navT()){ const v=R1.g.localToWorld(t.p.clone()).project(camera); if(v.z>1) continue; const dd=Math.hypot((v.x+1)/2*innerWidth-e.clientX,(1-v.y)/2*innerHeight-e.clientY); if(dd<bd){ bd=dd; best=t; } }
+      if(best){ el.removeEventListener('pointerdown',dn); removeEventListener('pointerup',up); res(best); } }; el.addEventListener('pointerdown',dn); addEventListener('pointerup',up); }); },
+  async nav(done){ const E=()=>V3(P.x,P.eye,P.z), far=p=>E().distanceTo(p)>2.6; this.look(); P.look=true; S.phase='play'; goal('');
+    for(;;){ const t=await this.tapAt();
+      if(t.ring!==undefined){ if(this.clips.some(c=>c.distanceTo(t.p)<.3)) continue; if(far(t.p)){ toast('손이 닿지 않는다',1000); continue; } S.phase='cut'; await this.clip(t.p,'R'); this.lastRing=t.ring; if(this.atK>=0) await this.hold('R',this.atK,.25); S.phase='play'; P.look=true; continue; }
+      if(t.k===this.atK) continue; if(far(t.p)){ toast('손이 닿지 않는다',1000); continue; }
+      if(!this.clips.length&&this.atK<0){ await this.lost(); continue; }
+      const lim=this.lastRing===1?9:this.clips.length?5:-1; if(t.k>this.atK&&t.k>lim){ this.thud(.14); this.shake(.012,.35); toast('안전줄이 팽팽하다',1200); continue; }
+      await this.moveTo(t.k,.9); this.atK=t.k; S.phase='play'; P.look=true; if(done(t.k)) return t.k; } },
+  // 고리 없이 해치를 벗어났다 : 손이 미끄러져 배에서 멀어진다 → 우주 미아 → 해치로
+  async lost(){ S.phase='cut'; goal(''); for(const s of ['R','L']){ const o=this.H[s]; o.on=false; HANDS.pose(o.h,'open',.15); } SFX.play('gasp',{vol:.8}); this.pant(3.6); this.thud(.08);
+    let t=0; await until(dt=>{ t+=dt; P.z-=dt*(.8+t*.5); P.eye+=dt*.35; P.x+=dt*.3; P.yaw+=dt*.3; P.pitch=clamp(P.pitch+dt*.12,-1.2,1.2); this.roll+=dt*.25; return t>6.5; });
+    fade.next='우주 미아가 되었다…'; await fade(true,1800); await sleep(2200); for(const s of ['R','L']) HANDS.remove(this.H[s].h); this.hands(); this.roll=0; Object.assign(P,{x:.12,z:-11.5,eye:1.5,yaw:0,pitch:-.03}); this.atK=-1; await fade(false,1400); S.phase='play'; P.look=true; },
+  // 줄이 선체를 뚫지 않게 : 선체 단면(윗면 y 2.88 · 옆으로 내려가는 곡면 · 뒷면 z −11.95) 안의 점은 가까운 겉면 밖으로
+  hullTop(x){ const a=Math.abs(x); return a<1?2.88:a<1.74?2.88-(a-1)*.51:a<3.45?2.5-(a-1.74)*.88:-9; },
+  hullOut(o){ if(o.z<=-11.95||o.z>=2.6||o.y<-.4) return o; const top=this.hullTop(o.x); if(o.y>=top+.04) return o; if(o.z<-11.5&&(o.z+11.95)<(top-o.y)) o.z=-12.0; else o.y=top+.05; return o; },
+  edge(a,b){ const back=p=>p.z<-11.85&&p.y<2.8, upp=p=>p.y>2.8&&p.z>-11.9; if(back(a)&&upp(b)) return V3(a.x*.6,2.96,-11.99); if(back(b)&&upp(a)) return V3(b.x*.6,2.96,-11.99); return null; },
 
   /* ============ ④ 선체 위로 ============ */
   // 손잡이마다 : 눈 자리 · 고개 (k ≥ 3 은 선체 위 — 손잡이에서 0.75 m 뒤)
@@ -178,21 +210,18 @@ const BELT={
     const m=this.mark=new THREE.Sprite(new THREE.SpriteMaterial({map:this.ringTex(),color:SEEK.lin(0xffc24a),transparent:true,depthTest:false,depthWrite:false,toneMapped:false})); m.renderOrder=20; this.add(m,R1.g); m.visible=false; this.tick(()=>{ m.scale.setScalar(.36+.05*Math.sin(S.t*5)); m.material.opacity=.65+.35*Math.sin(S.t*5); });
     this.fpHook=window.camHook; this.hl.intensity=.8; this.rope(); },
   /* 안전줄 : 걸린 곳들 → 허리 (토막 26 개) */
-  rope(){ const N=26, im=this.ropeM=new THREE.InstancedMesh(new THREE.CylinderGeometry(.011,.011,1,6),new THREE.MeshStandardMaterial({color:0xd9dde0,roughness:.8}),N*2); im.frustumCulled=false; im.count=0; this.add(im,R1.g); this.clips=[]; const m=new THREE.Matrix4(), q=new THREE.Quaternion(), up=V3(0,1,0), s=V3(1,1,1), a=V3(0,0,0), b=V3(0,0,0), d=V3(0,0,0), c=V3(0,0,0); let n=0;
-    const seg=(A,B,sag,wob)=>{ for(let i=0;i<N;i++){ const pt=(k,o)=>{ const f=Math.sin(k*Math.PI); o.lerpVectors(A,B,k); o.y+=-sag*f*.35+Math.sin(k*9+S.t*.8)*.05*wob*f; o.x+=Math.sin(k*6+S.t*.6)*.16*wob*f; o.z+=Math.cos(k*7+S.t*.5)*.1*wob*f; return o; }; pt(i/N,a); pt((i+1)/N,b); d.subVectors(b,a); const L=d.length(); if(L<1e-5) continue; q.setFromUnitVectors(up,c.copy(d).divideScalar(L)); s.set(1,L*1.04,1); im.setMatrixAt(n++,m.compose(c.addVectors(a,b).multiplyScalar(.5),q,s)); } };
-    this.waist=V3(0,0,0); this.slack=1; this.tick(()=>{ if(!this.clips.length){ im.count=0; return; } n=0; const sn=Math.sin(P.yaw), cs=Math.cos(P.yaw); this.waist.set(P.x-sn*.12,P.eye-.62,P.z-cs*.12); if(this.ropeEnd) this.waist.copy(this.ropeEnd); for(let i=0;i+1<this.clips.length;i++) seg(this.clips[i],this.clips[i+1],-.1,.7); seg(this.clips[this.clips.length-1],this.waist,0,this.slack); im.count=n; im.instanceMatrix.needsUpdate=true; }); },
+  rope(){ const N=26, im=this.ropeM=new THREE.InstancedMesh(new THREE.CylinderGeometry(.011,.011,1,6),new THREE.MeshStandardMaterial({color:0xd9dde0,roughness:.8}),N*8); im.frustumCulled=false; im.count=0; this.add(im,R1.g); this.clips=[]; const m=new THREE.Matrix4(), q=new THREE.Quaternion(), up=V3(0,1,0), s=V3(1,1,1), a=V3(0,0,0), b=V3(0,0,0), d=V3(0,0,0), c=V3(0,0,0); let n=0;
+    const seg=(A,B,sag,wob)=>{ for(let i=0;i<N;i++){ const pt=(k,o)=>{ const f=Math.sin(k*Math.PI); o.lerpVectors(A,B,k); o.y+=-sag*f*.35+Math.sin(k*9+S.t*.8)*.05*wob*f; o.x+=Math.sin(k*6+S.t*.6)*.16*wob*f; o.z+=Math.cos(k*7+S.t*.5)*.1*wob*f; return BELT.hullOut(o); }; pt(i/N,a); pt((i+1)/N,b); d.subVectors(b,a); const L=d.length(); if(L<1e-5) continue; q.setFromUnitVectors(up,c.copy(d).divideScalar(L)); s.set(1,L*1.04,1); im.setMatrixAt(n++,m.compose(c.addVectors(a,b).multiplyScalar(.5),q,s)); } };
+    this.waist=V3(0,0,0); this.slack=1; this.tick(()=>{ if(!this.clips.length){ im.count=0; return; } n=0; const sn=Math.sin(P.yaw), cs=Math.cos(P.yaw); this.waist.set(P.x-sn*.12,P.eye-.62,P.z-cs*.12); if(this.ropeEnd) this.waist.copy(this.ropeEnd); const path=[...this.clips,this.waist], pts=[path[0]]; for(let i=1;i<path.length;i++){ const e=this.edge(path[i-1],path[i]); if(e) pts.push(e); pts.push(path[i]); } for(let i=0;i+1<pts.length&&n<N*7;i++){ const last=i+2===pts.length; seg(pts[i],pts[i+1],last?0:-.1,last?this.slack:.3); } im.count=n; im.instanceMatrix.needsUpdate=true; }); },
   // 걸쇠를 건다 : 오른손이 걸쇠를 들고 가 문다
   async clip(p,s='R'){ const o=this.H[s], k=this.N('hook'); k.visible=true; o.on=false; if(!o.h.g.parent) await HANDS.enter(o.h,R1.g,p.clone().add(V3(0,.12,-.2)),V3(0,1,0),.6); HANDS.pose(o.h,'pinch',.15); this.ext.add(k); const f=this.tick(()=>k.position.copy(o.h.g.position)); await HANDS.to(o.h,p.clone().add(V3(0,.02,-.03)),V3(0,1,0),.5); this.off(f); const kk=k.clone(); this.add(kk,R1.g); kk.position.copy(p); k.visible=false; this.clips.push(p.clone()); AUDIO.tone(1500,.04,'square',.05); this.thud(.1); HANDS.pose(o.h,'open',.15); await sleep(250); },
 
   async out(from){ const {V,C}=this; if(this.o2===undefined||from!=='fly') this.o2=this.o2||100; this.o2hud(); this.scatter(); S.phase='cut'; P.free=false; P.look=false; this.look(); this.eva(); this.hands(); stamp('구조정 R-1 · 선체 밖','2091.07.22 · 선외 활동');
-    this.shade(.72,2.5); await camTo({x:.12,z:-11.5,yaw:0,pitch:-.03,eye:1.5},1.6); S.phase='play'; await TALK.say([C('…발밑이 없다.'),V('안전줄부터 거십시오. 해치 오른쪽 노란 고리입니다.')]);
-    await camTo({x:.42,z:-12.5,yaw:-2.1,pitch:.1,eye:1.6},1.1); const an=V3(1.24,1.78,-12.06); await this.next(an,'안전줄을 건다 — 빛나는 고리'); S.phase='cut'; await this.clip(an); await TALK.say([V('안전줄 고정. 냉각관은 선체 위, 열 걸음쯤 앞입니다. 노란 손잡이를 잡고 가십시오.')]);
-    if(from!=='site'){ // 4.23 : 여기서부터는 3인칭 — 내가 직접 움직인다 (scenes/eva3.js)
-      await TALK.say([V('여기서부터는 직접 움직이십시오. 손잡이를 잡았다가 박차거나, 추진기를 조금씩 쓰십시오.'),V('안전줄은 10 m 입니다. 냉각관은 선체 위, 빛나는 고리의 손잡이입니다.')]);
-      let said=0; await this.tpLeg(8,'냉각관으로 — 빛나는 고리의 손잡이를 잡는다',{from:0,reach:1.5,tick:(dt,st)=>{ if(!said&&this.tb.wrap.position.y>2.6){ said=1; TALK.say([C('…위도 아래도 없다. 저 노란 별이 S-09. 어두워지고 있다.'),V('밝기가 가장 낮은 때까지 사흘 남았습니다. 작업에는 지장 없습니다.')]); } }});
-      await this.tpEnd(8); S.phase='cut'; await this.clip(V3(.3,3.0,-7.65),'L'); await this.hold('L',8,.3); toast('안전줄을 냉각관 옆 손잡이에 옮겨 걸었다',1600); goal(''); }
-    else { this.H.R.on=false; warp(0,-8,Math.PI); P.y=0; this.clips.push(V3(.3,3.0,-7.65)); await camTo(this.node(8),.5); await this.hold('R',8); await this.hold('L',8); }
-    this.N('HR_09'); this.leak(true); await TALK.say([C('찾았다. 관이 완전히 끊어졌어.'),V('냉각제가 새고 있습니다. 먼저 오른쪽 붉은 밸브를 잠그십시오.')]);
+    this.shade(.72,2.5); this.keepOut=true; await camTo({x:.12,z:-11.5,yaw:0,pitch:-.03,eye:1.5},1.6); S.phase='play'; this.o2run=true; this.dead=false; this.atK=-1; this.lastRing=-1; SAVE.at('site');
+    await TALK.say([C('…발밑이 없다.'),C('냉각관이 끊어진 곳은 선체 위 어딘가. …가 보자.')]);
+    // 4.26 : 어디를 누를지 알려 주지 않는다 — 고리 · 손잡이 · 새는 곳을 스스로 찾는다 (새는 냉각제가 멀리서도 보인다)
+    this.leak(true); await this.nav(k=>k>=8); S.phase='cut'; await this.clip(V3(.3,3.0,-7.65),'L'); await this.hold('L',this.atK,.3); toast('안전줄을 냉각관 옆에 옮겨 걸었다',1600);
+    await TALK.say([C('찾았다. 관이 완전히 끊어졌어.'),V('냉각제가 새고 있습니다. 먼저 오른쪽 붉은 밸브를 잠그십시오.')]);
     await this.crank(-1); await this.pull(); await this.storm(); await this.tether(); await this.fit(); },
 
   /* ---- 새는 냉각제 : 흰 얼음 알갱이 ---- */
@@ -238,13 +267,13 @@ const BELT={
     let left=25, hid=false, hurt=false; E.className='on cnt'; E.querySelector('.k').textContent='돌 무리'; E.querySelector('.h').textContent=''; const de=E.querySelector('.d'), be=E.querySelector('.bar i'); let bt=0; const cf=this.tick(dt=>{ if(TALK.on) return; left=Math.max(0,left-dt); de.textContent=left.toFixed(0)+' 초'; be.style.width=left/25*100+'%'; bt-=dt; if(bt<=0){ bt=left<8?.4:1; AUDIO.tone(left<8?1200:800,.05,'square',.03); if(left<8) SFX.play('heartbeat',{vol:.4}); }
       if(left<=0&&!hid&&!hurt){ hurt=true; FX.flash('#ff2a10',500); this.thud(.7); this.shake(.06,.8); this.o2=Math.max(40,this.o2-12); toast('헬멧에 맞았다 — 산소가 샌다',2200); } });
     const pb=this.pebbles(); const rate={k:0}; this.tick(dt=>pb(dt,rate.k)); this.tick(()=>{ if(!this._sd){ const u=clamp(1-left/25,0,1); rate.k=Math.max(rate.k,u>.6?(u-.6)*.25:0); } });
-    await this.tpLeg(9,'방열판 뒤로 숨는다 — 방열판 뒤 손잡이로',{from:8,reach:.9}); hid=true; this.off(cf); await this.tpEnd(9); goal(''); S.phase='cut'; await camTo({x:0,z:-6.35-Math.max(0,1.6-camera.aspect)*.7,eye:3.3,pitch:.34},.7);
+    this.pant(1.8); await this.nav(k=>k===9); hid=true; this.off(cf); goal(''); S.phase='cut'; await camTo({x:0,z:-6.35-Math.max(0,1.6-camera.aspect)*.7,eye:3.3,pitch:.34},.7);
     // 4.25 : 숨자마자 쏟아진다 → 20초를 버티면 큰 돌이 방열판을 친다 (예전엔 남은 시간을 다 기다려야 해 멈춘 것처럼 보였다)
     goal('방열판 뒤에 붙어 버틴다'); S.phase='play'; P.look=true; this.look(); this._sd=true; rate.k=.35; E.className='on cnt'; E.querySelector('.k').textContent='버틴다'; AUDIO.noise(1.4,.3,0,600); this.shake(.03,.6);
     let t=0, n=0; await until(dt=>{ if(TALK.on) return false; t+=dt; rate.k=Math.min(1,.35+t*.05); de.textContent=Math.max(0,20-t).toFixed(0)+' 초'; be.style.width=Math.max(0,1-t/20)*100+'%'; n-=dt; if(n<=0){ n=.1+Math.random()*.35; this.shake(.012+Math.random()*.02,.25); } return t>20; }); E.classList.remove('on','cnt');
     // 큰 돌이 방열판을 친다
     P.look=false; S.phase='cut'; goal(''); const big=new THREE.Mesh(this.geo[2],this.rmat), cv=this.N('cover'); big.scale.setScalar(.95); this.add(big,R1.g); const b0=V3(-3.4,6.4,18), b1=V3(-.75,4.0,-4.4); camTo({yaw:Math.PI-.15,pitch:.22},.5); let hit=false; this.breath=.8; await over(1.1,(e,k)=>{ big.position.lerpVectors(b0,b1,k); big.rotation.set(k*4,k*3,0); });
-    FX.flash('#ffffff',500); this.thud(1); AUDIO.noise(1,.5,0,320); this.shake(.2,1.2); for(const s of ['R','L']){ const o=this.H[s]; o.on=false; HANDS.remove(o.h); } rate.k=.5;
+    FX.flash('#ffffff',500); this.thud(1); AUDIO.noise(1,.5,0,320); this.shake(.2,1.2); this.pant(4); for(const s of ['R','L']){ const o=this.H[s]; o.on=false; HANDS.remove(o.h); } rate.k=.5;
     const cp=cv.position.clone(), cw=V3(1.3,-.4,1.9); this.ropeEnd=null; this.slack=.2; const w0={x:P.x,z:P.z,eye:P.eye}, to={x:4.6,z:-14.6,eye:10.2}; let u=0, ry=2.6, rr=1.7; SFX.play('gasp',{vol:.8});
     await until(dt=>{ u=Math.min(1,u+dt/2.6); const e=1-Math.pow(1-u,1.7); P.x=lerp(w0.x,to.x,e); P.z=lerp(w0.z,to.z,e); P.eye=lerp(w0.eye,to.eye,e); P.yaw+=ry*dt; P.pitch=clamp(P.pitch+.5*dt*Math.sin(u*9),-1,1); this.roll+=rr*dt; cv.position.addScaledVector(V3(1.6,1.3,-3.2),dt); cv.rotation.x+=cw.x*dt; cv.rotation.z+=cw.z*dt; big.position.addScaledVector(V3(2,-.2,-9),dt); big.rotation.x+=2*dt; return u>=1; });
     this.cvf=this.tick(dt=>{ cv.position.addScaledVector(V3(.8,.7,-1.6),dt); cv.rotation.x+=.5*dt; big.position.addScaledVector(V3(1,-.1,-4.5),dt); }); this.thud(.8); this.shake(.12,.8); this.slack=0; FX.flash('#101820',400); rate.k=.12;      // 줄이 팽팽해진다
@@ -259,10 +288,10 @@ const BELT={
   async tether(){ const {V,C}=this; S.phase='play'; P.look=false; window.dragHook=()=>{}; AUDIO.radio(1.2); await TALK.say([V('크리스! 응답하십시오, 크리스!'),C('…살아 있어. 줄 하나에 매달려 있다.'),V('안전줄 정상. 줄을 당겨 돌아오십시오.')]); S.phase='play';
     this.hands(); const {R,L}=this.H, c=V3(.3,3.0,-7.65), d=V3(0,0,0), sd=()=>V3(P.x,P.eye-.2,P.z), dir=()=>d.copy(c).sub(sd()).normalize().clone(), X=()=>V3(0,1,0), off={R:.62,L:.42}, at=s=>{ const q=dir(), r=V3(Math.cos(P.yaw),0,-Math.sin(P.yaw)); return sd().addScaledVector(q,off[s]).addScaledVector(r,.02).add(V3(0,-.1,0)); };
     R.on=L.on=false; await Promise.all(['R','L'].map(s=>HANDS.enter(this.H[s].h,R1.g,at(s),X(),.7))); ['R','L'].forEach(s=>HANDS.pose(this.H[s].h,'grip',.25)); this.ropeEnd=V3(0,0,0);
-    const D0=sd().distanceTo(c), stop=1.55, N=7; let acc=0, pulls=0, busy=false, act='R'; goal(byDevice('줄을 당긴다 — [당기기] 를 거듭 누른다 (또는 S)','줄을 당긴다 — [당기기] 를 거듭 누른다')); const tb=this.holdBtn('당기기',()=>{ if(!busy) acc=999; }); const E=this.E; E.className='on cnt'; E.querySelector('.k').textContent='R-1 까지'; const de=E.querySelector('.d'), be=E.querySelector('.bar i');
-    const kd=e=>{ if(['KeyS','ArrowDown','KeyE','Space'].includes(e.code)&&!e.repeat) acc=999; }; addEventListener('keydown',kd); window.dragHook=(dx,dy)=>{ if(dy>0&&!busy) acc+=dy; };
+    const D0=sd().distanceTo(c), stop=1.55, N=7; let acc=0, pulls=0, busy=false, act='R'; goal('줄을 당긴다 — 화면을 아래로 끌어 당긴다'); const tb={remove(){}}; /* 4.26 : 단추 없이 스와이프로만 */ const E=this.E; E.className='on cnt'; E.querySelector('.k').textContent='R-1 까지'; const de=E.querySelector('.d'), be=E.querySelector('.bar i');
+    const kd=()=>{}; window.dragHook=(dx,dy)=>{ if(dy>0&&!busy) acc+=dy; };
     const f=this.tick(()=>{ if(!R.h.g.parent) return; const L2=sd().distanceTo(c); de.textContent=Math.max(0,L2-stop).toFixed(1)+' m'; be.style.width=clamp((1-(L2-stop)/(D0-stop))*100,0,100)+'%'; ['R','L'].forEach(s=>this.put(this.H[s].h,at(s),X())); this.ropeEnd.copy(sd()).addScaledVector(dir(),.3).add(V3(0,-.14,0)); });
-    const need=Math.max(90,innerHeight*.16); while(pulls<N){ await until(()=>acc>need); acc=0; busy=true; const s=act, o=s==='R'?'L':'R', p0=V3(P.x,P.eye,P.z), L2=sd().distanceTo(c), go=Math.min(L2-stop,(D0-stop)/N), q=dir(); HANDS.pose(this.H[o].h,'open',.1); over(.3,e=>off[o]=lerp(off[o],.74,e)).then(()=>HANDS.pose(this.H[o].h,'grip',.1)); this.thud(.1); SFX.play('cloth',{vol:.3}); if(pulls%2===0) SFX.play('breath',{vol:.6});
+    const need=Math.max(90,innerHeight*.16); while(pulls<N){ await until(()=>acc>need); acc=0; busy=true; const s=act, o=s==='R'?'L':'R', p0=V3(P.x,P.eye,P.z), L2=sd().distanceTo(c), go=Math.min(L2-stop,(D0-stop)/N), q=dir(); HANDS.pose(this.H[o].h,'open',.1); over(.3,e=>off[o]=lerp(off[o],.74,e)).then(()=>HANDS.pose(this.H[o].h,'grip',.1)); this.thud(.1); SFX.play('cloth',{vol:.3}); this.pant(2.6);
       const a0=off[s]; await over(.75,e=>{ off[s]=lerp(a0,.34,e); const p=p0.clone().addScaledVector(q,go*e); P.x=p.x; P.eye=p.y; P.z=p.z; }); act=o; pulls++; busy=false; acc=0; }
     goal(''); tb.remove(); E.classList.remove('on','cnt'); removeEventListener('keydown',kd); this.off(f); S.phase='cut'; this.ropeEnd=null; this.slack=1; ['R','L'].forEach(s=>{ this.H[s].on=false; HANDS.pose(this.H[s].h,'open',.15); }); const m=camTo(this.node(8),1.8); await sleep(900); await Promise.all([this.hold('R',8),sleep(200).then(()=>this.hold('L',8))]); await m; this.last='L'; this.look(); S.phase='play';
     await TALK.say([C('…돌아왔다.'),V('심박 168. 숨을 고르십시오. 무리는 지나갔습니다.')]); },
@@ -294,7 +323,7 @@ const BELT={
   async back(){ const {V,C}=this; this.look(); this.atK=8;
     // 뒤로 : 손잡이를 거꾸로 (고개는 그대로 — 뒷걸음)
     this.clips.pop(); this.thud(.08); toast('안전줄을 풀어 들고 간다',1400); await TALK.say([C('…1호의 외판에 난 자국. 안에서 바깥으로.'),V('기록해 두었습니다. 해치로 돌아오십시오.')]);
-    await this.tpLeg(0,'해치로 돌아간다 — 해치 옆 손잡이를 잡는다',{from:8,reach:1.5}); await this.tpEnd(0); goal(''); S.phase='cut';
+    await this.nav(k=>k===0); goal(''); S.phase='cut'; this.o2run=false; this.keepOut=false;
     ['R','L'].forEach(s=>{ this.H[s].on=false; HANDS.exit(this.H[s].h,.4); }); await camTo({x:.05,z:-12.95,eye:1.45,yaw:Math.PI,pitch:0},1.2); this.shade(.07,2); await camTo({x:0,z:-11.1,eye:1.55},1.7); this.clips=[]; await camTo({x:0,z:-10.9,yaw:0,pitch:0,eye:1.6},1.0);
     document.body.classList.remove('eva'); R1.follow(true); P.pinY=false; P.eye=1.66; this.hl.intensity=0; stamp('구조정 R-1 · 해치 방','2091.07.22 · 선외 활동 종료');
     const d=R1.items.hatchdoor, x0=d.position.x; AUDIO.tone(48,1.8,'sine',.1); await over(2,e=>{ d.position.x=x0-1.45*e; DO.D.W.position.x=1.45*(1-e); }); R1.hatchOpen=false; this.thud(.3); this.ext.visible=false; DO.setLock&&DO.setLock(false,0); S.phase='play'; await DO.wheel(1,1.25);

@@ -238,7 +238,10 @@ function clearShot(a,b,step=.3){ const d=b.clone().sub(a), L=d.length(); d.norma
 addEventListener('pointerdown',()=>{ if(typeof LARVA!=='undefined'&&LARVA.grab) LARVA.struggle(); },{capture:true});
 addEventListener('keydown',e=>{ if(typeof LARVA!=='undefined'&&LARVA.grab&&(e.code==='KeyE'||e.code==='Space')&&!e.repeat) LARVA.struggle(); });
 // 우주복 헬멧 : 화면 가장자리의 헬멧 테 · 유리 반사 · 산소 표시(style.css #helmet) + 헬멧 안 숨소리 — 1호 에어록에서 공기를 확인하고 벗는다 (scenes/part2.js board)
-const HELMET={is:false,t:0,
-  tick(dt){ if(!this.is) return; this.t-=dt; if(this.t<=0){ this.t=3.4; SFX.play('breath',{vol:.5}); } },
+// rate : 숨 빠르기 (1 = 보통 · 4.26 — 놀라거나 산소가 모자라면 헐떡인다 · BELT.pant)
+// 이어서 하기 (4.26) : 장면이 시작될 때마다 그 장면 이름을 이 기기에 적어 둔다 — 새로 고침해도 그 장면부터 (main.js)
+const SAVE={key:()=>'mayday.cp'+(typeof GAME!=='undefined'?GAME.part:1), at(k){ try{ localStorage.setItem(this.key(),k); }catch(_){} }, get(){ try{ return localStorage.getItem(this.key()); }catch(_){ return null; } }, clear(){ try{ localStorage.removeItem(this.key()); }catch(_){} }};
+const HELMET={is:false,t:0,rate:1,
+  tick(dt){ if(!this.is) return; this.t-=dt*this.rate; if(this.t<=0){ this.t=3.4; SFX.play('breath',{vol:Math.min(1,.5+.16*(this.rate-1))}); } },
   on(k){ const e=FXEL('helmet'); if(k&&!e.firstChild) e.innerHTML='<div class="rim"></div><div class="glare"></div><div class="hud">EVA 우주복 · 산소 100 %<div class="o2"><i style="width:100%"></i></div></div>';
     e.classList.toggle('on',!!k); this.is=!!k; this.t=1; this._f=this._f||(dt=>this.tick(dt)); if(k&&!TICK.includes(this._f)) TICK.push(this._f); } };

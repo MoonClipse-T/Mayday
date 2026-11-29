@@ -10,7 +10,7 @@ const GAME={part:1, NEXT:'atrox.html',
   stages:['meeting','launch','depart','jupiter','seek','holo','warp','belt','crash','eva','site','found','end'],
   // 시작 화면 : 어두운 회의실을 천천히 둘러본다
   async title(){ await LEVEL.load('meeting'); await SKY.city(-1.1,.9); const sp=LEVEL.spawn; warp(sp.x,sp.z,sp.yaw); P.pitch=-.05; TICK.push(dt=>{ if(S.phase==='title') P.yaw+=dt*.02; }); },
-  begin(){ return go('meeting'); },
+  begin(){ SAVE.at('meeting'); return go('meeting'); },
   async jump(key){ S.phase='cut'; P.free=false;
     if(key==='meeting') return SCENES.meeting.enter();
     if(key==='end') return this.end();
@@ -21,10 +21,10 @@ const GAME={part:1, NEXT:'atrox.html',
   async journey(from='launch'){ await JOURNEY.run(from); return this.seek('arrive'); },
   /* ---- 1부 끝 : 죽은 1호를 눈앞에 두고, 검은 화면 ----
      열린 채널로 들어오는 녹음의 첫 마디 → 그 아래 낮은 울음 → 자막 → 2부로 가는 단추 */
-  async end(){ S.phase='cut'; P.free=false; goal(''); document.body.classList.add('overfade'); fade(true,10); MUSIC.play(null,{fade:2}); stamp('변광성 S-09 곁','하위헌스 1호 · 640 m');
+  async end(){ SAVE.at('end'); S.phase='cut'; P.free=false; goal(''); document.body.classList.add('overfade'); fade(true,10); MUSIC.play(null,{fade:2}); stamp('변광성 S-09 곁','하위헌스 1호 · 640 m');
     const e=document.createElement('div'); e.id='ending';
     e.innerHTML=`<p class="k">Mayday 1부 · 끝</p><h2>1호를 찾았다</h2><p class="s">대원 열두 명. 생명 신호 하나.</p>
-      <div class="next"><p>2부</p><h3>Mayday_The Atrox</h3><a class="go" href="${this.NEXT}">2부로 간다</a></div><a class="again" href="./">1부 처음으로</a>`;
+      <div class="next"><p>2부</p><h3>Mayday_The Atrox</h3><span class="soon">2부에서 계속…</span></div><a class="again" href="./" onclick="SAVE.clear()">1부 처음으로</a>`;
     document.body.appendChild(e); await sleep(1200); const mt=MORSE.play('MAYDAY'); await TALK.say([{...RADIO(MORSE.text('MAYDAY')),auto:Math.round(mt*1000)+900}]);
     SFX.play('beast_call',{vol:.5}); await sleep(2600); e.classList.add('on'); AUDIO.tone(55,3,'sine',.08); try{ localStorage.setItem('mayday.part1','done'); }catch(_){} },
 };
