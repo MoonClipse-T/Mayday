@@ -162,7 +162,7 @@ const BELT={
       const s=Math.round(this.o2); if(s!==this._os){ this._os=s; h.firstChild.textContent='EVA 우주복 · 산소 '+s+' %'; h.querySelector('i').style.width=s+'%'; h.classList.toggle('low',s<25); if(this.o2run&&s<=25&&s%5===0) AUDIO.tone(880,.12,'square',.04); } }); },
   pant(r){ HELMET.rate=Math.max(HELMET.rate,r); HELMET.t=Math.min(HELMET.t,.25); },
   // 산소가 바닥났다 → 고치러 나가는 처음(해치 앞)부터 다시
-  async suffocate(){ if(this.dead) return; this.dead=true; S.phase='cut'; P.free=false; goal(''); this.pant(4.5); SFX.play('gasp',{vol:.9}); this.shake(.02,2); await sleep(2200); fade.next='산소가 바닥났다…'; await fade(true,2600); await sleep(1800); SAVE.at('site'); try{ sessionStorage.setItem('mayday.auto','1'); }catch(_){} location.reload(); },
+  async suffocate(){ if(this.dead) return; this.dead=true; S.phase='cut'; P.free=false; goal(''); this.pant(4.5); SFX.play('gasp',{vol:.9}); this.shake(.02,2); await sleep(2200); fade.next='산소가 바닥났다…'; await fade(true,2600); await sleep(1800); SAVE.at('site'); try{ sessionStorage.setItem('mayday.auto','1'); }catch(_){} const q=new URLSearchParams(location.search); if(q.has('s')){ q.delete('s'); location.replace(location.pathname+(String(q)?'?'+q:'')); } else location.reload(); },      // 주소의 바로 가기(?s=)는 지우고 — 남아 있으면 해치 앞이 아니라 그 장면으로 돌아갔다 (4.27)
   // 선외 이동 (4.26) : 손잡이 · 고리를 직접 눌러 옮겨 간다 — 표시 · 안내 없음 · 손이 닿는 데(2.6 m)만
   A1:V3(1.24,1.78,-12.06), A2:V3(.42,2.98,-9.0),
   navT(){ const T=[]; for(let k=0;k<10;k++) T.push({k,p:this.N('HR_0'+k).position.clone()}); T.push({ring:0,p:this.A1},{ring:1,p:this.A2}); return T; },
@@ -180,11 +180,6 @@ const BELT={
   async lost(){ S.phase='cut'; goal(''); for(const s of ['R','L']){ const o=this.H[s]; o.on=false; HANDS.pose(o.h,'open',.15); } SFX.play('gasp',{vol:.8}); this.pant(3.6); this.thud(.08);
     let t=0; await until(dt=>{ t+=dt; P.z-=dt*(.8+t*.5); P.eye+=dt*.35; P.x+=dt*.3; P.yaw+=dt*.3; P.pitch=clamp(P.pitch+dt*.12,-1.2,1.2); this.roll+=dt*.25; return t>6.5; });
     fade.next='우주 미아가 되었다…'; await fade(true,1800); await sleep(2200); for(const s of ['R','L']) HANDS.remove(this.H[s].h); this.hands(); this.roll=0; Object.assign(P,{x:.12,z:-11.5,eye:1.5,yaw:0,pitch:-.03}); this.atK=-1; await fade(false,1400); S.phase='play'; P.look=true; },
-  // 줄이 선체를 뚫지 않게 : 선체 단면(윗면 y 2.88 · 옆으로 내려가는 곡면 · 뒷면 z −11.95) 안의 점은 가까운 겉면 밖으로
-  hullTop(x){ const a=Math.abs(x); return a<1?2.88:a<1.74?2.88-(a-1)*.51:a<3.45?2.5-(a-1.74)*.88:-9; },
-  hullOut(o){ if(o.z<=-11.95||o.z>=2.6||o.y<-.4) return o; const top=this.hullTop(o.x); if(o.y>=top+.04) return o; if(o.z<-11.5&&(o.z+11.95)<(top-o.y)) o.z=-12.0; else o.y=top+.05; return o; },
-  edge(a,b){ const back=p=>p.z<-11.85&&p.y<2.8, upp=p=>p.y>2.8&&p.z>-11.9; if(back(a)&&upp(b)) return V3(a.x*.6,2.96,-11.99); if(back(b)&&upp(a)) return V3(b.x*.6,2.96,-11.99); return null; },
-
   /* ============ ④ 선체 위로 ============ */
   // 손잡이마다 : 눈 자리 · 고개 (k ≥ 3 은 선체 위 — 손잡이에서 0.75 m 뒤)
   node(k){ const h=this.N('HR_0'+k).position, pi=Math.PI; if(k===0) return {x:1.0,z:-12.92,eye:1.42,yaw:pi+.45,pitch:-.12}; if(k===1) return {x:.62,z:-12.92,eye:1.98,yaw:pi,pitch:.12}; if(k===2) return {x:.1,z:-12.86,eye:2.62,yaw:pi,pitch:-.02}; if(k===3) return {x:0,z:-12.1,eye:3.4,yaw:pi,pitch:-.3}; if(k===8) return {x:0,z:-7.14,eye:3.62,yaw:pi,pitch:-.6}; if(k===9) return {x:0,z:-5.72,eye:3.42,yaw:pi,pitch:-.08}; return {x:0,z:h.z-.8,eye:3.5,yaw:pi,pitch:-.36}; },
@@ -209,10 +204,50 @@ const BELT={
   eva(){ document.body.classList.add('eva'); P.pinY=true; P.y=0; R1.follow(true); const base=window.camHook, q=new THREE.Quaternion(), e=new THREE.Euler(); this.roll=0; this.sway=1; window.camHook=()=>{ camera.position.x+=Math.sin(S.t*.7)*.012*this.sway+(Math.random()-.5)*(this.sh||0); camera.position.y+=Math.sin(S.t*.93+1)*.014*this.sway+(Math.random()-.5)*(this.sh||0); base(); camera.quaternion.multiply(q.setFromEuler(e.set(Math.sin(S.t*.61)*.008*this.sway,0,this.roll+Math.sin(S.t*.43)*.02*this.sway))); };
     const m=this.mark=new THREE.Sprite(new THREE.SpriteMaterial({map:this.ringTex(),color:SEEK.lin(0xffc24a),transparent:true,depthTest:false,depthWrite:false,toneMapped:false})); m.renderOrder=20; this.add(m,R1.g); m.visible=false; this.tick(()=>{ m.scale.setScalar(.36+.05*Math.sin(S.t*5)); m.material.opacity=.65+.35*Math.sin(S.t*5); });
     this.fpHook=window.camHook; this.hl.intensity=.8; this.rope(); },
-  /* 안전줄 : 걸린 곳들 → 허리 (토막 26 개) */
-  rope(){ const N=26, im=this.ropeM=new THREE.InstancedMesh(new THREE.CylinderGeometry(.011,.011,1,6),new THREE.MeshStandardMaterial({color:0xd9dde0,roughness:.8}),N*8); im.frustumCulled=false; im.count=0; this.add(im,R1.g); this.clips=[]; const m=new THREE.Matrix4(), q=new THREE.Quaternion(), up=V3(0,1,0), s=V3(1,1,1), a=V3(0,0,0), b=V3(0,0,0), d=V3(0,0,0), c=V3(0,0,0); let n=0;
-    const seg=(A,B,sag,wob)=>{ for(let i=0;i<N;i++){ const pt=(k,o)=>{ const f=Math.sin(k*Math.PI); o.lerpVectors(A,B,k); o.y+=-sag*f*.35+Math.sin(k*9+S.t*.8)*.05*wob*f; o.x+=Math.sin(k*6+S.t*.6)*.16*wob*f; o.z+=Math.cos(k*7+S.t*.5)*.1*wob*f; return BELT.hullOut(o); }; pt(i/N,a); pt((i+1)/N,b); d.subVectors(b,a); const L=d.length(); if(L<1e-5) continue; q.setFromUnitVectors(up,c.copy(d).divideScalar(L)); s.set(1,L*1.04,1); im.setMatrixAt(n++,m.compose(c.addVectors(a,b).multiplyScalar(.5),q,s)); } };
-    this.waist=V3(0,0,0); this.slack=1; this.tick(()=>{ if(!this.clips.length){ im.count=0; return; } n=0; const sn=Math.sin(P.yaw), cs=Math.cos(P.yaw); this.waist.set(P.x-sn*.12,P.eye-.62,P.z-cs*.12); if(this.ropeEnd) this.waist.copy(this.ropeEnd); const path=[...this.clips,this.waist], pts=[path[0]]; for(let i=1;i<path.length;i++){ const e=this.edge(path[i-1],path[i]); if(e) pts.push(e); pts.push(path[i]); } for(let i=0;i+1<pts.length&&n<N*7;i++){ const last=i+2===pts.length; seg(pts[i],pts[i+1],last?0:-.1,last?this.slack:.3); } im.count=n; im.instanceMatrix.needsUpdate=true; }); },
+  /* 안전줄 (4.27) : 걸린 곳들 → 허리. 줄 마디(구간마다 MS 개)를 매 프레임 당겨 곧게 하고(장력), 배 겉면 칸(SOLID 일꾼 · 0.1 m)에 들어간 마디는 밖으로 밀어낸다
+     → 선체 · 배관 · 난간 · 방열판을 휘감아 돌아간다 (예전엔 선체 단면 근사식만 피해 배관 · 고리 · 모서리를 뚫었다) */
+  async ropeVox(){ if(this.rv) return this.rv; const rig=this.J.rig, q=rig.quaternion.clone(), p=rig.position.clone(); rig.quaternion.identity(); rig.position.set(0,0,0); rig.updateMatrixWorld(true);
+    const v=this.ext.visible; this.ext.visible=true; const pk=SOLID.pack([this.ext]); this.ext.visible=v; rig.quaternion.copy(q); rig.position.copy(p); rig.updateMatrixWorld(true);
+    const c=await SOLID.run(pk), S=new Set(), G=this.RG, st=new Uint8Array(G.nx*G.ny*G.nz);
+    for(let t=0;t<c.length;t+=3){ const i=c[t], j=c[t+1]>>1, k=c[t+2]; S.add((i+2048)*16777216+(j+2048)*4096+(k+2048)); const gi=this.gidx(i*.1+.05,j*.1+.05,k*.1+.05); if(gi>=0) st[gi]=1; }
+    // 바깥 : 상자 모서리에서부터 막히지 않은 칸으로 번진다 → 번지지 못한 빈 칸 = 선체 안쪽 (st 0 안쪽 · 1 겉면 · 2 바깥)
+    const Q=new Int32Array(st.length); let h=0, t2=0; Q[t2++]=0; st[0]=2; const {nx,ny,nz}=G;
+    while(h<t2){ const a=Q[h++], x=a%nx, y=((a/nx)|0)%ny, z=(a/(nx*ny))|0; for(const [dx,dy,dz] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){ const X=x+dx, Y=y+dy, Z=z+dz; if(X<0||Y<0||Z<0||X>=nx||Y>=ny||Z>=nz) continue; const b=X+Y*nx+Z*nx*ny; if(st[b]) continue; st[b]=2; Q[t2++]=b; } }
+    // 해치가 열려 있으면 안쪽까지 바깥으로 번진다 → 선체 몸통(단면 근사) 안은 막는다
+    for(let k=0;k<nz;k++){ const z=G.z0+(k+.5)*G.c; if(z<=-11.9||z>=2.4) continue; for(let j=0;j<ny;j++){ const y=G.y0+(j+.5)*G.c; if(y<-.3) continue; for(let i=0;i<nx;i++){ const x=G.x0+(i+.5)*G.c; if(Math.abs(x)<3.3&&y<this.hullTop(x)-.05){ const b=i+j*nx+k*nx*ny; if(st[b]===2) st[b]=0; } } } }
+    this.rst=st; return this.rv=S; },
+  RG:{x0:-6,y0:-4,z0:-17,c:.2,nx:60,ny:62,nz:112},
+  gidx(x,y,z){ const G=this.RG, i=Math.floor((x-G.x0)/G.c), j=Math.floor((y-G.y0)/G.c), k=Math.floor((z-G.z0)/G.c); return i<0||j<0||k<0||i>=G.nx||j>=G.ny||k>=G.nz?-1:i+j*G.nx+k*G.nx*G.ny; },
+  // (x,y,z) 둘레 r 안에 배 겉면이 있거나 · 그 자리가 선체 안쪽이면 막힘
+  rhit(x,y,z,r=.07){ const S=this.rv; if(!S) return false; if(this.rst){ const g=this.gidx(x,y,z); if(g>=0&&this.rst[g]===0) return true; } const a=Math.floor((x-r)/.1), b=Math.floor((x+r)/.1), c=Math.floor((y-r)/.1), d=Math.floor((y+r)/.1), e=Math.floor((z-r)/.1), f=Math.floor((z+r)/.1);
+    for(let i=a;i<=b;i++) for(let j=c;j<=d;j++) for(let k=e;k<=f;k++) if(S.has((i+2048)*16777216+(j+2048)*4096+(k+2048))) return true; return false; },
+  // 막힌 마디를 밖으로 : 둘레 26 방향 중 비어 있는 쪽들의 평균으로 조금씩
+  rfree(o){ for(let t=0;t<6&&this.rhit(o.x,o.y,o.z);t++){ let dx=0,dy=0,dz=0; for(let a=-1;a<=1;a++) for(let b=-1;b<=1;b++) for(let c=-1;c<=1;c++){ if(!a&&!b&&!c) continue; if(!this.rhit(o.x+a*.18,o.y+b*.18,o.z+c*.18)){ dx+=a; dy+=b; dz+=c; } }
+      let L=Math.hypot(dx,dy,dz); if(L<1e-6){ dx=o.x; dy=o.y-1.4; dz=0; L=Math.hypot(dx,dy)||1; } o.x+=dx/L*.06; o.y+=dy/L*.06; o.z+=dz/L*.06; } return o; },
+  // 줄의 첫 모양 : 바깥 칸만 지나는 가장 짧은 길 (걸린 곳이 바뀔 때만) → 마디 n 개로 고르게
+  rpath(A,B,n){ const G=this.RG, st=this.rst, line=()=>[...Array(n)].map((_,i)=>V3(0,0,0).lerpVectors(A,B,(i+1)/(n+1)));
+    if(!st) return line(); const {nx,ny}=G, snap=p=>{ const g0=this.gidx(p.x,p.y,p.z); if(g0>=0&&st[g0]===2) return g0; for(let r=1;r<5;r++) for(let a=-r;a<=r;a++) for(let b=-r;b<=r;b++) for(let c=-r;c<=r;c++){ const g=this.gidx(p.x+a*G.c,p.y+b*G.c,p.z+c*G.c); if(g>=0&&st[g]===2) return g; } return -1; };
+    const s0=snap(A), s1=snap(B); if(s0<0||s1<0) return line(); const prev=new Map([[s0,-1]]), Q=[s0]; let h=0, ok=false;
+    while(h<Q.length&&h<200000){ const a=Q[h++]; if(a===s1){ ok=true; break; } const x=a%nx, y=((a/nx)|0)%ny, z=(a/(nx*ny))|0; for(const [dx,dy,dz] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){ const X=x+dx, Y=y+dy, Z=z+dz; if(X<0||Y<0||Z<0||X>=nx||Y>=ny||Z>=G.nz) continue; const b=X+Y*nx+Z*nx*ny; if(st[b]!==2||prev.has(b)) continue; prev.set(b,a); Q.push(b); } }
+    if(!ok) return line(); const pts=[A.clone()]; for(let a=s1;a>=0;a=prev.get(a)){ const x=a%nx, y=((a/nx)|0)%ny, z=(a/(nx*ny))|0; pts.splice(1,0,V3(G.x0+(x+.5)*G.c,G.y0+(y+.5)*G.c,G.z0+(z+.5)*G.c)); } pts.push(B.clone());
+    let L=0; const cum=[0]; for(let i=1;i<pts.length;i++){ L+=pts[i].distanceTo(pts[i-1]); cum.push(L); }
+    return [...Array(n)].map((_,i)=>{ const d=L*(i+1)/(n+1); let k=1; while(k<cum.length-1&&cum[k]<d) k++; const f=(d-cum[k-1])/Math.max(1e-6,cum[k]-cum[k-1]); return V3(0,0,0).lerpVectors(pts[k-1],pts[k],f); }); },
+  // 겉면의 바깥쪽 : 둘레에서 비어 있는 방향들의 평균
+  rnorm(p){ let dx=0,dy=0,dz=0; for(let a=-1;a<=1;a++) for(let b=-1;b<=1;b++) for(let c=-1;c<=1;c++){ if(!a&&!b&&!c) continue; if(!this.rhit(p.x+a*.2,p.y+b*.2,p.z+c*.2,.05)){ dx+=a; dy+=b; dz+=c; } } const L=Math.hypot(dx,dy,dz)||1; return V3(dx/L,dy/L,dz/L); },
+  // 줄이 선체 속(비어 있는 안쪽)을 지나는 첫 모양을 겉면 밖으로 — 처음 걸 때 · 걸린 곳이 바뀔 때만
+  hullTop(x){ const a=Math.abs(x); return a<1?2.88:a<1.74?2.88-(a-1)*.51:a<3.45?2.5-(a-1.74)*.88:-9; },
+  hullOut(o){ if(o.z<=-11.95||o.z>=2.6||o.y<-.4) return o; const top=this.hullTop(o.x); if(o.y>=top+.04) return o; if(o.z<-11.5&&(o.z+11.95)<(top-o.y)) o.z=-12.0; else o.y=top+.05; return o; },
+  rope(){ const MS=28, im=this.ropeM=new THREE.InstancedMesh(new THREE.CylinderGeometry(.011,.011,1,6),new THREE.MeshStandardMaterial({color:0xd9dde0,roughness:.8}),MS*4+4); im.frustumCulled=false; im.count=0; this.add(im,R1.g); this.clips=[]; this.ropeVox();
+    const m=new THREE.Matrix4(), q=new THREE.Quaternion(), up=V3(0,1,0), s=V3(1,1,1), d=V3(0,0,0), c=V3(0,0,0), tg=V3(0,0,0), segs=new Map();
+    // 구간 하나 (A 걸린 곳 → B) 의 마디 : 걸린 곳이 같으면 지난 프레임의 마디에서 이어 간다
+    const seg=(A,B,key)=>{ let S=segs.get(key); if(!S||S.A.distanceTo(A)>.01){ S={A:A.clone(),P:this.rpath(A,B,MS)}; segs.set(key,S); }
+      if(S.B&&S.B.distanceTo(B)>.6) S.P=this.rpath(A,B,MS); S.B=(S.B||V3(0,0,0)).copy(B);
+      const P=S.P, n=P.length; for(let it=0;it<5;it++) for(let i=0;i<n;i++){ const a=i?P[i-1]:A, b=i<n-1?P[i+1]:B, o=P[i]; tg.addVectors(a,b).multiplyScalar(.5).sub(o); const L=tg.length(); if(L>.05) tg.multiplyScalar(.05/L);
+        const x=o.x, y=o.y, z=o.z; o.x+=tg.x*.9; o.y+=tg.y*.9; o.z+=tg.z*.9; if(this.rhit(o.x,o.y,o.z)){ o.set(x,y,z); this.rfree(o); } }
+      return [A,...P,B]; };
+    const draw=(pts,from)=>{ let n=from; for(let i=0;i+1<pts.length&&n<im.count+999&&n<MS*4+4;i++){ const a=pts[i], b=pts[i+1]; d.subVectors(b,a); const L=d.length(); if(L<1e-5) continue; q.setFromUnitVectors(up,c.copy(d).divideScalar(L)); s.set(1,L*1.04,1); im.setMatrixAt(n++,m.compose(c.addVectors(a,b).multiplyScalar(.5),q,s)); } return n; };
+    this.waist=V3(0,0,0); this.slack=1; this.tick(()=>{ if(!this.clips.length){ im.count=0; segs.clear(); return; } const sn=Math.sin(P.yaw), cs=Math.cos(P.yaw); this.waist.set(P.x-sn*.12,P.eye-.5,P.z-cs*.12); if(this.ropeEnd) this.waist.copy(this.ropeEnd); this.rfree(this.waist);
+      const path=[...this.clips,this.waist]; let n=0; for(let i=0;i+1<path.length&&i<3;i++) n=draw(seg(path[i],path[i+1],i+':'+(i+2===path.length?'w':'c')),n); im.count=n; im.instanceMatrix.needsUpdate=true; }); },
   // 걸쇠를 건다 : 오른손이 걸쇠를 들고 가 문다
   async clip(p,s='R'){ const o=this.H[s], k=this.N('hook'); k.visible=true; o.on=false; if(!o.h.g.parent) await HANDS.enter(o.h,R1.g,p.clone().add(V3(0,.12,-.2)),V3(0,1,0),.6); HANDS.pose(o.h,'pinch',.15); this.ext.add(k); const f=this.tick(()=>k.position.copy(o.h.g.position)); await HANDS.to(o.h,p.clone().add(V3(0,.02,-.03)),V3(0,1,0),.5); this.off(f); const kk=k.clone(); this.add(kk,R1.g); kk.position.copy(p); k.visible=false; this.clips.push(p.clone()); AUDIO.tone(1500,.04,'square',.05); this.thud(.1); HANDS.pose(o.h,'open',.15); await sleep(250); },
 
@@ -280,9 +315,10 @@ const BELT={
     // 빙글빙글 돌다 잦아든다 → 배 쪽을 본다
     let w=1; await until(dt=>{ w=Math.max(0,w-dt/3.2); P.yaw+=ry*w*dt; this.roll+=rr*w*dt; return w<=0; }); this.roll=Math.atan2(Math.sin(this.roll),Math.cos(this.roll)); const r0=this.roll, c=V3(.3,3.0,-7.65), yw=Math.atan2(-(c.x-P.x),-(c.z-P.z)), pt=Math.atan2(c.y-P.eye,Math.hypot(c.x-P.x,c.z-P.z)); over(1.6,e=>this.roll=r0*(1-e)); await camTo({yaw:yw,pitch:pt},1.7); rate.k=0; this.breath=1; },
   // 잔돌 줄기 : 앞(+z)에서 뒤로 쏟아진다 · 방열판 그늘(|x|<1.05 · y<4.2)에 든 것은 판에 부딪혀 번쩍한다
+  //   배 겉면(칸)에 맞은 잔돌은 튕긴다 — 옆면 · 아래도 (4.27 : 윗면만 막아 옆으로는 뚫고 지나갔다)
   pebbles(){ const n=LITE?140:260, im=new THREE.InstancedMesh(this.pebG,this.rmat,n); im.frustumCulled=false; this.add(im,R1.g); const R=Math.random, L=[...Array(n)].map(()=>({p:V3(0,0,-99),v:V3(0,0,0),r:.1,q:new THREE.Quaternion(),a:V3(R()-.5,R()-.5,R()-.5).normalize(),on:false,sh:false})); let acc=0, cov=this.N('cover'); const tp=new Float32Array(n*6), tg=new THREE.BufferGeometry(); tg.setAttribute('position',new THREE.BufferAttribute(tp,3)); const tl=new THREE.LineSegments(tg,new THREE.LineBasicMaterial({color:0xd8b888,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false})); tl.frustumCulled=false; this.add(tl,R1.g); const fl=[0,1,2,3,4].map(()=>{ const s=new THREE.Sprite(SEEK.smat(0xffb060)); s.visible=false; this.add(s,R1.g); s.userData.t=0; return s; }); let fi=0;
     return (dt,k)=>{ acc+=dt*n*1.1*k; for(let i=0;i<n;i++){ const o=L[i]; if(!o.on){ if(acc>=1){ acc--; o.on=true; o.p.set((R()-.5)*(R()<.5?7:16),2.4+R()*R()*7,24+R()*16); o.v.set((R()-.5)*1.6,-.4-R(),-26-R()*20); o.r=.05+R()*R()*.34; o.sh=cov.position.y<3; } else { im.setMatrixAt(i,this._m.makeScale(0,0,0)); tp.fill(0,i*6,i*6+6); continue; } }
-        const z0=o.p.z; o.p.addScaledVector(o.v,dt); o.q.premultiply(this._q.setFromAxisAngle(o.a,6*dt)); if(o.sh&&z0>-4.7&&o.p.z<=-4.7&&Math.abs(o.p.x)<1.05&&o.p.y<4.25){ o.on=false; const s=fl[fi++%5]; s.position.set(o.p.x,o.p.y,-4.8); s.visible=true; s.userData.t=.22; s.scale.setScalar(.22+o.r*2.2); cov.rotation.x=(R()-.5)*.03; cov.rotation.z=(R()-.5)*.012; this.thud(.1+o.r*.8); } if(o.p.y<2.95&&o.p.z<2&&o.p.z>-11&&Math.abs(o.p.x)<1.9){ o.v.y=Math.abs(o.v.y)+3; o.v.z*=.5; o.v.x+=(R()-.5)*8; o.p.y=2.96; } if(o.p.z<-46) o.on=false; if(o.on) tp.set([o.p.x,o.p.y,o.p.z,o.p.x-o.v.x*.11,o.p.y-o.v.y*.11,o.p.z-o.v.z*.11],i*6); else tp.fill(0,i*6,i*6+6); im.setMatrixAt(i,this._m.compose(o.p,o.q,this._s.set(o.r,o.r,o.r).multiplyScalar(o.on?1:0))); }
+        const z0=o.p.z; o.p.addScaledVector(o.v,dt); o.q.premultiply(this._q.setFromAxisAngle(o.a,6*dt)); if(o.sh&&z0>-4.7&&o.p.z<=-4.7&&Math.abs(o.p.x)<1.05&&o.p.y<4.25){ o.on=false; const s=fl[fi++%5]; s.position.set(o.p.x,o.p.y,-4.8); s.visible=true; s.userData.t=.22; s.scale.setScalar(.22+o.r*2.2); cov.rotation.x=(R()-.5)*.03; cov.rotation.z=(R()-.5)*.012; this.thud(.1+o.r*.8); } if(this.rv&&this.rhit(o.p.x,o.p.y,o.p.z,.06)){ const nn=this.rnorm(o.p), vn=o.v.dot(nn); if(vn<0) o.v.addScaledVector(nn,-1.5*vn); o.v.multiplyScalar(.55); o.v.x+=(R()-.5)*3; o.p.addScaledVector(nn,.15); } if(o.p.z<-46) o.on=false; if(o.on) tp.set([o.p.x,o.p.y,o.p.z,o.p.x-o.v.x*.11,o.p.y-o.v.y*.11,o.p.z-o.v.z*.11],i*6); else tp.fill(0,i*6,i*6+6); im.setMatrixAt(i,this._m.compose(o.p,o.q,this._s.set(o.r,o.r,o.r).multiplyScalar(o.on?1:0))); }
       fl.forEach(s=>{ if(s.visible){ s.userData.t-=dt; s.material.opacity=Math.max(0,s.userData.t/.22); if(s.userData.t<=0) s.visible=false; } }); tg.attributes.position.needsUpdate=true; acc=Math.min(acc,14); im.instanceMatrix.needsUpdate=true; }; },
   // 안전줄을 당겨 돌아온다
   async tether(){ const {V,C}=this; S.phase='play'; P.look=false; window.dragHook=()=>{}; AUDIO.radio(1.2); await TALK.say([V('크리스! 응답하십시오, 크리스!'),C('…살아 있어. 줄 하나에 매달려 있다.'),V('안전줄 정상. 줄을 당겨 돌아오십시오.')]); S.phase='play';
