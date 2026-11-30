@@ -462,6 +462,16 @@ body.eva #stamp{opacity:0}
 #ringarrow{position:fixed;z-index:14;width:54px;height:54px;pointer-events:none;opacity:0;transition:opacity .25s} #ringarrow.on{opacity:1} #ringarrow::before{content:'';position:absolute;left:14px;top:50%;margin-top:-17px;border-left:30px solid #ffc24a;border-top:17px solid transparent;border-bottom:17px solid transparent;filter:drop-shadow(0 0 6px rgba(0,0,0,.8));animation:nose 1s ease-in-out infinite}
 /* 4.23 문제창 닫기 · 접기 / 선체 밖 3인칭 단추 / 누르고 있는 단추 */
 #podlock .x{position:absolute;right:12px;top:10px;min-height:44px;padding:0 14px;border:1px solid var(--hair);background:rgba(0,0,0,.35);color:var(--ink);font-size:14px}
+/* 4.29 디벗 가로 : 쪽지가 길면 입력칸 · 자판 · 확인이 화면 밑으로 밀려 안 보였다 → 넘치면 스크롤 · 낮은 가로 화면은 두 칸 (왼쪽 쪽지 · 오른쪽 입력) · 입력칸 테두리를 또렷하게 */
+#podlock{max-height:calc(100vh - var(--pad) - 40px);max-height:calc(100dvh - var(--pad) - 40px);overflow-y:auto}
+#podlock .slots i{background:rgba(0,0,0,.62);border-color:rgba(233,231,226,.4)}
+@media (orientation:landscape) and (max-height:860px){
+  #podlock,#podlock.low{display:flex;align-items:center;gap:24px;width:min(1000px,calc(100vw - 24px));top:max(10px,calc(50vh - 260px));bottom:auto;padding:16px 20px}
+  #podlock .lt,#podlock .rt{flex:1 1 0;min-width:0}
+  #podlock .rt{padding-top:46px}
+  #podlock .memo{margin-bottom:0}
+  #podlock .kb button{min-height:44px}
+}
 #quiz .fold,#seek .side .fold{position:absolute;right:10px;top:8px;min-height:40px;padding:0 12px;border:1px solid var(--hair);background:rgba(0,0,0,.4);color:var(--ink);font-size:13px;letter-spacing:0;z-index:2}
 #quiz.min{padding-top:54px} #quiz.min .work,#quiz.min .pad{display:none} #quiz.min .fold{left:10px;right:10px}
 #seek .side.min>*:not(.fold):not(.hd){display:none} #seek .side.min{min-height:0}

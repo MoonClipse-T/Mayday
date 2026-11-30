@@ -161,8 +161,9 @@ const DO={g:null, D:{}, WC:V3(0,.6,-11.526), SUIT:[{o2:100,bat:9,date:'2091.03.1
 
 /* ---- 영어 네 글자 자판 → 맞히면 true · [닫기] 면 null (4.23 : 모르면 닫고 배 안에서 찾아본 뒤 다시) ---- */
 function codePad({cls='',hd,html,answer,onKey,onBad}){ const A=answer.toUpperCase(); return new Promise(res=>{ const q=document.createElement('div'); q.id='podlock'; q.className=cls;
-  q.innerHTML=`<button class="x" aria-label="닫기">닫기 ✕</button><p class="hd">${hd}</p>${html}<div class="slots">${'<i></i>'.repeat(4)}</div><p class="msg"></p>
-    <div class="kb">${'QWERTYUIOPASDFGHJKLZXCVBNM'.split('').map(c=>`<button data-c="${c}">${c}</button>`).join('')}<button data-c="⌫" class="w">⌫</button></div><div class="row"><button class="ok">확인</button></div>`;
+  // 4.29 : 왼쪽(lt) 쪽지 · 오른쪽(rt) 입력칸 · 자판 — 디벗 가로(높이 650 안팎)에선 두 칸으로 나란히 (style.css), 세로 · PC 는 위아래 그대로
+  q.innerHTML=`<button class="x" aria-label="닫기">닫기 ✕</button><div class="lt"><p class="hd">${hd}</p>${html}</div><div class="rt"><div class="slots">${'<i></i>'.repeat(4)}</div><p class="msg"></p>
+    <div class="kb">${'QWERTYUIOPASDFGHJKLZXCVBNM'.split('').map(c=>`<button data-c="${c}">${c}</button>`).join('')}<button data-c="⌫" class="w">⌫</button></div><div class="row"><button class="ok">확인</button></div></div>`;
   document.body.appendChild(q); requestAnimationFrame(()=>q.classList.add('on'));
   let s='', end=false; const slots=[...q.querySelectorAll('.slots i')], msg=q.querySelector('.msg'), draw=()=>slots.forEach((e,i)=>e.textContent=s[i]||'');
   const key=c=>{ if(end) return; AUDIO.tick(); if(c==='⌫') s=s.slice(0,-1); else if(s.length<4) s+=c; else return; q.classList.remove('bad'); msg.textContent=''; draw(); onKey&&onKey(s); };
