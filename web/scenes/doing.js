@@ -53,6 +53,8 @@ const DO={g:null, D:{}, WC:V3(0,.6,-11.526), SUIT:[{o2:100,bat:9,date:'2091.03.1
     this.txt(x,on?'LOCKED  잠김':'보조 잠금 '+Math.round((pct||0)*100)+' %',w/2,h/2+2,52,on?'#58d68d':'#e0982f','center'); t.needsUpdate=true; },
   // dir : +1 = LOCK(시계 방향) · −1 = OPEN · turns 바퀴
   async wheel(dir=1,turns=1.5){ const D=this.D, C=this.WC, T=turns*Math.PI*2, R=.205, MS=$('#mission'); S.phase='cut'; P.free=false; goal(''); if(MS) MS.classList.remove('on');
+    // 4.30 : 핸들을 둥글게 끄는 동안 고개(시선)는 그대로 — 예전엔 선외 활동의 '둘러보기'가 함께 먹어 머리가 빙빙 돌았다
+    const dh=window.dragHook, pl=P.look; window.dragHook=()=>{}; P.look=false; if(camAnim) await until(()=>!camAnim);
     await camTo({x:0,z:-10.94,yaw:0,pitch:-.5,eye:1.12},1.0); SFX.play('cloth',{vol:.5});
     // 두 손 : 핸들의 오른쪽 · 왼쪽을 잡는다 (φ = 핸들 면의 각 · 엄지는 위)
     const H=[{h:HANDS.make('R'),c:.3,phi:.5},{h:HANDS.make('L'),c:Math.PI-.3,phi:Math.PI-.15}], at=(phi,out=0)=>C.clone().add(V3(Math.cos(phi)*(R+out*.5),Math.sin(phi)*(R+out*.5),out)), tan=h=>h.h.side==='R'?V3(-Math.sin(h.phi),Math.cos(h.phi),0):V3(Math.sin(h.phi),-Math.cos(h.phi),0);
@@ -77,7 +79,7 @@ const DO={g:null, D:{}, WC:V3(0,.6,-11.526), SUIT:[{o2:100,bat:9,date:'2091.03.1
       return done; });
     el.removeEventListener('pointerdown',dn); removeEventListener('pointermove',mv); removeEventListener('pointerup',up); removeEventListener('pointercancel',up); ui.remove(); goal('');
     THUD(.5); FX.shake(.18,.012); AUDIO.noise(.2,.3,0,500); S.phase='cut'; await sleep(350); if(dir>0){ this.setLock(true); AUDIO.tone(520,.1,'square',.05); AUDIO.tone(780,.14,'square',.05,.12); } else { this.locked=false; AUDIO.tone(420,.14,'square',.05); const {x,t:tt,w,h:hh}=D.ind; x.fillStyle='#07090b'; x.fillRect(0,0,w,hh); x.strokeStyle='#e0982f'; x.lineWidth=6; x.strokeRect(3,3,w-6,hh-6); this.txt(x,'OPEN  열림',w/2,hh/2+2,52,'#e0982f','center'); tt.needsUpdate=true; }
-    H.forEach(h=>HANDS.pose(h.h,'open',.2)); await sleep(160); await Promise.all(H.map(h=>HANDS.exit(h.h,.45))); await camTo({eye:1.66,pitch:0},.6); if(MS&&MISSION.open) MS.classList.add('on'); S.phase='play'; },
+    H.forEach(h=>HANDS.pose(h.h,'open',.2)); await sleep(160); await Promise.all(H.map(h=>HANDS.exit(h.h,.45))); await camTo({eye:1.66,pitch:0},.6); window.dragHook=dh; P.look=pl; if(MS&&MISSION.open) MS.classList.add('on'); S.phase='play'; },
 
   /* ============ ② 우주복 보관함 ============ */
   leaf(a){ this.la=a; this.D.leafR.rotation.y=a; this.D.leafL.rotation.y=-a; },
