@@ -10,7 +10,9 @@ const STORY={
   show(k,on){ const o=this.it(k); if(o) o.visible=on; },
   // 소품 준비 : 피 데칼은 바닥 · 벽 위에 떠 보이게 · 어둠 속에서도 손전등에 읽히게 살짝 빛나게
   prep(R){ R.root.traverse(o=>{ if(!o.isMesh) return; const m=o.material;
-      if(/blood/.test(m.name)){ m.emissive=new THREE.Color(.5,.03,.02); m.emissiveMap=m.map; m.emissiveIntensity=2.2; m.depthWrite=false; m.polygonOffset=true; m.polygonOffsetFactor=-4; m.polygonOffsetUnits=-4; o.renderOrder=3; } });
+      if(/blood/.test(m.name)){ m.emissive=new THREE.Color(.5,.03,.02); m.emissiveMap=m.map; m.emissiveIntensity=2.2; m.depthWrite=false; m.polygonOffset=true; m.polygonOffsetFactor=-4; m.polygonOffsetUnits=-4; o.renderOrder=3;
+        // 4.28 : 바닥 타일을 가볍게 줄이며(tools/slim.mjs) 타일 가장자리가 1 cm 남짓 솟아 바닥 핏자국 일부를 덮었다 → 바닥에 누운 핏자국은 3 cm 띄운다 (한 번만)
+        if(!o.userData.lift){ o.userData.lift=1; const bb=new THREE.Box3().setFromObject(o), sz=bb.getSize(new THREE.Vector3()); if(sz.y<.05&&Math.max(sz.x,sz.z)>.2){ const w=new THREE.Vector3(); o.getWorldPosition(w); w.y+=.03; o.position.copy(o.parent.worldToLocal(w)); o.updateMatrixWorld(true); } } } });
     ['lamp','pod_cabin'].forEach(k=>this.show(k,false));
     // 4.28 디벗 : 소품 하나에 부품이 3~25 개 → 같은 재질끼리 합쳐 그리는 횟수를 줄인다 (story · horror 205 번)
     Object.values(R.items).forEach(it=>mergeStatic(it,it,{inside:true})); },
