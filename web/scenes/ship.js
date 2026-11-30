@@ -30,6 +30,29 @@ const SHIP={OX:{bridge:0,deck:14,cryo:27,lab:39,lobby:20.5,engine:63.3}, OZ:{lob
   preload(){ return this._pre||(this._pre=LEVEL.preload(this.list()).then(()=>LEVEL.warmBundles(this.list().map(([k,o])=>k+'@'+(o.ox||0)+','+(o.oz||0))))); },
 };
 
+/* 4.28 디벗 : 문이 모두 열려 있어 복도에서는 여섯 방을 통째로 다 그렸다 (방은 큰 덩어리로 합쳐져 화면 귀퉁이만 걸려도 전부 · 복도에서 삼각형 118만 개)
+   → 복도(또는 마주 보는 방)에서는 그 방 문이 화면 안에 있고 가까울 때만 (복도 끝 기관실 문은 정면으로 멀리서도 보이니 길게) · 카메라 자리로 판단 (컷신 대비)
+   충돌 칸은 미리 계산해 둔 것을 쓰니 숨겨도 그대로다 */
+SHIP.DOORS={bridge:[[0,8.7]],deck:[[14,8.7]],cryo:[[27,8.7]],lab:[[37.43,8.7],[50.43,8.7]],lobby:[[14,12.45]],engine:[[55.25,10.35]]};
+SHIP.FAR={engine:70};
+// 방에 따로 놓은 소품 · 이야기 소품도 그 방과 함께 뺀다 (복도에서 draw call 690 번 중 수백 번이 숨긴 방의 소품) — 보이기(visible) 대신 카메라 층(layer)으로 :
+//   게임이 직접 켜고 끄는 소품과 엉키지 않게 · 빛은 그대로 (빛 개수가 바뀌면 셰이더를 다시 만들어 멈칫한다) · 복도 · 문 둘레 · 탭 판정 · 손에 든 것은 빼지 않는다
+SHIP.props=function(){ if(this._props) return this._props; const L={}, R=this.rooms, bb=new THREE.Box3(), c=new THREE.Vector3(), sz=new THREE.Vector3(), cand=[];
+  const rooms=new Set(Object.keys(this.DOORS).map(k=>R[k]&&R[k].root.parent)), loose=new Set(['story','horror'].map(k=>R[k]&&R[k].root.parent));
+  WORLD.children.forEach(o=>{ if(!rooms.has(o)) cand.push(o); });
+  // 큰 묶음(여러 방에 걸친 소품 꾸러미 · 빛이 든 것)은 안으로 들어가 하나씩
+  const look=o=>{ if(o.isLight||o.material===PICK) return; let lit=false; o.traverse(x=>{ if(x.isLight) lit=true; });
+    bb.setFromObject(o); if(bb.isEmpty()) return; bb.getCenter(c); bb.getSize(sz); const hall=c.x>-4&&c.x<55.6&&c.z>8.2&&c.z<12.9;
+    if(lit||Math.max(sz.x,sz.z)>8||hall||loose.has(o)){ if(!o.isMesh) o.children.forEach(look); return; }
+    let z=this.zoneAt(c.x,c.z); if(z==='airlock') z='lab'; if(this.DOORS[z]) (L[z]=L[z]||[]).push({o,p:o.parent}); };
+  cand.forEach(look);
+  return this._props=L; };
+SHIP.showProps=function(k,on){ const pon=this._pon||(this._pon={}); if(pon[k]===on) return; pon[k]=on; for(const {o,p} of this.props()[k]||[]){ if(o.parent!==p) continue; o.traverse(x=>{ if(!x.isLight) x.layers.set(on?0:1); }); } };
+SHIP.seenFrame=-1;
+SHIP.seen=function(k){ const c=camera.position, fr=this._fr||(this._fr=new THREE.Frustum()), sp=this._sp||(this._sp=new THREE.Sphere(new THREE.Vector3(),2));
+  if(this.seenFrame!==renderer.info.render.frame){ this.seenFrame=renderer.info.render.frame; const M=this._M||(this._M=new THREE.Matrix4()); camera.updateMatrixWorld(); M.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse); fr.setFromProjectionMatrix(M); }
+  return (this.DOORS[k]||[]).some(([x,z])=>{ if(Math.hypot(x-c.x,z-c.z)>(this.FAR[k]||25)) return false; sp.center.set(x,1.3,z); return fr.intersectsSphere(sp); }); };
+
 /* 기관실 난간 (4.9) : 맵의 난간은 반지름 6.9 m — 원자로 단(6.3 m)과 벽(7.8 m) 사이 한가운데를 막아, 안으로도 밖으로도 한 바퀴 돌 수 없었다
    → 단에 바짝(6.5 m) 붙여 벽 쪽에 1.3 m 길을 내고, 문 쪽 제어 콘솔 앞은 틔운다 (끊긴 끝의 기둥은 ROOMS.engine 이 세운다) */
 SHIP.RAIL={r0:6.9,r:6.5,cut:4.05};
@@ -55,7 +78,7 @@ SHIP.door=function(R,label,back,{x=R.X(0),z=this.DOORZ,rot=Math.PI,key=R.key}={}
     interact(m,nm,use,{range:3,enabled:()=>!d.isOpen}); }
   return d; };
 
-SCENES.ship={title:'하위헌스 1호', async enter(){ SHIP.zone=null; SHIP.lock={}; SHIP.doors={}; SHIP.dim=1; STORY.spot=null;
+SCENES.ship={title:'하위헌스 1호', async enter(){ SHIP._props=SHIP._pon=null; SHIP.zone=null; SHIP.lock={}; SHIP.doors={}; SHIP.dim=1; STORY.spot=null;
   LOADING.show('하위헌스 1호 · 도킹'); const t0=performance.now();
   LEVEL.clear();
   const L=SHIP.list(); let done=0; L.forEach(([k,op])=>LEVEL.build(k,op).then(()=>LOADING.set(++done/L.length*.8)));
@@ -84,5 +107,5 @@ SCENES.ship={title:'하위헌스 1호', async enter(){ SHIP.zone=null; SHIP.lock
   const doorOf={bridge:['bridge'],deck:['deck'],cryo:['cryo'],lab:['lab','airlock'],lobby:['lobby'],engine:['engine']}, facing={deck:'lobby',lobby:'deck'};
   const near=k=>doorOf[k].some(d=>{ const g=SHIP.doors[d]; return g&&(g.isOpen||Math.hypot(P.x-g.position.x,P.z-g.position.z)<4); });
   TICK.push(()=>{ const z=SHIP.zoneAt(P.x,P.z), here=z==='airlock'?'lab':z;
-    for(const [k,r] of Object.entries(R)) if(k!=='story'&&k!=='horror') r.root.parent.visible=k===here||((here==='hall'||facing[here]===k)&&near(k)); });
+    for(const [k,r] of Object.entries(R)) if(k!=='story'&&k!=='horror') { const on=k===here||((here==='hall'||facing[here]===k)&&near(k)&&SHIP.seen(k)); r.root.parent.visible=on; SHIP.showProps(k,on); } });
   AUDIO.hum(.6,38); LOADING.hide(); }};

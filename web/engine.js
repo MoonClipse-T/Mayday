@@ -40,7 +40,8 @@ const AUDIO={ctx:null,
 const canvas=$('#c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:!IS_TOUCH,powerPreference:'high-performance'});
 // 태블릿(디벗) : 그래픽 메모리를 줄인다 — GLB 속 그림을 한 변 TEXCAP 까지만 (작은 그림은 키우지 않는다 · 예전엔 512 를 1024 로 키워 메모리를 4 배 썼다) · 확인용 ?lite
-const LITE=IS_TOUCH||/[?&]lite/.test(location.search), TEXCAP=1024;
+// 4.28 : GLB 그림은 전부 1024 이하라 TEXCAP 1024 로는 하나도 줄지 않았다(2부 그림 약 1.5 GB) → 태블릿은 512 (한 변 절반 = 메모리 1/4)
+const LITE=IS_TOUCH||/[?&]lite/.test(location.search), TEXCAP=512;
 if(LITE&&typeof createImageBitmap!=='undefined'){ const cib=createImageBitmap.bind(window);
   window.createImageBitmap=(src,...a)=>!(src instanceof Blob)||a.length>1?cib(src,...a):cib(src,a[0]).then(bm=>{ const s=TEXCAP/Math.max(bm.width,bm.height); if(s>=1) return bm;
     return cib(bm,{resizeWidth:Math.round(bm.width*s),resizeHeight:Math.round(bm.height*s),resizeQuality:'medium'}).finally(()=>bm.close()); }); }
@@ -171,6 +172,7 @@ $('#jump').addEventListener('pointerdown',e=>{ e.stopPropagation(); P.jump=true;
 /* ---------------- 조사 (레이캐스트) ---------------- */
 const ray=new THREE.Raycaster(); ray.far=4; let hot=null;
 const PICK=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false});     // 보이지 않는 탭 판정용
+PICK.visible=false;      // 4.28 : 투명해도 그리기는 했다(복도에서만 draw call 76 번) → 그리지 않는다 · 레이캐스트(탭 판정)는 재질의 visible 을 보지 않아 그대로 된다
 function pick(nx,ny){ ray.setFromCamera(new THREE.Vector2(nx,ny),camera); ray.camera=camera; const list=INTER.filter(i=>i.mesh.visible!==false&&(!i.enabled||i.enabled()));
   const hits=ray.intersectObjects(list.map(i=>i.mesh),true);
   for(const h of hits){ let o=h.object; while(o){ const it=list.find(i=>i.mesh===o); if(it) return h.distance<=(it.range||2.6)?it:null; o=o.parent; } } return null; }
@@ -240,7 +242,10 @@ async function loadGLB(key){ if(!GLB[key]) GLB[key]=fetch('web/assets/'+key+'.gl
 // 받아만 두기 (풀지 않는다) : 회의 장면 동안 함선 파일을 내려받아 둔다
 function prefetch(keys){ keys.forEach(key=>{ if(!GLB[key]) GLB[key]=fetch('web/assets/'+key+'.glb?v='+(window.V||'')).then(r=>{ if(!r.ok) throw new Error(key+'.glb '+r.status); return r.arrayBuffer(); }); GLB[key].catch(()=>delete GLB[key]); }); }
 const texLoader=new THREE.TextureLoader();
-function loadTex(file){ return new Promise((res,rej)=>texLoader.load('web/assets/'+file+'?v='+(window.V||''),t=>{ t.encoding=THREE.sRGBEncoding; res(t); },undefined,rej)); }
+// 태블릿 : 2048 보다 큰 하늘 · 행성 그림(예 : 밤 도시 4096)은 절반으로 줄여 올린다
+function loadTex(file){ return new Promise((res,rej)=>texLoader.load('web/assets/'+file+'?v='+(window.V||''),t=>{ t.encoding=THREE.sRGBEncoding;
+  const im=t.image; if(LITE&&im&&im.width>2048){ const k=2048/im.width, c=document.createElement('canvas'); c.width=2048; c.height=Math.round(im.height*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); t.image=c; }
+  res(t); },undefined,rej)); }
 
 /* ---------------- 맵 (장면) ----------------
    LEVEL.load(key) : 앞 맵을 비우고 web/assets/<key>.glb 를 읽어 이름 규칙대로 충돌 · 자리 · 조사 대상을 만든다
