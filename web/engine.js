@@ -334,15 +334,20 @@ const LOADING={el:null,t:0,show(label){ clearTimeout(this.t); this.t=setTimeout(
 /* 배경 합치기 (루나랜드 mergeStatic) : 움직이지 않는 메시를 같은 재질끼리 하나로 — 그리기 횟수만 줄고 모양은 그대로. IT_ · 투명 · 뼈대 메시는 빼고 · ?nomerge 끄기 */
 const NQ={Int8Array:127,Uint8Array:255,Int16Array:32767,Uint16Array:65535};
 function qv(a,i,c){ let v=c===0?a.getX(i):c===1?a.getY(i):c===2?a.getZ(i):a.getW(i); if(a.normalized){ const k=NQ[(a.isInterleavedBufferAttribute?a.data.array:a.array).constructor.name]; if(k) v=Math.max(v/k,-1); } return v; }
-function mergeStatic(root,parent=WORLD){ const made=[]; if(/[?&]nomerge/.test(location.search)) return made; const groups=new Map(), v=new THREE.Vector3(), nv=new THREE.Vector3(), nm=new THREE.Matrix3();
-  root.updateMatrixWorld(true);
-  root.traverse(o=>{ if(!o.isMesh||o.isSkinnedMesh||Array.isArray(o.material)||!o.visible) return; for(let p=o;p;p=p.parent) if(/^(IT_|ANIM_)/.test(p.name)) return;
+// inside : 조사 대상(IT_) 물건 하나 안의 부품끼리만 합친다 (4.28 · 물건째 켜고 끄기 · 옮기기는 그대로 — 합친 것은 그 물건의 자식, 물건 기준 좌표)
+//   부품 이름을 코드가 부르는 것(MERGE_KEEP) · 자식이 달린 것 · 그리는 순서를 정한 것(피 데칼)은 그대로 둔다
+const MERGE_KEEP=/^(lid|grille|door|door_L|door_R|riser|tipI|muzzle2|pistol|gunframe|flashlight|rigR|wf_glass)$/;
+function mergeStatic(root,parent=WORLD,{inside=false}={}){ const made=[]; if(/[?&]nomerge/.test(location.search)) return made; const groups=new Map(), v=new THREE.Vector3(), nv=new THREE.Vector3(), nm=new THREE.Matrix3();
+  root.updateMatrixWorld(true); const inv=inside?new THREE.Matrix4().copy(parent.matrixWorld).invert():null, rel=new THREE.Matrix4();
+  root.traverse(o=>{ if(!o.isMesh||o.isSkinnedMesh||Array.isArray(o.material)||!o.visible) return;
+    if(inside){ if(o.children.length||o.renderOrder||MERGE_KEEP.test(o.name)) return; for(let p=o;p&&p!==root;p=p.parent) if(/^(IT_|ANIM_)/.test(p.name)||!p.visible) return; }
+    else for(let p=o;p;p=p.parent) if(/^(IT_|ANIM_)/.test(p.name)) return;
     const g=o.geometry, m=o.material; if(!g.attributes.position||m.transparent||g.attributes.tangent||Object.keys(g.morphAttributes||{}).length) return;
     const key=m.uuid+'|'+Object.keys(g.attributes).sort().join(','); (groups.get(key)||groups.set(key,[]).get(key)).push(o); });
   groups.forEach(list=>{ if(list.length<2) return; const g0=list[0].geometry, names=Object.keys(g0.attributes); let vc=0, ic=0;
     list.forEach(o=>{ const g=o.geometry; vc+=g.attributes.position.count; ic+=g.index?g.index.count:g.attributes.position.count; });
     const out={}; names.forEach(n=>out[n]=new Float32Array(vc*g0.attributes[n].itemSize)); const idx=vc>65535?new Uint32Array(ic):new Uint16Array(ic); let vo=0, io=0;
-    list.forEach(o=>{ const g=o.geometry, mw=o.matrixWorld, flip=mw.determinant()<0, n=g.attributes.position.count; nm.getNormalMatrix(mw);
+    list.forEach(o=>{ const g=o.geometry, mw=inside?rel.multiplyMatrices(inv,o.matrixWorld):o.matrixWorld, flip=mw.determinant()<0, n=g.attributes.position.count; nm.getNormalMatrix(mw);
       names.forEach(nn=>{ const a=g.attributes[nn], sz=a.itemSize, d=out[nn];
         if(nn==='position') for(let i=0;i<n;i++){ v.set(qv(a,i,0),qv(a,i,1),qv(a,i,2)).applyMatrix4(mw); d[(vo+i)*3]=v.x; d[(vo+i)*3+1]=v.y; d[(vo+i)*3+2]=v.z; }
         else if(nn==='normal') for(let i=0;i<n;i++){ nv.set(qv(a,i,0),qv(a,i,1),qv(a,i,2)).applyMatrix3(nm).normalize(); d[(vo+i)*3]=nv.x; d[(vo+i)*3+1]=nv.y; d[(vo+i)*3+2]=nv.z; }

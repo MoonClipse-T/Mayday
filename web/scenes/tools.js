@@ -11,7 +11,9 @@ const STORY={
   // 소품 준비 : 피 데칼은 바닥 · 벽 위에 떠 보이게 · 어둠 속에서도 손전등에 읽히게 살짝 빛나게
   prep(R){ R.root.traverse(o=>{ if(!o.isMesh) return; const m=o.material;
       if(/blood/.test(m.name)){ m.emissive=new THREE.Color(.5,.03,.02); m.emissiveMap=m.map; m.emissiveIntensity=2.2; m.depthWrite=false; m.polygonOffset=true; m.polygonOffsetFactor=-4; m.polygonOffsetUnits=-4; o.renderOrder=3; } });
-    ['lamp','pod_cabin'].forEach(k=>this.show(k,false)); },
+    ['lamp','pod_cabin'].forEach(k=>this.show(k,false));
+    // 4.28 디벗 : 소품 하나에 부품이 3~25 개 → 같은 재질끼리 합쳐 그리는 횟수를 줄인다 (story · horror 205 번)
+    Object.values(R.items).forEach(it=>mergeStatic(it,it,{inside:true})); },
   // 어둠 : 방 불빛 · 둘레 빛을 끄고 화면 가장자리를 까맣게 (손전등 원) — 손전등이 비춘 곳만 또렷하게 밝다 (4.4 : 붉은 비상등 없음)
   dark(on,{red=false}={}){ SHIP.dim=on?.8:1; let el=$('#torch'); if(!el){ el=document.createElement('div'); el.id='torch'; document.body.appendChild(el); }
     el.classList.toggle('on',on); el.classList.toggle('red',on&&red);
