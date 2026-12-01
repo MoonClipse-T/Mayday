@@ -509,3 +509,23 @@ body.tp #helmet{opacity:0!important}
 #ending .soon{font-size:17px;color:var(--mute);letter-spacing:.06em}
 #restart{display:block;width:auto!important;min-width:0!important;margin:12px 0 0;min-height:40px;padding:0 20px;border:1px solid var(--hair);background:none;color:var(--mute);font-size:14px;letter-spacing:.1em}
 #helmet .hud.low{color:#ff6a4a} #helmet .hud.low .o2 i{background:#ff5a36!important;animation:o2low .8s steps(2) infinite} @keyframes o2low{50%{opacity:.35}}
+/* 4.31 디벗 가로 (높이 500~650) : 문제창이 화면보다 길어 위쪽 [접기] · 아래 단추가 잘렸다(세로로 돌려야 보였다)
+   → 창은 화면 높이 안으로 · 넘치면 창 안에서 스크롤 · 낮은 가로 화면에선 그래프 · 카드 · 자판을 줄여 한눈에 */
+#seek .side{max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px);overflow-y:auto;overscroll-behavior:contain}
+#quiz{max-height:calc(100vh - 2*var(--pad) - 16px);max-height:calc(100dvh - 2*var(--pad) - 16px);overflow-y:auto;overscroll-behavior:contain}
+@media (orientation:landscape) and (max-height:720px){
+  #seek .side{padding:12px 18px 10px}
+  #seek .side .hd{margin-bottom:6px;font-size:16px}
+  #seek .side>canvas{width:auto!important;max-width:100%;max-height:calc(100dvh - 330px);margin:0 auto}
+  #seek .side.arcv canvas.hm{max-height:calc(100dvh - 430px);margin-top:6px}
+  #seek .side.arcv td{padding:5px 8px} #seek .side.arcv .want{margin-bottom:6px} #seek .side.arcv table.arc{font-size:14px}
+  #seek .cards{height:min(262px,calc(100dvh - 250px))}
+  #seek .dialrow{margin-top:8px}
+  #seek .two{margin-bottom:4px} #seek .two p{padding:5px 12px}
+  #quiz{padding-top:16px;padding-bottom:14px}
+  #quiz .keys button{min-height:42px} #quiz .pad .put{min-height:46px} #quiz .pad{gap:6px}
+}
+@media (orientation:landscape) and (max-height:720px){
+  body.touch #talk{width:min(860px,calc(100vw - 2*var(--pad) - 440px))}      /* 조이스틱(왼쪽 아래)과 단추(오른쪽 아래) 사이로 */
+  body.touch #mission{max-height:calc(100vh - var(--pad) - 250px);max-height:calc(100dvh - var(--pad) - 250px);overflow-y:auto}      /* 점검표가 조이스틱 위에서 멈춘다 */
+}

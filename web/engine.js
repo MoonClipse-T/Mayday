@@ -9,7 +9,7 @@
 'use strict';
 const $=s=>document.querySelector(s);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const IS_TOUCH=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
+const IS_TOUCH=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window)||/[?&]touch/.test(location.search);      // ?touch : PC 에서 디벗(터치) 화면 점검
 document.body.classList.toggle('touch',IS_TOUCH);
 
 /* ---------------- 소리 (합성음 — 파일 없음) ---------------- */
