@@ -76,21 +76,21 @@ const BELT={
     const place=(o,z0,z1)=>{ const aim=R()<.3+.6*dens; o.r=aim?2+R()*(3.5+3*dens):1.2+R()*R()*8; const z=z0+R()*(z1-z0), w=aim?10+14*(1-dens):105; rt.set(1,0,0).applyQuaternion(rig.quaternion); up.set(0,1,0).applyQuaternion(rig.quaternion);
       o.p.copy(rig.position).addScaledVector(fw,z).addScaledVector(rt,g3()*w).addScaledVector(up,g3()*w*.8); o.v.set(g3()*1.6,g3()*1.2,g3()*1.2); o.ws=.1+R()*.5; };
     this.near.L.forEach(o=>place(o,130,560));
-    let v=0, yaw=0, pit=0, wy=0, wp=0, hits=0, live=false, cool=0, pb=1, t=0;
+    let v=0, yaw=0, pit=0, wy=0, wp=0, hits=0, live=false, cool=0, pb=1, t=0, exiting=false;      // exiting : 50초를 버텨 지대를 빠져나가는 중 (기수는 별 쪽으로 · 돌을 다시 앞에 놓지 않는다)
     let amb=6;      // 4.26 : 빠르게 날아드는 돌 — 지금 배가 갈 자리를 겨눠 곧게 온다 (쫓아오지 않는다 · 재빨리 기수를 틀면 피한다)
     const E=this.E; E.className=''; E.querySelector('.k').textContent='선체 충돌'; const de=E.querySelector('.d'), be=E.querySelector('.bar i'), he=E.querySelector('.h');
     // 끌기 : 끈 만큼 기수가 돈다 (손을 떼면 그 방향 그대로 — 되돌아가지 않는다)
     window.dragHook=(dx,dy)=>{ if(!live||TALK.on) return; const k=IS_TOUCH?.0042:.003; wy-=dx*k; wp+=dy*k; };
     const a=new THREE.Vector3(), c=new THREE.Vector3();
     const f=this.tick(dt=>{ const K=keys; if(live&&!TALK.on){ t+=dt; dens=Math.min(1,t/35); wy+=((K.ArrowLeft||K.KeyA?1:0)-(K.ArrowRight||K.KeyD?1:0))*1.1*dt; wp+=((K.ArrowDown||K.KeyS?1:0)-(K.ArrowUp||K.KeyW?1:0))*.9*dt; }
-      const y0=yaw; yaw=lerp(yaw,wy,Math.min(1,dt*7)); wp=clamp(wp,-1.25,1.25); pit=lerp(pit,wp,Math.min(1,dt*7)); const bank=clamp((yaw-y0)/Math.max(dt,.001)*-.25,-.4,.4); rig.rotation.set(pit,yaw,lerp(rig.rotation.z,bank,Math.min(1,dt*3)),'YXZ');
+      if(!exiting){ const y0=yaw; yaw=lerp(yaw,wy,Math.min(1,dt*7)); wp=clamp(wp,-1.25,1.25); pit=lerp(pit,wp,Math.min(1,dt*7)); const bank=clamp((yaw-y0)/Math.max(dt,.001)*-.25,-.4,.4); rig.rotation.set(pit,yaw,lerp(rig.rotation.z,bank,Math.min(1,dt*3)),'YXZ'); }
       fw.set(0,0,1).applyQuaternion(rig.quaternion); rig.position.addScaledVector(fw,v*dt); cool-=dt;
       // 갑자기 날아드는 돌 : 옆 · 위에서 나타나 배를 쫓아온다 (피하려 해도 늦다)
       if(live&&!TALK.on&&t>=amb&&hits<5){ amb=t+5+R()*4; let o=null, far=-1; for(const q of this.near.L){ if(q.fast) continue; const d=q.p.distanceToSquared(rig.position); if(d>far){ far=d; o=q; } }
         if(o){ rt.set(1,0,0).applyQuaternion(rig.quaternion); up.set(0,1,0).applyQuaternion(rig.quaternion); const sd=R()<.5?-1:1, T=1.5+R()*.6; o.r=2.4+R()*2.4; o.p.copy(rig.position).addScaledVector(fw,70+R()*30).addScaledVector(rt,sd*(30+R()*25)).addScaledVector(up,(R()-.5)*40);
           c.copy(rig.position).addScaledVector(fw,v*T); o.v.copy(c).sub(o.p).divideScalar(T); o.fast=true; AUDIO.noise(.5,.18,0,1800,'highpass'); AUDIO.tone(1400,.35,'sawtooth',.03,0,-900); } }
       // 뒤로 지나갔거나 옆으로 멀어진 돌은 다시 앞에 (지금 가는 쪽으로)
-      for(const o of this.near.L){ a.copy(o.p).sub(rig.position); const al=a.dot(fw), lat=Math.sqrt(Math.max(0,a.lengthSq()-al*al)); if(al<-40||lat>220||al>720){ o.fast=false; place(o,330-200*dens,640); } }
+      for(const o of this.near.L){ a.copy(o.p).sub(rig.position); const al=a.dot(fw), lat=Math.sqrt(Math.max(0,a.lengthSq()-al*al)); if(!exiting&&(al<-40||lat>220||al>720)){ o.fast=false; place(o,330-200*dens,640); } }
       // 부딪힘 : 배 = 코(+2 m)에서 꼬리(−12 m)까지의 막대
       let th=[]; if(live) for(const o of this.near.L){ a.copy(o.p).sub(rig.position); const z=clamp(a.dot(fw),-11,1.5); c.copy(rig.position).addScaledVector(fw,z); const d=c.distanceTo(o.p), hit=o.r*.92+1.9;
           if(d<hit&&cool<=0){ cool=1.8; hits++; o.fast=false; const n=o.p.clone().sub(c).normalize(); o.p.addScaledVector(n,hit-d+.8); o.v.addScaledVector(n,9).addScaledVector(fw,v*.7); this.shake(.06+.012*o.r,.8); this.thud(.6); AUDIO.noise(.6,.4,0,700); FX.flash('#ff2a10',300); E.classList.add('bad'); setTimeout(()=>E.classList.remove('bad'),700);
@@ -104,7 +104,18 @@ const BELT={
     await TALK.say([V('도약 중단. 예정보다 앞에서 주름길 밖으로 튕겨 나왔습니다.'),C('뭐에 걸린 거야?'),V('돌입니다. 별을 두르는 소행성 지대 — 1호는 이 지대 바로 너머에 있습니다.'),C('소행성대는 원래 텅 비어 있잖아. 돌과 돌 사이가 수십만 킬로미터는 된다고.'),V('보통은 그렇습니다. 이곳은 큰 천체 하나가 부서진 지 얼마 되지 않았습니다. 조각들이 아직 흩어지지 못했습니다.'),
       V(byDevice('자동 회피는 이 밀도를 감당하지 못합니다. 직접 모십시오 — 화면을 끌거나 방향키로 기수를 돌립니다.','자동 회피는 이 밀도를 감당하지 못합니다. 직접 모십시오 — 화면을 끌어 기수를 돌립니다.')),V('선체는 다섯 번까지 버팁니다. 빠르게 날아드는 돌도 있습니다.'),C('…지나간다.')]);
     live=true; E.classList.add('on'); goal(byDevice('돌을 피해 간다 — 화면을 끌거나 방향키로 기수를 돌린다','돌을 피해 간다 — 화면을 끌어 기수를 돌린다')); over(3,e=>v=20+14*e);
-    await until(()=>{ if(t>25&&!this._dsay){ this._dsay=1; toast('VEGA · 돌이 점점 빽빽해집니다',2200); } return hits>=5||t>=90; });      // 끝까지 버티면 앞에서 큰 돌 (4.17 충돌 장면으로)
+    await until(()=>{ if(t>25&&!this._dsay){ this._dsay=1; toast('VEGA · 돌이 점점 빽빽해집니다',2200); } return hits>=5||t>=50; });
+    // 4.32 : 50초를 버텼다 → 지대를 빠져나온다 (기수가 별 쪽으로 · 돌이 옆으로 비켜 뒤로 사라진다) → 안심한 순간 위에서 큰 돌이 내리꽂힌다 → 충돌 장면
+    //   (예전 : 90초를 버텨야 끝나 잘 피하는 아이들은 너무 오래 피했다 · 다섯 번 맞으면 그대로 충돌 장면)
+    if(hits<5){ live=false; exiting=true; this.near.L.forEach(o=>o.fast=false); window.dragHook=()=>{}; goal(''); E.classList.remove('on');
+      this.near.L.forEach(o=>{ a.copy(o.p).sub(rig.position); const al=a.dot(fw); c.copy(a).addScaledVector(fw,-al); const L=c.length()||1; o.v.copy(c).multiplyScalar((16+R()*16)/L); });      // 길에서 비켜난다
+      const q0=rig.quaternion.clone(), q1=new THREE.Quaternion().setFromUnitVectors(V3(0,0,1),this.SUN); over(3.2,e=>rig.quaternion.copy(q0).slerp(q1,e*e*(3-2*e))); over(3,e=>v=34+26*e);
+      AUDIO.noise(1.2,.12,0,900); await TALK.say([V('소행성 지대를 벗어납니다. 앞이 트였습니다.'),C('…빠져나왔다.')]); await sleep(900);
+      // 위에서 큰 돌 : 짧은 경고 → 앞 위쪽에서 기수로 내리꽂힌다
+      const bg=new THREE.Mesh(this.geo[1],this.rmat); bg.scale.setScalar(10); this.add(bg); const o0=new THREE.Vector3(); up.set(0,1,0).applyQuaternion(rig.quaternion); o0.copy(up).multiplyScalar(80).addScaledVector(fw,55);
+      for(let i=0;i<3;i++) AUDIO.tone(1250,.12,'square',.07,i*.18); toast('VEGA · 위에서 —',1400); this.shake(.02,1.6);
+      await over(1.7,(e,k)=>{ const q=Math.pow(k,1.35); bg.position.copy(rig.position).addScaledVector(fw,3).addScaledVector(o0,1-q); bg.rotation.set(k*2.2,k*1.4,0); });
+      bg.parent&&bg.parent.remove(bg); }
     // 다섯 번째 : 큰 충돌
     live=false; this.near.L.forEach(o=>o.fast=false); this.off(f); window.dragHook=()=>{}; goal(''); this.near.L.forEach(o=>{ o.lock=false; o.v.multiplyScalar(.12); }); E.classList.remove('on'); },
   ringTex(){ return this._rt||(this._rt=(()=>{ const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'); x.strokeStyle='#fff'; x.lineWidth=7; x.beginPath(); x.arc(64,64,52,0,7); x.stroke(); return new THREE.CanvasTexture(c); })()); },
