@@ -17,16 +17,19 @@ const STORY={
     // 4.28 디벗 : 소품 하나에 부품이 3~25 개 → 같은 재질끼리 합쳐 그리는 횟수를 줄인다 (story · horror 205 번)
     Object.values(R.items).forEach(it=>mergeStatic(it,it,{inside:true})); },
   // 어둠 : 방 불빛 · 둘레 빛을 끄고 화면 가장자리를 까맣게 (손전등 원) — 손전등이 비춘 곳만 또렷하게 밝다 (4.4 : 붉은 비상등 없음)
-  dark(on,{red=false}={}){ SHIP.dim=on?.8:1; let el=$('#torch'); if(!el){ el=document.createElement('div'); el.id='torch'; document.body.appendChild(el); }
-    el.classList.toggle('on',on); el.classList.toggle('red',on&&red);
-    // 손전등 (4.7) : 진짜 손전등처럼 — 넓게 퍼지는 빛(원뿔) 안에 가운데 밝은 심 · 왼손에 든 손전등에서 나간다
+  // 손전등 빛 둘(디벗 하나) : 함선에 들어갈 때 미리 만들어 둔다 (세기 0) — 빛 개수가 늘 같아야 셰이더를 다시 만들지 않는다 (4.41)
+  rig(){
     if(!this.spot||!this.spot.parent){ this.spot=new THREE.SpotLight(0xfff1dc,0,30,LITE?.68:.74,1,1.25); WORLD.add(this.spot,this.spot.target);
       this.hot=LITE?null:new THREE.SpotLight(0xfff6e6,0,36,.24,.85,1.2); if(this.hot) WORLD.add(this.hot,this.hot.target);
       const d=new THREE.Vector3(), r=new THREE.Vector3(), u=new THREE.Vector3();
       TICK.push(()=>{ const s=this.spot; if(!s.intensity) return; camera.getWorldDirection(d); r.set(1,0,0).applyQuaternion(camera.quaternion); u.set(0,1,0).applyQuaternion(camera.quaternion);
         if(GUN.held&&GUN.lens&&GUN.body.visible&&GUN.held.visible) GUN.lens.getWorldPosition(s.position); else s.position.copy(camera.position).addScaledVector(r,-.2).addScaledVector(u,-.2); s.target.position.copy(camera.position).addScaledVector(d,9);
         if(this.hot){ this.hot.position.copy(s.position); this.hot.target.position.copy(s.target.position); } }); }
-    this.torch(on?1:0);
+  },
+  dark(on,{red=false}={}){ SHIP.dim=on?.8:1; let el=$('#torch'); if(!el){ el=document.createElement('div'); el.id='torch'; document.body.appendChild(el); }
+    el.classList.toggle('on',on); el.classList.toggle('red',on&&red);
+    // 손전등 (4.7) : 진짜 손전등처럼 — 넓게 퍼지는 빛(원뿔) 안에 가운데 밝은 심 · 왼손에 든 손전등에서 나간다
+    this.rig(); this.torch(on?1:0);
     // 전력이 없으면 방 불빛 · 창으로 드는 햇빛 · 스스로 빛나는 것(문틀 빛 띠 · 벽 · 화면)이 죽는다 — 손전등이 비춘 곳만 (피는 그대로)
     LIGHTPOOL.dark=on; if(on) WORLD.traverse(o=>{ if(o.isPointLight) o.userData.dark=true; });
     scene.traverse(o=>{ if(o.isDirectionalLight){ if(o.userData.i0===undefined) o.userData.i0=o.intensity; o.intensity=o.userData.i0*(on?.08:1); } });
@@ -202,7 +205,7 @@ const GUN={held:null,kick:0,cool:0,targets:[],aim:0,aimT:0,lamp:true,lampK:1,
     const L=this.Lg=new THREE.Group(), lh=HANDS.make('L','grip'), fl=src.getObjectByName('flashlight').clone(); L.add(lh.g,fl); L.scale.setScalar(.82); body.add(L); fl.position.set(0,-.004,.004); this.lens=new THREE.Object3D(); this.lens.position.set(.15,0,0); L.add(this.lens);
     this.LQ0=HANDS.quat(new THREE.Vector3(.06,.03,-1),new THREE.Vector3(-.3,-.8,.5)); this.LQ1=HANDS.quat(new THREE.Vector3(-.02,.06,-1),new THREE.Vector3(-.62,-.6,.5));
     g.traverse(o=>{ if(o.isMesh){ o.frustumCulled=false; o.renderOrder=30; } });
-    const fill=new THREE.PointLight(0xfff1dc,.95,1.3,2); fill.position.set(0,.1,-.1); g.add(fill); this.fill=fill;      // 어둠 속에서도 손이 보이게
+    const fill=this.fill=LIGHTPOOL.camFill(); fill.intensity=.95;      /* 4.41 : 카메라에 늘 있는 손 빛을 켠다 (새 빛을 더하지 않는다) */      // 어둠 속에서도 손이 보이게
     const q=new THREE.Quaternion(), V=a=>new THREE.Vector3(...a), A=V(this.R0), B=V(this.R1), C=V(this.L0), D=V(this.L1);
     TICK.push(this.fn=dt=>{ if(!g.parent) return; this.kick=Math.max(0,this.kick-dt*7); this.cool=Math.max(0,this.cool-dt); this.aimT=Math.max(0,this.aimT-dt); const up=this.aimT>0; this.aim=clamp(this.aim+dt*(up?8.5:-2.6),0,1); const e=this.aim*this.aim*(3-2*this.aim), b=P.bob||0, w=1-e*.7;
       R.position.lerpVectors(A,B,e); R.position.x+=Math.cos(b*.5)*.006*w; R.position.y+=Math.sin(b)*.007*w+this.kick*.022; R.position.z+=this.kick*.05; const k=i=>lerp(this.RR0[i],this.RR1[i],e); R.rotation.set(k(0)+this.kick*.2,k(1),k(2));
@@ -214,7 +217,7 @@ const GUN={held:null,kick:0,cool:0,targets:[],aim:0,aimT:0,lamp:true,lampK:1,
     c.classList.add('on');
     if(!this.fk){ this.fk=true; addEventListener('keydown',e=>{ if(e.code==='KeyF'&&!e.repeat) GUN.shoot(); }); } },
   // 애벌레가 얼굴에 붙으면 : 총은 가려지고 · 그 빛이 얼굴 앞의 살을 비춘다 (빛 개수를 바꾸면 화면이 멈칫하니 옮기기만 한다)
-  face(on){ if(!this.held) return; this.body.visible=!on; this.fill.position.set(on?-.19:0,on?.26:.1,on?.22:-.1); this.fill.intensity=on?1.8:.95; this.fill.distance=on?2.4:1.3; },
+  face(on){ if(!this.held) return; this.body.visible=!on; this.fill.position.set(on?-.19:0,on?.26:-.1,on?.22:-.45); this.fill.intensity=on?1.8:.95; this.fill.distance=on?2.4:1.3; },
   drop(){ if(this.held){ camera.remove(this.held); this.held=null; } ['#fire','#crouch'].forEach(s=>{ const b=$(s); if(b) b.classList.remove('on'); }); },
   // 쏘기 : 화면 가운데로 · 가장 가까운 과녁 (과녁 = {center():Vector3, r, hit(), alive()})
   // 맞힌 표시 : 조준점이 잠깐 빨갛게 (죽이면 더 크게)

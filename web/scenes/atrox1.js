@@ -103,6 +103,9 @@ const ATROX={
 
   /* ---- 1호를 불러온 뒤 : 잠긴 문 · 벽의 판 · 이름표 ---- */
   async setup(){ const f=S.flags, D=SHIP.doors, Z=this.DZ; this._ms=null;
+    // 단서 카드 (4.41 · scenes/clues.js) : 본 것은 손의 카드 묶음에 — 자물쇠 · 자판을 열면 그 단서를 옆에 펼쳐 둔다
+    CLUES.reg('maze','동면 구역 C 문 · 성운 지도','문짝 가득 그려진 지도',()=>this.mazeCV()); CLUES.reg('route','경로 카드','문 왼쪽 벽',()=>this.clueCV()); CLUES.reg('legend','작은 포스터','문 오른쪽 벽',()=>this.legendCV());
+    CLUES.reg('posterA','포스터 · M51','함교 문 맞은편 벽',()=>this.posterCV('a')); CLUES.reg('posterB','포스터 · 솜브레로','함교 문 맞은편 벽',()=>this.posterCV('b')); CLUES.reg('win','2차 암호 창','함교 키패드',()=>this.winCV());
     SHIP.lock.airlock=()=>f.chip?null:'문 제어가 잠겨 있다. 옆 단말이 응답하지 않는다.';
     SHIP.lock.bridge=()=>f.bridgeOpen?null:'비상 봉쇄 중입니다. 선장 출입증이 있어야 열립니다.';
     SHIP.lock.cryo=()=>f.cryoOpen?null:'잠겨 있습니다.';
@@ -121,30 +124,30 @@ const ATROX={
     { const d=D.cryo, mz=this.tex(this.mazeCV()); d.updateMatrixWorld(true); const leaves=d.children.filter(o=>o.isGroup&&Math.abs(Math.abs(o.position.x)-1.7/4)<.01);
       leaves.forEach(l=>{ const s=Math.sign(l.position.x), t=mz.clone(); t.needsUpdate=true; t.repeat.set(.5,1); t.offset.set(s>0?0:.5,0); const m=new THREE.Mesh(new THREE.PlaneGeometry(.84,1.5),new THREE.MeshStandardMaterial({map:t,roughness:.8})); m.position.set(0,1.28,-.046); m.rotation.y=Math.PI; l.add(m); });
       // 문은 깊이 1.2 m 홈 안 · 홈 양쪽 기둥(x 26 · 28)이 튀어나와 있다 → 판은 기둥 바깥 벽에 (복도에서 문을 보면 셋이 함께 보이게)
-      const x=this.CRYO, cx=x-2.05, rx=x+2.05, wc=this.surf(cx,1.45,.7,-1), wl=this.surf(rx,1.78,.37,-1), wk=this.surf(rx,1.12,.33,-1)+.01; this.wall(await this.clueCV(),.4,.74,cx,1.45,wc,0); this.wall(this.legendCV(),.5,.37,rx,1.78,wl,0); this.wall(this.lockCV(),.22,.33,rx,1.12,wk,0);
+      const x=this.CRYO, cx=x-2.05, rx=x+2.05, wc=this.surf(cx,1.45,.7,-1), wl=this.surf(rx,1.78,.37,-1), wk=this.surf(rx,1.12,.33,-1)+.01; this.wall(await this.clueCV(),.4,.74,cx,1.45,wc,0); this.wall(this.legendCV(),.5,.37,rx,1.78,wl,0); { const li=await this.img('dlock_shut.png'), lt=li?new THREE.Texture(li):this.tex(this.lockCV()); if(li){ lt.encoding=THREE.sRGBEncoding; lt.needsUpdate=true; } const lm=new THREE.Mesh(new THREE.PlaneGeometry(.16,.23),new THREE.MeshStandardMaterial({map:lt,transparent:true,alphaTest:.08,roughness:.45,metalness:.3})); lm.position.set(rx,1.1,wk+.012); WORLD.add(lm); }      /* 4.41 : 벽에 걸린 진짜 방향 자물쇠 */
       this.cluePick=this.pick(cx,1.45,wc+.18,.55,.85,.35); this.legPick=this.pick(rx,1.8,wl+.18,.6,.45,.35); this.lockPick=this.pick(rx,1.1,wk+.2,.45,.45,.4); }
     // ④ 복도 맞은편 포스터 둘 (함교 문 앞)
     { const za=this.surf(-1.0,1.55,.93,1), zb=this.surf(1.0,1.55,.93,1); this.wall(await this.posterCV('a'),.62,.93,-1.0,1.55,za,Math.PI); this.wall(await this.posterCV('b'),.62,.93,1.0,1.55,zb,Math.PI); this.posPick=[this.pick(-1.0,1.55,za-.2,.7,1,.35),this.pick(1.0,1.55,zb-.2,.7,1,.35)]; }
     // 시신마다 이름표 (레아가 아니다) — 애벌레가 깨어나기 전까지
     (GAME.hosts||[]).forEach((h,i)=>{ const nm=this.CREW[i%this.CREW.length], p=this.pick(h.x,.5,h.z,1.1,1,1.1); interact(p,'살펴본다 · 쓰러진 대원',()=>{ toast('이름표 — '+nm+'. …레아가 아니다.',2600); },{range:2.6,enabled:()=>!LARVA.on}); });
     // 문 그림을 보는 것은 문(복도 쪽)을 눌러서
-    const it=INTER.find(i=>i.name==='문 · 동면 구역 C'); if(it){ const fn=it.fn; it.name='살펴본다 · 동면 구역 C 문'; it.fn=()=>f.cryoOpen?fn():this.view('동면 구역 C 문',this.mazeCV(),'문짝 가득 그려진 지도'); }
-    interact(this.cluePick,'본다 · 경로 카드',async()=>this.view('경로 카드',await this.clueCV(),'문 왼쪽 벽에 붙은 카드'),{range:2.6});
-    interact(this.legPick,'본다 · 작은 포스터',()=>this.view('작은 포스터',this.legendCV(),'문 오른쪽 벽'),{range:2.6});
+    const it=INTER.find(i=>i.name==='문 · 동면 구역 C'); if(it){ const fn=it.fn; it.name='살펴본다 · 동면 구역 C 문'; it.fn=()=>f.cryoOpen?fn():this.view('동면 구역 C 문',this.mazeCV(),'문짝 가득 그려진 지도','maze'); }
+    interact(this.cluePick,'본다 · 경로 카드',async()=>this.view('경로 카드',await this.clueCV(),'문 왼쪽 벽에 붙은 카드','route'),{range:2.6});
+    interact(this.legPick,'본다 · 작은 포스터',()=>this.view('작은 포스터',this.legendCV(),'문 오른쪽 벽','legend'),{range:2.6});
     interact(this.lockPick,'방향 자물쇠',()=>this.dirLock(),{range:2.4,enabled:()=>!f.cryoOpen});
-    this.posPick.forEach((p,i)=>interact(p,'본다 · 포스터',async()=>this.view('포스터',await this.posterCV(i?'b':'a'),'함교 문 맞은편 벽'),{range:2.8}));
+    this.posPick.forEach((p,i)=>interact(p,'본다 · 포스터',async()=>this.view('포스터',await this.posterCV(i?'b':'a'),'함교 문 맞은편 벽',i?'posterB':'posterA'),{range:2.8}));
     // 문 상태
     if(f.chip) D.airlock.open(); if(f.cryoOpen) D.cryo.open(); if(f.bridgeOpen) D.bridge.open();
     STORY.once(27,10.3,2.6,()=>{ if(!f.cryoOpen) TALK.say([I('…이 문만 잠겨 있다. 문에 지도가 그려져 있어.')]); }); },
   // 크게 보기 (문서 창)
-  view(t,c,dt){ if(this._v) return; this._v=true; return doc(t,'<img src="'+c.toDataURL('image/jpeg',.9)+'" class="atv">',dt).finally(()=>this._v=false); },
+  view(t,c,dt,id){ if(this._v) return; this._v=true; if(id) CLUES.add(id); return doc(t,'<img src="'+c.toDataURL('image/jpeg',.9)+'" class="atv">',dt).finally(()=>this._v=false); },
 
   /* ---- ② 함교 문 키패드 : 처음엔 비상 봉쇄 ---- */
   bridgeLock(){ const f=S.flags; if(f.lockSeen) return Promise.resolve(); goal('함교로 — 1호의 기록은 함교에 있다'); return until(()=>f.lockSeen); },
 
   /* ---- ③ 방향 자물쇠 ---- */
   async dirLock(){ const f=S.flags; if(f.cryoOpen||this._dl) return; this._dl=true; S.phase='cut'; P.free=false;
-    const ok=await dirPad({hd:'동면 구역 C · 방향 자물쇠',html:'<p class="note">여섯 번 — 방향을 차례로 누른다</p>',answer:this.MAZE});
+    CLUES.show(['maze','route']); const ok=await dirLock({hd:'동면 구역 C · 방향 자물쇠',answer:this.MAZE});      /* 4.41 : 자릿수를 알려 주지 않는다 · 밀고 걸쇠를 당긴다 */
     this._dl=false; if(ok){ f.cryoOpen=true; AUDIO.tone(520,.1,'square',.05); AUDIO.tone(780,.14,'square',.05,.12); await SHIP.doors.cryo.open(); SAVE.at('lea'); }
     S.phase='play'; P.free=true; },
 
@@ -167,24 +170,10 @@ const ATROX={
     if(!f.swiped){ await camTo({x:k.x-.1,z:k.z+.8,yaw:yawTo(k.x,k.z),pitch:-.05,eye:1.6},.7); const h=HANDS.make('R','grip'), p=new THREE.Vector3(k.x,k.y-.05,k.z+.06); await HANDS.enter(h,WORLD,p.clone().add(new THREE.Vector3(0,-.08,.2)),new THREE.Vector3(0,1,0),.55); await HANDS.to(h,p,new THREE.Vector3(0,1,0),.3);
       AUDIO.tone(1320,.08,'square',.05); await sleep(300); await HANDS.exit(h,.4); f.swiped=true; this.keyCV('two'); AUDIO.tone(880,.08,'square',.04); AUDIO.tone(660,.12,'square',.04,.1);
       await TALK.say([I('인증 1단계 통과… 그런데 2차 암호?'),I('영문 다섯 글자. 레아… 마지막까지 이 문을 지키려 했군.')]); }
+    await CLUES.add('win',true); CLUES.show(['posterA','posterB'])||CLUES.show(['win']);
     const ok=await codePad({hd:'함교 · 비상 프로토콜 2차 암호',html:'<img src="'+this.winCV().toDataURL()+'" class="atv win"><p class="note">영문 다섯 글자</p>',answer:this.PASS});
     if(ok){ f.bridgeOpen=true; this.keyCV('ok'); AUDIO.tone(520,.1,'square',.05); AUDIO.tone(780,.14,'square',.05,.12); await SHIP.doors.bridge.open(); SAVE.at('pass'); }
     S.phase='play'; P.free=true; return ok; },
   // 함교 문이 열릴 때까지 (키패드는 bridgeLock 이 단 것 — 출입증이 있으면 2차 암호로)
   bridgeOpen(){ const f=S.flags; if(f.bridgeOpen) return Promise.resolve(); goal('함교로 — 출입증을 키패드에 댄다'); return until(()=>f.bridgeOpen); },
 };
-
-/* ---- 방향 자물쇠 판 : ↑ ↓ ← → 를 차례로 (codePad 와 같은 틀 · 가로 화면 두 칸) → 맞으면 true · [닫기] 면 null ---- */
-function dirPad({hd,html,answer}){ const n=answer.length, AR={U:'↑',D:'↓',L:'←',R:'→'}; return new Promise(res=>{ const q=document.createElement('div'); q.id='podlock'; q.className='dir';
-  q.innerHTML=`<button class="x" aria-label="닫기">닫기 ✕</button><div class="lt"><p class="hd">${hd}</p>${html}</div><div class="rt"><div class="slots">${'<i></i>'.repeat(n)}</div><p class="msg"></p>
-    <div class="kb"><button data-c="⌫" class="bk">⌫</button><button data-c="U">↑</button><span></span><button data-c="L">←</button><button data-c="D">↓</button><button data-c="R">→</button></div><div class="row"><button class="ok">확인</button></div></div>`;
-  document.body.appendChild(q); requestAnimationFrame(()=>q.classList.add('on'));
-  let s=[], end=false; const slots=[...q.querySelectorAll('.slots i')], msg=q.querySelector('.msg'), draw=()=>slots.forEach((e,i)=>e.textContent=s[i]?AR[s[i]]:'');
-  const key=c=>{ if(end) return; AUDIO.tick(); if(c==='⌫') s.pop(); else if(s.length<n) s.push(c); else return; q.classList.remove('bad'); msg.textContent=''; draw(); };
-  const ok=()=>{ if(end) return; if(s.length<n){ msg.textContent='방향 '+n+' 개를 넣자'; return; }
-    if(s.join('')===answer.join('')){ end=true; AUDIO.tone(880,.12,'sine',.08); q.classList.add('good'); msg.textContent='찰칵 — 열렸다'; removeEventListener('keydown',kb,true); setTimeout(()=>{ q.remove(); res(true); },1000); return; }
-    AUDIO.tone(180,.25,'square',.05); THUD&&THUD(.12); q.classList.add('bad'); msg.textContent='열리지 않는다'; s=[]; setTimeout(draw,350); };
-  q.querySelectorAll('.kb button').forEach(b=>b.onclick=()=>key(b.dataset.c)); q.querySelector('.ok').onclick=ok;
-  q.querySelector('.x').onclick=()=>{ if(end) return; end=true; AUDIO.click(); removeEventListener('keydown',kb,true); q.classList.remove('on'); setTimeout(()=>q.remove(),300); res(null); };
-  const kb=e=>{ if(TALK.on) return; const k={ArrowUp:'U',ArrowDown:'D',ArrowLeft:'L',ArrowRight:'R',KeyW:'U',KeyS:'D',KeyA:'L',KeyD:'R',Backspace:'⌫'}[e.code]||(e.code==='Enter'?'ok':null); if(!k) return; e.preventDefault(); e.stopPropagation(); k==='ok'?ok():key(k); };
-  addEventListener('keydown',kb,true); }); }

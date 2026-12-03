@@ -247,6 +247,11 @@ function loadTex(file){ return new Promise((res,rej)=>texLoader.load('web/assets
   const im=t.image; if(LITE&&im&&im.width>2048){ const k=2048/im.width, c=document.createElement('canvas'); c.width=2048; c.height=Math.round(im.height*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); t.image=c; }
   res(t); },undefined,rej)); }
 
+// 미리 데우기용 화면 밖 그림판 : 색 인코딩을 화면과 같게 (4.41) — 다르면 three 가 셰이더 열쇠를 달리 잡아, 데워 둔 셰이더를 화면에서 못 쓰고 처음부터 다시 만들었다
+// 지금 장면의 빛 개수 (셰이더 열쇠) — 장면마다 적어 두고 다음에 미리 데울 때 그대로 쓴다
+function lightSpec(save){ const c={}; scene.traverseVisible(o=>{ if(o.isLight) c[o.type]=(c[o.type]||0)+1; }); if(save) try{ localStorage.setItem('mayday.ls.'+save,JSON.stringify(c)); }catch(_){} return c; }
+function savedSpec(k,def){ try{ return JSON.parse(localStorage.getItem('mayday.ls.'+k))||def; }catch(_){ return def; } }
+function warmRT(w,h){ const rt=new THREE.WebGLRenderTarget(w,h); rt.texture.encoding=renderer.outputEncoding; return rt; }
 /* ---------------- 맵 (장면) ----------------
    LEVEL.load(key) : 앞 맵을 비우고 web/assets/<key>.glb 를 읽어 이름 규칙대로 충돌 · 자리 · 조사 대상을 만든다
    재질 이름이 baked_ 로 시작하면 조명이 그림에 구워진 것 → 빛 계산 없이 그대로 보인다 (태블릿에서 가볍고 실사처럼)
@@ -290,15 +295,25 @@ const LEVEL={key:null,root:null,spawn:{x:0,z:0,yaw:0},spots:{},items:{},lights:[
     if(typeof PEOPLE!=='undefined') PEOPLE.clear(); if(typeof ALIEN!=='undefined') ALIEN.clear(); if(typeof SKY!=='undefined') SKY.clear(); },
   // 컷신 동안 : 묶음을 따로 만든 장면에 잠깐 올려 그림 · 모양 · 셰이더를 미리 준비한다 (함선과 같은 빛 구성 → 셰이더를 그대로 다시 쓴다)
   async warmBundles(keys){ const sc=new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff,0x000000,.3)); const d=new THREE.DirectionalLight(0xffffff,1); sc.add(d);
-    for(let i=0;i<LIGHTPOOL.n;i++){ const l=new THREE.PointLight(0xffffff,1,5,1.8); sc.add(l); }
-    const cam=new THREE.PerspectiveCamera(70,1,.05,2000), rt=new THREE.WebGLRenderTarget(32,32);
+    // 4.41 : 함선 안과 빛 개수가 같아야 셰이더를 다시 쓴다 (예전엔 손전등 · 손 빛이 빠져 들어갈 때 셰이더 167 개를 처음부터 — 검은 화면 6~9 초)
+    for(let i=0;i<LIGHTPOOL.n+1;i++){ const l=new THREE.PointLight(0xffffff,1,5,1.8); sc.add(l); } for(let i=0;i<(LITE?1:2);i++){ const s=new THREE.SpotLight(0xffffff,1,9,.6); sc.add(s,s.target); }
+    const cam=new THREE.PerspectiveCamera(70,1,.05,2000), rt=warmRT(32,32);
     for(const ck of keys){ const b=await this.cache[ck]; if(!b||b.warm||b.group.parent) continue; b.warm=true; const off=[];
       sc.add(b.group); b.group.traverse(o=>{ if(o.isMesh&&o.frustumCulled){ o.frustumCulled=false; off.push(o); } });
       const prev=renderer.getRenderTarget(); renderer.setRenderTarget(rt); try{ renderer.compile(sc,cam); renderer.render(sc,cam); }catch(e){ console.warn(e); } renderer.setRenderTarget(prev);
       off.forEach(o=>o.frustumCulled=true); sc.remove(b.group); await new Promise(r=>{ let d=0; const f=()=>{ if(!d){ d=1; setTimeout(r,30); } }; requestAnimationFrame(f); setTimeout(f,120); }); }
     rt.dispose(); },
+  // 다음 장면의 셰이더를 지금 데운다 (4.41) : 그 장면과 같은 개수의 빛(spec)을 둔 빈 장면에 재질만 같은 대역을 한 프레임에 하나씩
+  //   → 다음 장면에 들어갈 때 셰이더를 처음부터 만들지 않는다 (PC 의 D3D 는 셰이더 하나에 0.15~0.2 초 — 소행성 지대 검은 화면 5.8 초였다)
+  async prewarm(roots,spec){ const sc=new THREE.Scene(), cam=new THREE.PerspectiveCamera(70,1,.05,2000), rt=warmRT(16,16), mk={SpotLight:()=>new THREE.SpotLight(0xffffff,1,9,.6),PointLight:()=>new THREE.PointLight(0xffffff,1,5,1.8),HemisphereLight:()=>new THREE.HemisphereLight(0xffffff,0,.3),DirectionalLight:()=>new THREE.DirectionalLight(0xffffff,1)};
+    for(const [k,n] of Object.entries(spec)) for(let i=0;i<n;i++){ const l=mk[k](); sc.add(l); if(l.target) sc.add(l.target); }
+    const seen=new Set(), list=[]; roots.filter(Boolean).forEach(r=>r.traverse(o=>{ if(!o.material||!(o.isMesh||o.isPoints||o.isSprite)) return; for(const m of (Array.isArray(o.material)?o.material:[o.material])){ const k=m.uuid+(o.isInstancedMesh?'i':o.isSkinnedMesh?'s':''); if(seen.has(k)) continue; seen.add(k); list.push([o,m]); } }));
+    for(const [o,m] of list){ let p; if(o.isInstancedMesh) p=new THREE.InstancedMesh(o.geometry,m,1); else if(o.isSkinnedMesh){ p=new THREE.SkinnedMesh(o.geometry,m); p.bind(o.skeleton,o.bindMatrix); } else if(o.isPoints) p=new THREE.Points(o.geometry,m); else if(o.isSprite) p=new THREE.Sprite(m); else p=new THREE.Mesh(o.geometry,m);
+      p.frustumCulled=false; sc.add(p); const prev=renderer.getRenderTarget(); renderer.setRenderTarget(rt); try{ renderer.compile(sc,cam); }catch(e){} renderer.setRenderTarget(prev); sc.remove(p);
+      await new Promise(r=>{ let d=0; const f=()=>{ if(!d){ d=1; setTimeout(r,20); } }; requestAnimationFrame(f); setTimeout(f,100); }); }
+    rt.dispose(); return list.length; },
   // 그림 · 모양을 그래픽 메모리에 미리 올린다 (검은 화면 뒤에서) — 처음 보일 때 멈칫하지 않게
-  warm(){ const rt=new THREE.WebGLRenderTarget(64,64), off=[]; WORLD.traverse(o=>{ if(o.isMesh&&o.frustumCulled){ o.frustumCulled=false; off.push(o); } });
+  warm(){ const rt=warmRT(64,64), off=[]; WORLD.traverse(o=>{ if(o.isMesh&&o.frustumCulled){ o.frustumCulled=false; off.push(o); } });
     const prev=renderer.getRenderTarget(); renderer.setRenderTarget(rt); try{ renderer.compile(scene,camera); renderer.render(scene,camera); }catch(e){ console.warn(e); }
     renderer.setRenderTarget(prev); off.forEach(o=>o.frustumCulled=true); rt.dispose(); },
 };
@@ -310,7 +325,8 @@ function shareMats(root){ root.traverse(o=>{ if(!o.isMesh||Array.isArray(o.mater
    진짜 빛은 LIGHTPOOL.n 개만 두고, 맵 · 장면이 만든 빛(보이지 않게 바꾼다)의 색 · 세기 · 자리를 가까운 순으로 옮겨 담는다 (개수가 그대로라 셰이더를 다시 만들지 않는다) */
 const LIGHTPOOL={on:false,n:LITE?6:10,pool:[],acc:0,vl:[],
   start(){ if(!this.pool.length) for(let i=0;i<this.n;i++){ const l=new THREE.PointLight(0xffffff,0,1,1.8); l.userData.pool=true; scene.add(l); this.pool.push(l); }
-    this.on=true; this.scan(); },
+    this.camFill(); this.on=true; this.scan(); },
+  camFill(){ if(!this.fill){ this.fill=new THREE.PointLight(0xfff1dc,0,1.3,2); this.fill.userData.pool=true; this.fill.position.set(0,-.1,-.45); camera.add(this.fill); } return this.fill; },      /* 손 빛 (GUN.fill) : 카메라에 늘 하나 */
   stop(){ this.on=false; this.pool.forEach(l=>l.intensity=0); this.vl=[]; },
   scan(){ WORLD.traverse(o=>{ if(o.isPointLight&&!o.userData.virt){ o.userData.virt=true; o.visible=false; this.vl.push(o); } }); this.vl=this.vl.filter(l=>{ for(let p=l;p;p=p.parent) if(p===WORLD) return true; return false; }); },
   // dark : 전력이 죽은 배 — 그때 있던 방 불빛(userData.dark)은 꺼 둔다 (총구 · 섬광처럼 나중에 생긴 빛은 그대로)

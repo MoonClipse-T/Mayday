@@ -107,7 +107,7 @@ const DO={g:null, D:{}, WC:V3(0,.6,-11.526), SUIT:[{o2:100,bat:9,date:'2091.03.1
   async locker({V,C}){ const D=this.D, MS=$('#mission'); S.phase='cut'; P.free=false; goal(''); this.rows=this.ROWS(); this.drawList(); this.drawLock(''); if(MS) MS.classList.remove('on');
     // 전자 잠금 : 가까이 가서 누른다 (누르기만 하는 것에는 손을 내지 않는다 — 4.16 사용자)
     const lp=this.gp(D.leafR,V3(-.35,1.4,.05)); await camTo({x:-.2,z:lp.z+.02,yaw:Math.PI/2,pitch:-.46,eye:1.56},.9); await TALK.say([V('보관함은 전자 잠금입니다. 비밀번호를 입력하십시오.')]);
-    S.phase='play'; const tap=s=>this.drawLock(s);
+    S.phase='play'; const tap=s=>this.drawLock(s); CLUES.show(['manual']);
     const pw=await codePad({cls:'low',hd:'우주복 보관함 · 전자 잠금',html:'<p class="note">비밀번호 네 글자 (영어)</p><p class="ask">이 구조정 <b>AI 의 이름</b>은?</p>',answer:'VEGA',onKey:tap,onBad:()=>{ this.drawLock('----','bad'); setTimeout(()=>this.drawLock(''),700); }});
     if(!pw){ this.drawLock(''); S.phase='cut'; await camTo({x:.35,z:-10.6,eye:1.66,pitch:0},.6); if(MS&&MISSION.open) MS.classList.add('on'); S.phase='play'; toast('비밀번호를 알아낸 뒤 보관함을 다시 누른다',2600); return false; }      // 닫았다 : 배 안을 둘러보고 다시
     this.drawLock('VEGA','ok'); S.phase='cut'; AUDIO.noise(.3,.2,0,700); THUD(.15);

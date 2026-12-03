@@ -33,7 +33,12 @@ const BELT={
     await this.out(from); await this.back(); await this.leave(); this.clean(); },
 
   /* ---- 장면 만들기 ---- */
-  async setup(){ const J=this.J=SEEK.J, {rig,head}=J; const [ext,rk]=await Promise.all([this.ext||loadGLB('r1_ext'),this._rk||loadGLB('rocks')]); this._rk=rk; S.phase='cut'; P.free=false; R1.follow(false); R1.seated=true;
+  // 겉모습 재질 손보기 (셰이더 열쇠가 바뀌니 미리 데울 때도 같게)
+  prepExt(ext){ if(ext.userData.prep) return ext; ext.userData.prep=true; ext.traverse(o=>{ if(!o.isMesh) return; const m=o.material; m.metalness=Math.min(.3,m.metalness); if(/hull|foil|strip|rad|steel|rail|org|red/.test(m.name)) m.side=THREE.FrontSide; }); return ext; },
+  // 4.41 : 도약(주름길) 하는 동안 소행성 지대의 셰이더를 미리 — 들어갈 때 검은 화면 5.8 초 → 짧게 (빛 개수 : 지난번 소행성 지대에서 적어 둔 것 · 처음엔 스폿 2 · 점 9 · 반구 2 · 해 2)
+  prewarm(){ if(this._pw) return this._pw; this._pe=this._pe||loadGLB('r1_ext').then(e=>this.prepExt(e)); const rk=this._rkp=this._rkp||loadGLB('rocks').then(r=>this._rk=r);
+    return this._pw=Promise.all([this._pe,rk]).then(([e,r])=>LEVEL.prewarm([R1.g,e,r,HANDS.src],savedSpec('belt',{SpotLight:2,PointLight:9,HemisphereLight:2,DirectionalLight:2}))).catch(e=>console.warn('belt prewarm',e)); },
+  async setup(){ const J=this.J=SEEK.J, {rig,head}=J; const [ext,rk]=await Promise.all([this.ext||this._pe||loadGLB('r1_ext'),this._rk||this._rkp||loadGLB('rocks')]); this._rk=rk; S.phase='cut'; P.free=false; R1.follow(false); R1.seated=true;
     await SKY.space({dir:[0,0,-1],R:.0001,jupiter:false,sunDir:[0,0,1],far:true,sunI:.03}); scene.background=new THREE.Color(0x000000); rig.position.set(0,0,0); rig.quaternion.set(0,0,0,1); head.y=0; head.p=-.02; head.sx=head.sy=0; renderer.toneMappingExposure=1;
     // 별 S-09 : 먼 노란 빛 (여드레에 한 번 숨을 쉰다 — 지금은 천천히)
     const star=this.star=this.add(new THREE.Group()), sp=(c,s,o)=>{ const m=new THREE.Sprite(SEEK.smat(c,{depthTest:true,opacity:o})); m.scale.setScalar(s); m.renderOrder=-1; star.add(m); return m; }; const a=sp(0xffffff,64,1), b=sp(0xffc24a,170,.9), c=sp(0xff9a2e,520,.32); sp(0xffe2a0,86,1);
@@ -49,7 +54,7 @@ const BELT={
     { const N=LITE?400:900, pos=new Float32Array(N*3); for(let i=0;i<N*3;i++) pos[i]=(Math.random()-.5)*90; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); const pt=this.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xc9b48e,size:.08,transparent:true,opacity:.5,depthWrite:false}))); pt.frustumCulled=false;
       this.tick(()=>{ const c=camera.position, o=[c.x,c.y,c.z]; for(let i=0;i<N*3;i++){ const d=pos[i]-o[i%3]; if(d>45) pos[i]-=90; else if(d<-45) pos[i]+=90; } g.attributes.position.needsUpdate=true; }); }
     // 겉모습
-    if(!this.ext){ this.ext=ext; ext.traverse(o=>{ if(!o.isMesh) return; const m=o.material; m.metalness=Math.min(.3,m.metalness); if(/hull|foil|strip|rad|steel|rail|org|red/.test(m.name)) m.side=THREE.FrontSide; }); }
+    if(!this.ext) this.ext=this.prepExt(ext);
     R1.g.add(ext); this.objs.push(ext); ext.visible=false; const N=n=>ext.getObjectByName(n); this.N=N; N('anchor').position.set(1.24,1.78,-12.02); if(!N('anchor2')){ const a2=N('anchor').clone(); a2.name='anchor2'; a2.position.set(.42,2.9,-9.0); a2.rotation.set(-Math.PI/2,0,0); ext.add(a2); }      /* 4.26 : 선체 위 가운데 두 번째 고리 (BELT.A2) */
     if(!N('anchor3')){ const a3=N('anchor').clone(); a3.name='anchor3'; a3.position.set(.3,2.9,-7.65); a3.rotation.set(-Math.PI/2,0,0); ext.add(a3); }      /* 4.30 : 냉각관 옆 세 번째 고리 (BELT.A3) — 직접 건다 */ this.reset();
     // 붉은 비상등 · 헬멧 등 (빛은 처음에 다 만들어 둔다 — 나중에 더하면 화면이 멈칫한다)
@@ -57,7 +62,7 @@ const BELT={
     this.hl=new THREE.SpotLight(0xeaf2ff,0,11,.55,.7,1.2); this.hl.position.set(0,.12,0); this.hl.target.position.set(0,-.25,-3); this.add(this.hl,camera); this.add(this.hl.target,camera);
     this.tick(dt=>{ if(this.sh>0){ this.sh=Math.max(0,this.sh-this.s0*dt/this.sd); } const k=this.sh||0; head.sx=(Math.random()-.5)*k; head.sy=(Math.random()-.5)*k; });
     this.buildDoor(); let e=$('#belt'); if(!e){ e=document.createElement('div'); e.id='belt'; e.innerHTML='<p class="k"></p><b class="d"></b><div class="bar"><i></i></div><p class="h"></p>'; document.body.appendChild(e); } this.E=e;
-    ext.visible=true; LEVEL.warm(); ext.visible=false; },
+    ext.visible=true; LEVEL.warm(); ext.visible=false; setTimeout(()=>lightSpec('belt'),1500); },
   reset(){ const N=this.N, P0=this._p0||(this._p0={}); ['shard','valve','torn','sleeve','bolt0','bolt1','cover','tool','hook'].forEach(n=>{ const o=N(n); if(!P0[n]) P0[n]=[o.position.clone(),o.quaternion.clone()]; this.ext.attach(o); this.ext.add(o); o.position.copy(P0[n][0]); o.quaternion.copy(P0[n][1]); o.visible=true; }); ['sleeve','bolt0','bolt1','tool','hook'].forEach(n=>N(n).visible=false); },
   clean(){ this.alarm=false; this.fns.slice().forEach(f=>this.off(f)); this.objs.forEach(o=>o.parent&&o.parent.remove(o)); this.objs=[]; this._rf=this._lk=this.hf=this._of=this._os=this.H=null; this._sd=false; this.gm=null; this.atK=8; HANDS.list.slice().forEach(h=>HANDS.remove(h)); if(this.tb){ PEOPLE.remove(this.tb); this.tb=null; } this.tp=null; document.body.classList.remove('tp'); { const u=$('#evaui'); if(u) u.classList.remove('on'); const h=$('#holdbtn'); if(h) h.remove(); } R1.follow(false); P.pinY=false; document.body.classList.remove('eva'); { const ar=$('#ringarrow'); if(ar) ar.classList.remove('on'); } this.E.classList.remove('on'); if(this._listen) this._listen(); },
 

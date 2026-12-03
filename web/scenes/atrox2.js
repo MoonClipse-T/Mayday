@@ -136,46 +136,49 @@ const PIX={W:64,H:40,
     if(ch==='Y'){ const cx=x+w/2, cy=y+h*.5; g.moveTo(X,T); g.lineTo(cx,cy); g.lineTo(R,T); g.moveTo(cx,cy); g.lineTo(cx,B); }
     if(ch==='S'){ g.moveTo(R,T); g.lineTo(X,T); g.lineTo(X,M); g.lineTo(R,M); g.lineTo(R,B); g.lineTo(X,B); }
     g.stroke(); const d=g.getImageData(0,0,this.W,this.H).data, m=new Uint8Array(this.W*this.H); for(let i=0;i<m.length;i++) m[i]=d[i*4+3]>110?1:0; return m; },
-  // 4.40 사용자 : 점으로 또렷이 끊긴 화면(4.35 색맹 검사표 점)이 아니라 이어지는 셰이드 · 형광 느낌으로
-  //   낮은 해상도(160×100)의 색마다 빛 세기 장 = 글자 획을 흐려 번진 빛(속 · 겉 번짐) + 네 색의 큰 옅은 구름 + 잔결
-  //   → 빛을 더해 형광처럼 눌러 담고(1 - e^-x) 부드럽게 키워 그린 뒤, 더 작은 것을 한 번 더 더해 번지게 · 옅은 주사선
-  //   획 둘레에는 그 글자 색 구름을 옅게 → 한 색에 눈을 맞추면 그 글자가 떠오른다 (답 HYHS 그대로)
-  FW:160, FH:100, K:{core:.6,glow:.5,amp:.1,ampR:.13,exp:1.1,bloom:.3,scan:.16,sat:1.5,grain:0},
+  // 4.41 사용자 : 글자가 한눈에 보이면 안 된다 — 배경과 섞여 '알파벳인가…?' 싶게, 그 색만 골라 볼 때 읽히도록
+  //   네 색이 화면 전체에 얼룩덜룩 섞인 위장 무늬 (색마다 크고 작은 구름 + 글자와 같은 굵기의 가짜 획 조각들)
+  //   글자 획은 띄엄띄엄 끊기고 세기도 구름과 비슷하다 · 밝기를 고르게 눌러(등휘도) 밝기 차이로는 글자가 떠오르지 않는다 — 색으로만
+  FW:160, FH:100, K:{let:1.15,cut:.7,blob:45,ampB:.38,fake:7,ampF:.85,pow:1.7,flat:.8,lum:.42,bloom:.14,scan:.16,sat:1.2},
   blur(a,W,H,r){ let s=a, t=new Float32Array(W*H); const n=2*r+1;
     for(let k=0;k<3;k++){ const o=new Float32Array(W*H);
       for(let y=0;y<H;y++){ let acc=0; for(let x=-r;x<=r;x++) acc+=s[y*W+Math.min(W-1,Math.max(0,x))]; for(let x=0;x<W;x++){ t[y*W+x]=acc/n; acc+=s[y*W+Math.min(W-1,x+r+1)]-s[y*W+Math.max(0,x-r)]; } }
       for(let x=0;x<W;x++){ let acc=0; for(let y=-r;y<=r;y++) acc+=t[Math.min(H-1,Math.max(0,y))*W+x]; for(let y=0;y<H;y++){ o[y*W+x]=acc/n; acc+=t[Math.min(H-1,y+r+1)*W+x]-t[Math.max(0,y-r)*W+x]; } }
       s=o; }
     return s; },
-  stroke(ch,[x,y,w,h]){ const W=this.FW, H=this.FH, c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d'), L=this.LW; g.scale(W/this.W,H/this.H);
+  // 획을 그린다 : 글자(ch) 또는 가짜 조각(segs = [[x1,y1,x2,y2],…] · 64×40 격자)
+  stroke(ch,[x,y,w,h],segs){ const W=this.FW, H=this.FH, c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d'), L=this.LW*.8; g.scale(W/this.W,H/this.H);
     g.strokeStyle='#fff'; g.lineWidth=L; g.lineCap='round'; g.lineJoin='round'; g.beginPath();
     const X=x+L/2, R=x+w-L/2, T=y+L/2, B=y+h-L/2, M=y+h/2;
     if(ch==='H'){ g.moveTo(X,T); g.lineTo(X,B); g.moveTo(R,T); g.lineTo(R,B); g.moveTo(X,M); g.lineTo(R,M); }
     if(ch==='Y'){ const cx=x+w/2, cy=y+h*.5; g.moveTo(X,T); g.lineTo(cx,cy); g.lineTo(R,T); g.moveTo(cx,cy); g.lineTo(cx,B); }
     if(ch==='S'){ g.moveTo(R,T); g.lineTo(X,T); g.lineTo(X,M); g.lineTo(R,M); g.lineTo(R,B); g.lineTo(X,B); }
+    if(segs) for(const [a,b,c2,d] of segs){ g.moveTo(a,b); g.lineTo(c2,d); }
     g.stroke(); const d=g.getImageData(0,0,W,H).data, m=new Float32Array(W*H); for(let i=0;i<m.length;i++) m[i]=d[i*4+3]/255; return m; },
-  field(){ if(this._f) return this._f; const W=this.FW, H=this.FH, R=this.rng(434), F={}, near={};
-    for(const k of Object.keys(this.COL)){ F[k]=new Float32Array(W*H); near[k]=new Float32Array(W*H); }
-    for(const [c,ch,box] of this.LET){ const m=this.stroke(ch,box), core=this.blur(m,W,H,1), glow=this.blur(m,W,H,6), wide=this.blur(m,W,H,12);
-      for(let i=0;i<W*H;i++){ F[c][i]+=core[i]*this.K.core+glow[i]*this.K.glow; near[c][i]=Math.max(near[c][i],Math.min(1,wide[i]*3)); } }
-    // 네 색의 큰 옅은 구름 (화면 전체에 흩어져 서로 섞인다 · 제 글자 둘레에서는 옅게)
-    for(const k of Object.keys(F)){ const f=F[k], nb=near[k];
-      for(let n=0;n<9;n++){ const cx=R()*W, cy=R()*H, sg=8+R()*20, amp=this.K.amp+R()*this.K.ampR, q=1/(2*sg*sg);
-        for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const i=y*W+x, dx=x-cx, dy=y-cy; f[i]+=amp*Math.exp(-(dx*dx+dy*dy)*q)*(1-.75*nb[i]); } }
-      if(this.K.grain) for(let i=0;i<W*H;i++) f[i]+=(R()-.5)*this.K.grain; }
+  field(){ if(this._f) return this._f; const W=this.FW, H=this.FH, R=this.rng(441), F={}, K=this.K, keys=Object.keys(this.COL);
+    for(const k of keys) F[k]=new Float32Array(W*H);
+    // 위장 구름 : 색마다 크고 작은 얼룩 — 네 색이 어디서나 비슷한 세기로 섞인다
+    for(const k of keys){ const f=F[k]; for(let n=0;n<K.blob;n++){ const cx=R()*W, cy=R()*H, sg=3+R()*R()*16, amp=K.ampB*(.4+R()*.8), q=1/(2*sg*sg), r=Math.ceil(sg*3);
+      for(let y=Math.max(0,cy-r|0);y<Math.min(H,cy+r);y++) for(let x=Math.max(0,cx-r|0);x<Math.min(W,cx+r);x++){ const dx=x-cx, dy=y-cy; f[y*W+x]+=amp*Math.exp(-(dx*dx+dy*dy)*q); } } }
+    // 가짜 획 조각 : 글자와 같은 굵기의 곧은 · 꺾인 토막 (색마다) → 어디서나 '획 같은 것' 이 보인다
+    for(const k of keys){ const segs=[]; for(let n=0;n<K.fake;n++){ const x=2+R()*58, y=3+R()*32, len=5+R()*11, hor=R()<.5; segs.push(hor?[x,y,Math.min(62,x+len),y]:[x,y,x,Math.min(38,y+len)]); if(R()<.35){ const e=segs[segs.length-1]; segs.push(hor?[e[2],e[3],e[2],Math.min(38,e[3]+len*.6)]:[e[2],e[3],Math.min(62,e[2]+len*.6),e[3]]); } }
+      const m=this.blur(this.stroke('',[0,0,0,0],segs),W,H,1); for(let i=0;i<W*H;i++) F[k][i]+=m[i]*K.ampF*(.6+.4*R()); }
+    // 진짜 글자 : 띄엄띄엄 끊긴 획 (부드러운 잡음으로 군데군데 지운다)
+    for(const [c,ch,box] of this.LET){ const m=this.blur(this.stroke(ch,box),W,H,1), cut=new Float32Array(W*H); for(let i=0;i<W*H;i++) cut[i]=R(); const cn=this.blur(cut,W,H,3);
+      for(let i=0;i<W*H;i++){ const keep=Math.min(1,Math.max(0,(cn[i]-.5)*14+.5+K.cut-.5)); F[c][i]+=m[i]*K.let*(.35+.65*keep); } }
     return this._f=F; },
-  draw(c){ const W=this.FW, H=this.FH, F=this.field(), sm=document.createElement('canvas'); sm.width=W; sm.height=H; const g=sm.getContext('2d'), im=g.createImageData(W,H), D=im.data;
-    const C=Object.entries(this.COL).map(([k,hx])=>[F[k],[1,3,5].map(j=>parseInt(hx.slice(j,j+2),16)/255)]), EXP=this.K.exp;
-    for(let i=0;i<W*H;i++){ let r=.012, gg=.02, b=.03;
-      for(const [f,col] of C){ const v=Math.max(0,f[i]); r+=v*col[0]; gg+=v*col[1]; b+=v*col[2]; }
-      r=1-Math.exp(-EXP*r); gg=1-Math.exp(-EXP*gg); b=1-Math.exp(-EXP*b); const L=.3*r+.59*gg+.11*b, st=this.K.sat;      // 형광 : 색을 더 진하게 (밝기는 그대로)
-      D[i*4]=255*(L+(r-L)*st); D[i*4+1]=255*(L+(gg-L)*st); D[i*4+2]=255*(L+(b-L)*st); D[i*4+3]=255; }
+  draw(c){ const W=this.FW, H=this.FH, F=this.field(), K=this.K, sm=document.createElement('canvas'); sm.width=W; sm.height=H; const g=sm.getContext('2d'), im=g.createImageData(W,H), D=im.data;
+    const C=Object.entries(this.COL).map(([k,hx])=>[F[k],[1,3,5].map(j=>parseInt(hx.slice(j,j+2),16)/255)]);
+    for(let i=0;i<W*H;i++){ let r=0, gg=0, b=0, sw=1e-4;
+      for(const [f,col] of C){ const w=Math.pow(Math.max(0,f[i]),K.pow); r+=w*col[0]; gg+=w*col[1]; b+=w*col[2]; sw+=w; }
+      r/=sw; gg/=sw; b/=sw; const L0=.3*r+.59*gg+.11*b+1e-3, sc=1+(K.lum/L0-1)*K.flat;      // 밝기를 고르게 — 색만 다르다
+      r*=sc; gg*=sc; b*=sc; const L=.3*r+.59*gg+.11*b, st=K.sat;
+      D[i*4]=255*Math.min(1,L+(r-L)*st); D[i*4+1]=255*Math.min(1,L+(gg-L)*st); D[i*4+2]=255*Math.min(1,L+(b-L)*st); D[i*4+3]=255; }
     g.putImageData(im,0,0);
     const G=c.getContext('2d'); G.globalCompositeOperation='source-over'; G.globalAlpha=1; G.imageSmoothingEnabled=true; G.imageSmoothingQuality='high'; G.drawImage(sm,0,0,c.width,c.height);
-    // 형광 번짐 : 작게 줄였다 키운 것을 빛으로 한 번 더
     const tiny=document.createElement('canvas'); tiny.width=W/4; tiny.height=H/4; const tg=tiny.getContext('2d'); tg.imageSmoothingEnabled=true; tg.drawImage(sm,0,0,tiny.width,tiny.height);
-    G.globalCompositeOperation='lighter'; G.globalAlpha=this.K.bloom; G.drawImage(tiny,0,0,c.width,c.height);
-    G.globalCompositeOperation='source-over'; G.globalAlpha=1; G.fillStyle='rgba(0,0,0,'+this.K.scan+')'; for(let y=0;y<c.height;y+=3) G.fillRect(0,y,c.width,1); } };
+    G.globalCompositeOperation='lighter'; G.globalAlpha=K.bloom; G.drawImage(tiny,0,0,c.width,c.height);
+    G.globalCompositeOperation='source-over'; G.globalAlpha=1; G.fillStyle='rgba(0,0,0,'+K.scan+')'; for(let y=0;y<c.height;y+=3) G.fillRect(0,y,c.width,1); } };
 
 /* ---------------- 중앙 컴퓨터 화면 (HELIOS) ---------------- */
 const PC={

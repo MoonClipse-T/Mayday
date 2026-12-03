@@ -306,7 +306,7 @@ const SEEK={
     this.grab(slot,{down:ev=>{ on=true; last=ev.clientY; },move:ev=>{ const d=(last-ev.clientY)/Math.max(60,slot.clientHeight-40); last=ev.clientY; setK(k+d); },up:()=>on=false});
     let nt=0; await until(dt=>{ if(keys.KeyW||keys.ArrowUp) setK(k+dt*.7); else if(!on&&k>0) setK(k-dt*.25); nt-=dt; if(k>.05&&nt<=0){ nt=.14; AUDIO.noise(.3,.05+.12*k,0,200+500*k); } return k>=.995; });
     goal(''); this.off('.bot'); return th; },
-  async warp(){ SAVE.at('warp'); const {V,C}=this, {rig,head}=this.J; loadGLB('ship_ext').then(h=>this.hull=h); await R1.task('seat','조종석으로 — 주름길 도약 100 pc'); await R1.sit(); head.y=0; head.p=-.02; S.phase='play'; P.free=false; window.dragHook=()=>{}; this.dim(.35,1);
+  async warp(){ SAVE.at('warp'); const {V,C}=this, {rig,head}=this.J; loadGLB('ship_ext').then(h=>this.hull=h); BELT.prewarm(); await R1.task('seat','조종석으로 — 주름길 도약 100 pc'); await R1.sit(); head.y=0; head.p=-.02; S.phase='play'; P.free=false; window.dragHook=()=>{}; this.dim(.35,1);
     stamp('구조정 R-1 · 조종석','2091.07.22 · 도약 100 pc');
     await TALK.say([V('방향, 1호의 전파. 거리, 100 pc. 주름길 입구를 열었습니다.'),{who:'크리스',ch:'무전',kind:'me',t:'…기다려, 1호. 지금 간다.'}]);
     const th=await this.throttle('추력 손잡이를 끝까지 민다',byDevice('추력 손잡이를 위로 끝까지 민다 (또는 W)','추력 손잡이를 위로 끝까지 민다')), z0=th?th.userData.z0:0; S.phase='cut'; AUDIO.tone(50,7,'sawtooth',.07,0,60); AUDIO.noise(6,.22,0,500); SFX.play('thruster',{vol:1});

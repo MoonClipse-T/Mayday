@@ -30,11 +30,11 @@ const GAME={part:2, cp:null,
   async title(){ await FLIGHT.build(); const c=new THREE.Vector3(), G=FLIGHT.G; FLIGHT.rig.visible=false; const zf=FLIGHT.hb.min.z; let t=0; const lamp=new THREE.SpotLight(0xe8f0ff,1.1,260,.3,.7,1); WORLD.add(lamp,lamp.target);
     TICK.push(dt=>{ if(S.phase!=='title'){ lamp.intensity=0; return; } t+=dt; G.rotation.z+=dt*FLIGHT.W; c.set(62+Math.sin(t*.05)*8,14,zf-34); camera.position.copy(c); camera.lookAt(12,0,zf+58); lamp.position.copy(c); lamp.target.position.set(0,0,zf+30+Math.sin(t*.3)*24); }); },
   // [1호로 간다] : 지난 이야기 → 2부 제목 → 도킹 → 1호 에어록
-  async begin(){ S.phase='cut'; document.body.classList.add('overfade'); await fade(true,1200); MUSIC.play('derelict',{fade:4}); prefetch(SHIP.list().map(l=>l[0]).concat('corpse_a','larva','beast'));      // 도킹하는 동안 1호 안을 받아 둔다 (푸는 것은 들어갈 때)
+  async begin(){ S.phase='cut'; document.body.classList.add('overfade'); await fade(true,1200); MUSIC.play('derelict',{fade:4}); prefetch(SHIP.list().map(l=>l[0]).concat('corpse_a','larva','beast')); SHIP.preload();      /* 4.41 : 지난 이야기(검은 글 화면) · 도킹 동안 1호 방들을 미리 풀고 셰이더까지 데워 둔다 — 2부로 나뉜 뒤 빠져 있어 1호에 들어갈 때 검은 화면이 길었다 */      // 도킹하는 동안 1호 안을 받아 둔다 (푸는 것은 들어갈 때)
     await this.recap([['2091년, 목성 곁','웜홀이 열렸다'],['너머로 떠난 하위헌스 1호','대원 열두 명 · 312일째 끊긴 교신 — 그리고 일곱 달 동안 되풀이된 신호, MAYDAY'],['외부 은하 NGC 3500','전파를 거슬러, 별빛으로 거리를 재어 — 1호를 찾았다'],['1인 구조정 R-1','돌아가는 길은 하나 — 1호를 깨워, 1호를 몰고']]);
     await card('2부','Mayday_The Atrox','',4200);
     document.body.classList.remove('overfade'); FLIGHT.rig.visible=true; return this.dock(); },
-  async dock(){ SAVE.at('cockpit'); await FLIGHT.run(); await this.ship(); FLIGHT.free(); GUN.held.visible=true; HELMET.on(true); return this.board(); },
+  async dock(){ SAVE.at('cockpit'); SHIP.preload(); await FLIGHT.run(); await this.ship(); FLIGHT.free(); GUN.held.visible=true; HELMET.on(true); return this.board(); },
   // 지난 이야기 : 검은 화면에 한 장면씩 (화면을 누르거나 Space 로 건너뛴다)
   recap(list){ const e=document.createElement('div'); e.id='recap'; e.innerHTML='<p class="k">지난 이야기</p><h2></h2><p class="s"></p><button>건너뛰기</button>'; document.body.appendChild(e); requestAnimationFrame(()=>e.classList.add('on'));
     return new Promise(res=>{ let i=-1, tm=0, over=false; const end=()=>{ if(over) return; over=true; clearTimeout(tm); removeEventListener('keydown',kb); e.classList.remove('on'); setTimeout(()=>{ e.remove(); res(); },700); };

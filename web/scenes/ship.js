@@ -95,7 +95,7 @@ SCENES.ship={title:'하위헌스 1호', async enter(){ SHIP._props=SHIP._pon=nul
   EMERG.length=0; STORY.prep(R.story); STORY.prep(R.horror); await ROOMS.bridge(R.bridge); await ROOMS.deck(R.deck); await ROOMS.cryo(R.cryo); await ROOMS.lab(R.lab); await ROOMS.lobby(R.lobby); await ROOMS.engine(R.engine);
   TICK.push(emergTick);
   LOADING.set(.9); await SOLID.build();               // 묶음 칸은 미리 계산돼 있다 — 장면이 넣은 것만 일꾼이 새로
-  LIGHTPOOL.start(); SKYMASK.build(); LEVEL.warm(); LOADING.set(1);
+  STORY.rig(); LIGHTPOOL.start(); SKYMASK.build(); LEVEL.warm(); LOADING.set(1);
   console.log('ship ready',Math.round(performance.now()-t0)+' ms');
   // 지금 있는 구역 : 위치 표시 · 선내도 · 밝기(눈이 적응하듯 천천히) · 처음 들어가면 그 방의 이야기
   TICK.push(dt=>{ const z=SHIP.zoneAt(P.x,P.z); renderer.toneMappingExposure=lerp(renderer.toneMappingExposure,SHIP.EXPO[SHIP.view||z]*SHIP.dim,1-Math.pow(SHIP.view?.0001:.25,dt));

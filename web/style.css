@@ -642,3 +642,39 @@ canvas.cctvc{filter:grayscale(.82) contrast(1.22) brightness(1.06) sepia(.1)}
 #sepbtn{position:fixed;left:50%;bottom:calc(var(--pad) + 18%);transform:translateX(-50%);z-index:30;display:none;min-width:200px;min-height:64px;padding:0 28px;border:2px solid #ff7a2a;border-radius:8px;background:rgba(40,12,2,.82);color:#ffd8b8;font:700 22px var(--sans);letter-spacing:.06em;cursor:pointer;animation:stalkp .7s infinite alternate}
 #sepbtn.on{display:block}
 @media (max-width:1180px){ #track{top:calc(var(--pad) + 172px)} }      /* 좁은 화면 : 목표 상자 · 배 지도 아래로 */
+/* ---------- 4.41 단서 카드 (scenes/clues.js) : 왼쪽 아래 카드 묶음 → 손에 든 카드 · 문제 창은 오른쪽으로 비켜 선다 ---------- */
+#clues{position:fixed;left:0;top:0;z-index:31;pointer-events:none}
+#clues .stack{position:fixed;left:calc(var(--pad) + 6px);bottom:calc(var(--pad) + 150px);width:74px;height:92px;padding:0;border:0;background:none;pointer-events:auto;opacity:0;transform:translateY(10px);transition:opacity .4s,transform .4s;touch-action:manipulation}
+#clues.has .stack{opacity:1;transform:none}
+#clues .stack i{position:absolute;left:8px;top:6px;width:56px;height:76px;border-radius:5px;background:#efe9dc;box-shadow:0 4px 12px rgba(0,0,0,.55);border:1px solid #c9bfa8}
+#clues .stack i:nth-child(1){transform:rotate(-10deg)} #clues .stack i:nth-child(2){transform:rotate(-3deg)} #clues .stack i:nth-child(3){transform:rotate(5deg);background:linear-gradient(#1c2a44 0 22%,#efe9dc 22%)}
+#clues .stack b{position:absolute;left:0;right:0;bottom:-20px;font:600 13px var(--sans);color:#fff;text-shadow:0 0 6px #000;letter-spacing:.04em}
+#clues.bump .stack{animation:cbump .6s}
+@keyframes cbump{30%{transform:translateY(-12px) scale(1.12)}}
+#clues .held{position:fixed;left:calc(var(--pad) + 4px);top:calc(var(--pad) + 52px);bottom:calc(var(--pad) + 22px);width:min(44vw,560px);display:flex;flex-direction:column;gap:8px;pointer-events:none;opacity:0;transform:translate(-30px,40px) rotate(-4deg);transform-origin:20% 100%;transition:opacity .35s,transform .45s var(--e)}
+body.cluesup #clues .held{opacity:1;transform:none;pointer-events:auto}
+body.cluesup #clues .stack{opacity:0;pointer-events:none}
+#clues .cards{flex:1 1 auto;min-height:0;display:flex;gap:8px}
+#clues figure{flex:1 1 0;min-width:0;margin:0;display:flex;flex-direction:column;background:#efe9dc;border-radius:8px;padding:8px;box-shadow:0 14px 36px rgba(0,0,0,.6);transform:rotate(-1.2deg)}
+#clues .pair figure:nth-child(2){transform:rotate(1deg)}
+#clues figure img{flex:1 1 auto;min-height:0;width:100%;object-fit:contain;border-radius:4px;background:#0b0e12}
+#clues figcaption{margin-top:6px;font:600 13px var(--sans);color:#2a2f3a}
+#clues .bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#clues .bar button{min-height:42px;min-width:42px;padding:0 12px;border:1px solid rgba(255,255,255,.35);border-radius:6px;background:rgba(6,10,14,.78);color:#fff;font:500 15px var(--sans)}
+#clues .bar .two.on{border-color:#ffc24a;color:#ffc24a} #clues .bar .t{font:500 13px var(--mono);color:#cfe6ff;min-width:44px;text-align:center}
+body.at-title #clues,body.cine #clues{display:none}
+/* 문제 창(#podlock · #doc)은 카드 오른쪽으로 */
+body.cluesup #podlock{left:calc(min(44vw,560px) + var(--pad) + 18px);right:auto;width:min(560px,calc(100vw - min(44vw,560px) - var(--pad) - 30px));transform:translate(0,-10px)}
+body.cluesup #podlock.on{transform:none}
+body.cluesup #doc{left:auto!important;right:calc(var(--pad) + 8px)!important;transform:none!important;max-width:calc(100vw - min(44vw,560px) - var(--pad) - 30px)}
+/* 진짜 방향 자물쇠 */
+#podlock.dlock{text-align:center}
+#podlock.dlock .lk{position:relative;width:min(250px,40vh);aspect-ratio:420/600;margin:4px auto 6px;user-select:none;-webkit-user-select:none}
+#podlock.dlock .lk img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#podlock.dlock .lk .op{opacity:0} #podlock.dlock .lk.open .op{opacity:1} #podlock.dlock .lk.open .sh{opacity:0}
+#podlock.dlock .lk .kn{transition:transform .1s ease-out}
+#podlock.dlock .lk.tug .sh,#podlock.dlock .lk.tug .kn{animation:dtug .45s}
+@keyframes dtug{20%{transform:translateY(-2.2%)}45%{transform:translateY(0)}65%{transform:translateY(-1.2%)}}
+#podlock.dlock .pad{position:absolute;left:14%;right:14%;top:44%;bottom:6%;border-radius:50%;touch-action:none;cursor:grab}
+#podlock.dlock .hook{position:absolute;left:18%;right:18%;top:0;height:40%;cursor:pointer}
+#podlock.dlock .pull{min-height:48px;padding:0 26px}
