@@ -91,6 +91,7 @@ Blender 의 `fog_volume`(안개 부피 상자)은 웹에서 회색 벽이 되므
 - 학교 망에서 Sketchfab 받기 : `.blend` 안 텍스트 블록 `mr_net` 의 `sf_search` / `sf_import` (Blender 의 인증서 검사가 학교 망에서 막혀서 Windows 통신을 쓴다)
 
 ## 출처
+- **2부 첫머리 퍼즐 사진 (4.33)** : 말머리 성운 Gianni Lacroce (CC0) · 마귀할멈 성운 Zdeněk Bardon/ESO (CC BY 4.0) · 장미 성운 N.A.Sharp/NOIRLab (CC BY 4.0) · M51 NASA, ESA, S. Beckwith (STScI), Hubble Heritage Team (공공 저작물) · M104 솜브레로 NASA, ESA, Hubble Heritage Team (STScI/AURA) (공공 저작물) → `web/assets/neb_*.jpg` · `gal_*.jpg`
 - 우주선: [Sci-fi corridor](https://sketchfab.com/3d-models/sci-fi-corridor-5e6240c9b30145b0bf81fd02287985e3) by 3dhdscan · [Stasis / Clone Chamber](https://sketchfab.com/3d-models/stasis-clone-chamber-with-animations-8738f78ae4ec4630ac35a4783303ea95) by TampaJoey — CC BY 4.0
 - **애벌레(4.24~)**: [Worm Monster](https://sketchfab.com/3d-models/5563066315694125b741901681d387c5) by CR1STALLL (CC BY 4.0) → `web/assets/larva.glb` (`blender/13_애벌레_웜.blend` · 4.23 까지는 Lurker by HighPolyDensity) · **성체**: [Nightmare Creature 1#](https://sketchfab.com/3d-models/9fb509d207d744babeb5d87a486f7de1) by Mr.Prizz → `beast.glb` — CC BY 4.0
 - **발사대**: [Space Center Realistic Launch Facility](https://sketchfab.com/3d-models/space-center-realistic-launch-facility-4c87468c552243ec815251b7cb24bc04) by Nikoleta.Zhecheva (CC BY) — `web/assets/launch.glb`
