@@ -1,14 +1,18 @@
 /* 시작 : 시작 화면 뒤의 장면(GAME.title) → 단추 → GAME.begin
    1부 index.html = scenes/part1.js (회의 → 여정 → 1호를 찾기) · 2부 atrox.html = scenes/part2.js (도킹 → 1호 안 → 돌아가기)
    제작용 바로 가기 ?s=<장면> — 다른 부의 장면이면 그 부의 파일로 넘어간다
-   단축키 Ctrl + 숫자 : 장소별로 (SPOTS · 1부 1~6 · 2부 7~0) 어디서든 그 장소를 처음부터 다시 연다
+   단축키 Ctrl + 숫자 : 장소별로 (SPOTS) 그 장소를 처음부터 다시 연다 — 4.39 : 1부 · 2부가 따로 (1부 1~6 · 2부도 1부터 1~0 · 그 부 안에서만)
    이어서 하기 (4.26) : 장면마다 SAVE.at(이름) → 다시 열면 시작 화면에 [이어서 하기 · 장소] · [처음부터] (죽어서 다시 할 때는 sessionStorage mayday.auto 로 바로) */
 'use strict';
 // 1부 · 2부 페이지 주소 (4.38 : 2부만 따로 배포한 저장소 Mayday-The-Atrox 에서는 index.html 이 2부 → 그 index.html 이 window.PAGES 로 바꾼다 · tools/part2.mjs)
 const PAGE=n=>(window.PAGES||{1:'index.html',2:'atrox.html'})[n];
 // 수업에서 학생이 쓰지 못하게 하려면 DEBUG_KEYS 를 false 로
-const DEBUG_KEYS=true, SPOTS=[['Digit1',1,'depart','지구 궤도'],['Digit2',1,'jupiter','목성 앞'],['Digit3',1,'seek','웜홀 이후'],['Digit4',1,'holo','로비 홀로그램 — 1호 찾기'],['Digit5',1,'belt','소행성 지대'],['Digit6',1,'site','선체 밖'],
-  ['Digit7',2,'cockpit','1호 도킹'],['Digit8',2,'board','1호 에어록 → 동면 구역'],['Digit9',2,'engine','기관실'],['Digit0',2,'bridge','기관실 → 함교 (성체)']];
+// 4.39 사용자 : 2부만 따로 배포한 사이트에서도 쓰게 — 1부 · 2부 단축키를 나누고 2부도 Ctrl+1 부터
+const DEBUG_KEYS=true, SPOTS_ALL={
+  1:[['Digit1',1,'depart','지구 궤도'],['Digit2',1,'jupiter','목성 앞'],['Digit3',1,'seek','웜홀 이후'],['Digit4',1,'holo','로비 홀로그램 — 1호 찾기'],['Digit5',1,'belt','소행성 지대'],['Digit6',1,'site','선체 밖']],
+  2:[['Digit1',2,'cockpit','1호 도킹'],['Digit2',2,'board','1호 에어록 → 동면 구역'],['Digit3',2,'lea','레아를 찾아서'],['Digit4',2,'core','함교 중앙 컴퓨터'],['Digit5',2,'hunt','애벌레 사냥'],
+     ['Digit6',2,'power','뜯긴 배전반'],['Digit7',2,'engine','기관실'],['Digit8',2,'bridge','기관실 → 함교 (성체)'],['Digit9',2,'lure','사흘 뒤 — 미끼'],['Digit0',2,'wormhole','웜홀 속 → 귀환']]},
+  SPOTS=SPOTS_ALL[GAME.part===1?1:2];
 // 4.22 : Shift 는 달리기 키라 달리며 숫자를 누르면 장면이 넘어갔다 → Ctrl (크롬의 Ctrl+숫자 탭 이동 · Ctrl+0 확대 되돌리기는 막는다 · 계산기 숫자 입력보다 먼저 받는다)
 if(DEBUG_KEYS) addEventListener('keydown',e=>{ if(!e.ctrlKey||e.repeat||e.shiftKey||e.altKey||e.metaKey) return; const k=SPOTS.find(k=>k[0]===e.code); if(!k) return; e.preventDefault(); e.stopPropagation();
   const q=new URLSearchParams(location.search); q.set('s',k[2]); location.href=PAGE(k[1])+'?'+q; },true);
