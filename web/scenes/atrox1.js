@@ -103,7 +103,7 @@ const ATROX={
 
   /* ---- 1호를 불러온 뒤 : 잠긴 문 · 벽의 판 · 이름표 ---- */
   async setup(){ const f=S.flags, D=SHIP.doors, Z=this.DZ; this._ms=null;
-    SHIP.lock.airlock=()=>f.chip?null:'비상 전력이 없습니다. 문이 움직이지 않습니다.';
+    SHIP.lock.airlock=()=>f.chip?null:'문 제어가 잠겨 있다. 옆 단말이 응답하지 않는다.';
     SHIP.lock.bridge=()=>f.bridgeOpen?null:'비상 봉쇄 중입니다. 선장 출입증이 있어야 열립니다.';
     SHIP.lock.cryo=()=>f.cryoOpen?null:'잠겨 있습니다.';
     // ① 에어록 단말
@@ -115,7 +115,7 @@ const ATROX={
       this._km=this.wall(this.keyCV(f.bridgeOpen?'ok':f.card?'two':'lock'),.27,.36,k.x,k.y,k.z+.015,0,{glow:true}); this.keyPick=this.pick(k.x,k.y,k.z+.2,.6,.7,.4);
       this.keyIt=interact(this.keyPick,f.card?'출입증을 댄다 · 함교 키패드':'살펴본다 · 함교 키패드',async()=>{ if(this._kb) return; this._kb=true;
         try{ if(!f.card){ AUDIO.tone(180,.25,'square',.04); await this.view('함교 키패드',this.keyCV('lock'),'함교 문 옆');
-            if(!f.lockSeen){ S.phase='cut'; P.free=false; await TALK.say([VG1('비상 봉쇄입니다. 선장의 출입증이 있어야 풀립니다.'),I('선장… 레아. 어디 있는 거지.'),VG1('비상 배터리로는 선내 생체 신호를 읽을 수 없습니다. 직접 찾으셔야 합니다.')]); f.lockSeen=true; SAVE.at('lea'); S.phase='play'; P.free=true; } }
+            if(!f.lockSeen){ S.phase='cut'; P.free=false; await TALK.say([I('비상 봉쇄… 선장 출입증이 있어야 풀린다.'),I('선장… 레아. 어디 있는 거지.')]); f.lockSeen=true; SAVE.at('lea'); S.phase='play'; P.free=true; } }
           else await this.pass(); } finally{ this._kb=false; } },{range:2.4,enabled:()=>!f.bridgeOpen}); }
     // ③ 동면 구역 C 문 : 미로 지도(문짝 두 장에 반씩) · 경로 카드 · 작은 포스터 · 방향 자물쇠
     { const d=D.cryo, mz=this.tex(this.mazeCV()); d.updateMatrixWorld(true); const leaves=d.children.filter(o=>o.isGroup&&Math.abs(Math.abs(o.position.x)-1.7/4)<.01);
@@ -146,8 +146,13 @@ const ATROX={
       await HANDS.enter(h,WORLD,p.clone().add(new THREE.Vector3(.22,-.05,0)),new THREE.Vector3(0,1,0),.6); await HANDS.to(h,p,new THREE.Vector3(0,1,0),.35); AUDIO.tone(1500,.04,'square',.05); AUDIO.noise(.12,.12,0,2400); await sleep(250); HANDS.pose(h,'open',.15); await HANDS.exit(h,.45);
       AUDIO.tone(220,.6,'sine',.05,0,600); await sleep(500); const g=this.termC.getContext('2d'); g.fillStyle='#05080a'; g.fillRect(10,10,236,300); g.fillStyle='#58d68d'; g.textAlign='center'; g.font=this.font(800,26); g.fillText('VEGA · 접속',128,120); g.font=this.font(500,18); g.fillText('1호 비상 계통',128,160);
       this.termScr.material=new THREE.MeshBasicMaterial({map:this.tex(this.termC),toneMapped:false}); AUDIO.tone(660,.08,'square',.04); AUDIO.tone(990,.12,'square',.04,.1);
-      await TALK.say([VG1('…1호 비상 계통에 접속했습니다. 이제부터는 이 배 안에서 말합니다.'),VG1('주 전원은 죽어 있습니다. 비상 배터리로 살릴 수 있는 것은 문 잠금과 단말 몇 개뿐입니다. 불은 켤 수 없습니다.'),I('…손전등뿐이군.'),VG1('1호의 기록은 함교에 있습니다. 함교로 가십시오.')]);
-      await SHIP.doors.airlock.open(); S.phase='play'; P.free=true; res(); },{range:2.4})); },
+      await TALK.say([VG1('…1호 비상 계통입니다. 에어록 문을 엽니다.')]); await SHIP.doors.airlock.open();
+      await TALK.say([VG1('이 단말로는 문 몇 개가 전부입니다. 1호의 기록과 항법은 함교 중앙 컴퓨터에 있습니다.'),VG1('칩을 다시 뽑아 가십시오. 중앙 컴퓨터에 꽂으면, 그때 1호 전체를 볼 수 있습니다.')]);
+      // 4.34 : 칩을 다시 뽑는다 (함교 중앙 컴퓨터에 꽂을 것 — scenes/atrox2.js) · VEGA 는 그때까지 이 배 안에서 말하지 못한다
+      { const h2=HANDS.make('R','pinch'); await HANDS.enter(h2,WORLD,p.clone().add(new THREE.Vector3(.22,-.05,0)),new THREE.Vector3(0,1,0),.5); await HANDS.to(h2,p,new THREE.Vector3(0,1,0),.3); AUDIO.tone(900,.05,'square',.04); await HANDS.to(h2,p.clone().add(new THREE.Vector3(.2,-.04,0)),new THREE.Vector3(0,1,0),.35); await HANDS.exit(h2,.4); }
+      g.fillStyle='#05080a'; g.fillRect(10,10,236,300); g.fillStyle='#ffb347'; g.font=this.font(800,24); g.fillText('코어 분리됨',128,120); g.font=this.font(500,18); g.fillText('문 제어 · 수동',128,160); this.termScr.material.map.needsUpdate=true;
+      await TALK.say([{...VG('…R-1 무전으로 돌아갑니다. 1호 선체가 두꺼워서 곧—'),fx:()=>AUDIO.noise(1.8,.08,0,2600)},I('VEGA? …끊겼다.'),I('함교. 중앙 컴퓨터.')]);
+      S.phase='play'; P.free=true; res(); },{range:2.4})); },
 
   /* ---- ② 함교 문 키패드 : 처음엔 비상 봉쇄 ---- */
   bridgeLock(){ const f=S.flags; if(f.lockSeen) return Promise.resolve(); goal('함교로 — 1호의 기록은 함교에 있다'); return until(()=>f.lockSeen); },
@@ -162,21 +167,21 @@ const ATROX={
   async findLea(){ const f=S.flags, lx=24.5, lz=-5.0, le=GAME.leah; goal('선장 레아의 출입증을 찾는다');
     await new Promise(res=>interact(le.pick,'살펴본다 · 쓰러진 대원',()=>{ if(f.leahFound) return; f.leahFound=true; res(); },{range:3.2,enabled:()=>!f.leahFound}));
     S.phase='cut'; P.free=false; await camTo({x:lx+.9,z:lz-.6,yaw:yawTo(lx,lz-1.3),pitch:-.75,eye:1.55},1); P.look=true;
-    await TALK.say([I('…대원복 가슴에 선장 표식. 레아. 1호 선장.'),VG1('맥박 없음. 체온은 주변 온도와 같습니다. 숨진 지 넉 달이 넘었습니다.'),I('넉 달… 그럼 일곱 달 동안 MAYDAY 를 보낸 건, 누구지.'),VG1('함교 기록에 남아 있을 겁니다.')]);
+    await TALK.say([I('…대원복 가슴에 선장 표식. 레아. 1호 선장.'),I('차갑다. 숨진 지… 몇 달은 됐어.'),I('그럼 그동안 MAYDAY 를 보낸 건, 누구지.'),I('…함교. 기록이 남아 있을 거야.')]);
     S.phase='play'; P.free=true; P.look=false; goal('레아의 옷 안을 살펴본다');
     await new Promise(res=>interact(le.pick,'옷 안을 뒤진다 · 레아',()=>{ if(f.card) return; f.card=true; res(); },{range:3.2,enabled:()=>f.leahFound&&!f.card}));
     S.phase='cut'; P.free=false; await camTo({x:lx+.8,z:lz-.8,yaw:yawTo(lx,lz-1.2),pitch:-.85,eye:1.3},.7);
     const h=HANDS.make('R','open'), p=new THREE.Vector3(lx+.05,.32,lz-1.15); await HANDS.enter(h,WORLD,p.clone().add(new THREE.Vector3(.2,.15,0)),new THREE.Vector3(0,0,-1),.6); SFX.play('cloth',{vol:.5}); await HANDS.to(h,p,new THREE.Vector3(0,0,-1),.4); HANDS.pose(h,'grip',.2); await sleep(500); SFX.play('cloth',{vol:.4}); await HANDS.exit(h,.5);
     await camTo({eye:1.66,pitch:-.1},.6);
     await doc('선장 출입증','<img src="'+GAME.cardCV().toDataURL()+'" class="atv card"><p class="dim">레아의 대원복 안주머니. 모서리에 말라붙은 피.</p>','하위헌스 1호 · 동면 구역 C');
-    await TALK.say([VG1('선장 출입증입니다. 함교 봉쇄를 풀 수 있습니다.'),I('…미안해요, 선장. 빌려 갈게요.')]);
+    await TALK.say([I('선장 출입증. 이거면 함교 봉쇄를 풀 수 있어.'),I('…미안해요, 선장. 빌려 갈게요.')]);
     this.keyIt&&(this.keyIt.name='출입증을 댄다 · 함교 키패드'); this.keyCV('two'); SAVE.at('pass'); S.phase='play'; P.free=true; },
 
   /* ---- ④ 출입증 → 비상 프로토콜 2차 암호 (LIGHT) ---- */
   async pass(){ const f=S.flags, k=this.KEY; S.phase='cut'; P.free=false;
     if(!f.swiped){ await camTo({x:k.x-.1,z:k.z+.8,yaw:yawTo(k.x,k.z),pitch:-.05,eye:1.6},.7); const h=HANDS.make('R','grip'), p=new THREE.Vector3(k.x,k.y-.05,k.z+.06); await HANDS.enter(h,WORLD,p.clone().add(new THREE.Vector3(0,-.08,.2)),new THREE.Vector3(0,1,0),.55); await HANDS.to(h,p,new THREE.Vector3(0,1,0),.3);
       AUDIO.tone(1320,.08,'square',.05); await sleep(300); await HANDS.exit(h,.4); f.swiped=true; this.keyCV('two'); AUDIO.tone(880,.08,'square',.04); AUDIO.tone(660,.12,'square',.04,.1);
-      await TALK.say([VG1('선장 인증… 1단계 통과. 그런데—'),VG1('비상 프로토콜이 걸려 있습니다. 2차 암호를 넣어야 합니다. 다섯 글자.'),I('레아… 마지막까지 이 문을 지키려 했군.')]); }
+      await TALK.say([I('인증 1단계 통과… 그런데 2차 암호?'),I('영문 다섯 글자. 레아… 마지막까지 이 문을 지키려 했군.')]); }
     const ok=await codePad({hd:'함교 · 비상 프로토콜 2차 암호',html:'<img src="'+this.winCV().toDataURL()+'" class="atv win"><p class="note">영문 다섯 글자</p>',answer:this.PASS});
     if(ok){ f.bridgeOpen=true; this.keyCV('ok'); AUDIO.tone(520,.1,'square',.05); AUDIO.tone(780,.14,'square',.05,.12); await SHIP.doors.bridge.open(); SAVE.at('pass'); }
     S.phase='play'; P.free=true; return ok; },

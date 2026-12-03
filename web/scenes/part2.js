@@ -25,7 +25,7 @@ const LEAH_WEAR={grime:[.5,.46,.42],desat:.45,matte:true,blobs:[[.5,.66,.82,.075
   [.03,.56,.5,.06,'b'],[.97,.56,.5,.06,'b'],[.1,.56,.5,.06,'o'],[.9,.56,.5,.06,'o'],[.5,.92,.85,.05,'o'],[.56,.9,.9,.035,'b'],[.5,.8,.5,.09,'o'],[.5,.5,.2,.1,'o']]};
 
 const GAME={part:2, cp:null,
-  stages:['cockpit','board','lea','pass','hunt','engine','bridge','stalk'],
+  stages:['cockpit','board','lea','pass','core','hunt','engine','bridge','stalk'],
   // 시작 화면 : 변광성 곁에서 도는 죽은 1호를 밖에서 본다 (도킹 장면을 그대로 쓴다)
   async title(){ await FLIGHT.build(); const c=new THREE.Vector3(), G=FLIGHT.G; FLIGHT.rig.visible=false; const zf=FLIGHT.hb.min.z; let t=0; const lamp=new THREE.SpotLight(0xe8f0ff,1.1,260,.3,.7,1); WORLD.add(lamp,lamp.target);
     TICK.push(dt=>{ if(S.phase!=='title'){ lamp.intensity=0; return; } t+=dt; G.rotation.z+=dt*FLIGHT.W; c.set(62+Math.sin(t*.05)*8,14,zf-34); camera.position.copy(c); camera.lookAt(12,0,zf+58); lamp.position.copy(c); lamp.target.position.set(0,0,zf+30+Math.sin(t*.3)*24); }); },
@@ -44,13 +44,15 @@ const GAME={part:2, cp:null,
   async jump(key){ const f=S.flags; S.phase='cut'; P.free=false;
     if(key==='cockpit') return this.dock();
     if(key==='survivor') key='lea';      // 4.33 : 동면 구역 C 의 생존자 장면은 없어졌다 → 레아를 찾는 탐색으로
-    const at=['board','lea','pass','hunt','engine','bridge','stalk'].indexOf(key);
+    const at=['board','lea','pass','core','hunt','engine','bridge','stalk'].indexOf(key);
     if(at>=1) Object.assign(f,{chip:true,lockSeen:true}); if(at>=2) Object.assign(f,{cryoOpen:true,leahFound:true,card:true}); if(at>=3) Object.assign(f,{swiped:true,bridgeOpen:true});
+    if(at>=4) Object.assign(f,{coreIn:true,argo:true,login:true,vega:true}); if(at>=5) f.dark=true;      // 4.34 : 중앙 컴퓨터 · 정전(손전등)
     await this.ship();
     if(key==='board') return this.board();
     fade(false,1200);
     if(key==='lea'){ warp(50.4,10.5,Math.PI/2); return this.explore(); }
     if(key==='pass'){ warp(4,10.5,Math.PI/2); return this.explore(); }
+    if(key==='core'){ warp(0,6.4,0); S.phase='play'; P.free=true; return this.bridgeIn(); }
     if(key==='hunt'){ warp(27,7,Math.PI); return this.hunt(); }
     Object.assign(f,{hunted:true}); LARVA.on=false; LARVA.hosts.forEach(h=>h.done=true);
     if(key==='stalk'){ warp(27,7,Math.PI); return this.sandbox(); }
@@ -63,11 +65,13 @@ const GAME={part:2, cp:null,
   async sandbox(){ S.phase='play'; P.free=true; goal('자유 탐색 — 성체가 찾아온다 (숨을 곳 : 옷장 · 침대 밑 · 화물 상자 · 동면 캡슐)'); this.save(27,7,Math.PI,async()=>STALK.reset(15));
     if(/[?&]vent/.test(location.search)) STALK.force='vent'; await STALK.start({first:12,onCatch:()=>this.died()}); },
   /* ---- 1호 불러오기 (어둠 · 시신 · 피) ---- */
-  async ship({music=true}={}){ const f=S.flags; await SCENES.ship.enter(); if(music) MUSIC.play('derelict',{fade:3}); STORY.show('h1',true); STORY.dark(true); SHIP.dim=.8; if(SHIP.hemi) SHIP.hemi.intensity=.035;      // 붉은 빛 없이 캄캄하게 — 손전등이 비춘 곳만 밝다
+  async ship({music=true}={}){ const f=S.flags; await SCENES.ship.enter(); if(music) MUSIC.play('derelict',{fade:3}); STORY.show('h1',true);
+    // 4.34 : 불은 LIGHTS.apply (scenes/atrox2.js) — 비상등이 고장 난 건물처럼 깜빡이는 배(권총만) → 성체가 배전을 끊는다(손전등) → 원자로
     Object.entries(SHIP.doors).forEach(([k,d])=>{ if(!['airlock','bridge','cryo'].includes(k)) d.open(); });      // 전력이 없어 문은 열린 채 — 4.33 : 에어록(VEGA 칩) · 함교(비상 봉쇄) · 동면 구역 C(방향 자물쇠)만 닫혀 있다 (scenes/atrox1.js)
-    $('#torch').classList.toggle('deep',!f.power);      // 4.33 : 전력이 없는 동안 손전등 빛 밖은 단계적으로 거의 까맣게
-    STALK.stop(); STALK.b=null; await this.bodies(); BEAST.vents(); STALK.vents(); await HIDE.setup(); TICK.push(dt=>HIDE.tick(dt)); await GUN.hold(); ME.heal(); ME.onDeath=()=>this.died(); DREAD.on();
-    this.leah=await this.leahBody(24.5,-5.0); BLOOD.pool(24.5,-6.0,1.8); await ATROX.setup();      // 레아는 동면 구역 C 바닥에 (애벌레 없음 — 4.33)
+    // 시신 · 피 (gore) : CCTV 영상(지난 일)을 볼 때는 감춘다 (scenes/atrox2.js CCTV)
+    let w0=new Set(WORLD.children); STALK.stop(); STALK.b=null; await this.bodies(); this.gore=WORLD.children.filter(o=>!w0.has(o));
+    BEAST.vents(); STALK.vents(); await HIDE.setup(); TICK.push(dt=>HIDE.tick(dt)); await GUN.hold(); ME.heal(); ME.onDeath=()=>this.died(); DREAD.on(); LIGHTS.apply();
+    w0=new Set(WORLD.children); this.leah=await this.leahBody(24.5,-5.0); BLOOD.pool(24.5,-6.0,1.8); this.gore.push(...WORLD.children.filter(o=>!w0.has(o))); await ATROX.setup(); await CORE.setup();      // 레아는 동면 구역 C 바닥에 (애벌레 없음 — 4.33)
     // 어둠 속 소리 : 몇 초마다 어딘가에서 (가끔 머리 위 쿵)
     let t=6; TICK.push(dt=>{ if(S.phase!=='play') return; t-=dt; if(t<=0){ t=7+Math.random()*8; Math.random()<.45?GROWL(.035):Math.random()<.5?THUD(.1):AUDIO.tone(2200+Math.random()*600,.6,'sine',.01,0,-400); } });
     // 입김 : 차가운 배
@@ -104,21 +108,21 @@ const GAME={part:2, cp:null,
     // 우주복을 입고 건너왔다 (scenes/flight.js) : VEGA 가 1호 안의 공기를 재고 → 헬멧을 벗는다 (그제야 입김이 보인다)
     if(HELMET.is){ await TALK.say([VG('기압 정상. 산소 19 퍼센트. 독성 기체 없음. 숨 쉴 수 있습니다, 크리스.'),I('…믿는다, VEGA.')]); SFX.play('airlock',{vol:.5}); SFX.play('cloth'); HELMET.on(false); await sleep(1100); }
     // 4.33 : 1호에 들어가기 전에 — VEGA 를 1호로 옮겨 심는다 (코어 칩 → 에어록 단말) · 비상 계통만 살아난다
-    if(!f.chip){ await TALK.say([I('…춥다. 입김이 나.'),VG('1호 전력 0. 여기서부터는 제가 1호를 볼 수 없습니다. 무전도 곧 약해집니다.'),VG('출발 전에 뽑아 드린 제 코어 칩을 1호 단말에 꽂아 주십시오. 에어록 문 옆입니다.'),I('VEGA 를 1호로 옮겨 심는다… 알겠어.')]); await ATROX.chip(); }
+    if(!f.chip){ await TALK.say([I('…춥다. 입김이 나.'),I('불은… 켜져 있긴 한데. 계속 깜빡인다.'),VG('1호 주 전원은 꺼져 있습니다. 비상 전력으로 불만 겨우 들어와 있습니다.'),VG('출발 전에 뽑아 드린 제 코어 칩을 에어록 단말에 꽂아 주십시오. 문을 열어 보겠습니다.'),I('알겠어.')]); await ATROX.chip(); }
     return this.explore(); },
   // 4.33 사용자 : 2부 앞부분은 습격 없이 — 각 구역의 처참한 모습을 보며 1호에 무슨 일이 있었는지 알아 간다 (scenes/atrox1.js)
   //   함교 비상 봉쇄 → 선장 레아의 출입증 (어디 있는지는 알려 주지 않는다) → 동면 구역 C 방향 자물쇠 → 레아 → 출입증 → 함교 2차 암호 → 함교 → (중간 지점) 애벌레
   async explore(){ const f=S.flags; S.phase='play'; P.free=true; this.save(P.x,P.z,P.yaw);
-    STORY.once(45,9.7,3.2,()=>TALK.say([I('…사람이다. 아니, 사람이었던 것.'),I('…1호 대원복. 여기까지 끌려왔다. 그리고… 뭔가에 뜯긴 자국.'),VG1('맥박 없음. 사망한 지 수 주로 추정됩니다.')]));
-    STORY.once(36,10.5,2.4,()=>{ THUD(.3); AUDIO.noise(1.5,.08,0,400); TALK.say([I('…위에서 뭔가 지나갔다.'),VG1('환기 덕트 안입니다. 크기는… 측정되지 않습니다.')]); });
+    STORY.once(45,9.7,3.2,()=>TALK.say([I('…사람이다. 아니, 사람이었던 것.'),I('…1호 대원복. 여기까지 끌려왔다. 그리고… 뭔가에 뜯긴 자국.')]));
+    STORY.once(36,10.5,2.4,()=>{ THUD(.3); AUDIO.noise(1.5,.08,0,400); TALK.say([I('…위에서 뭔가 지나갔다.'),I('덕트 안이다. 쥐는 아니야. 훨씬… 커.')]); });
     STORY.once(30,10.5,2.4,()=>TALK.say([I('끌고 간 자국. 손톱으로 바닥을 긁은 자국.'),I('다들… 어디로 끌려간 거지.')]));
     await ATROX.bridgeLock(); if(!f.card) await ATROX.findLea(); await ATROX.bridgeOpen(); return this.bridgeIn(); },
   // 함교에 들어서면 : 기록은 원자로를 살려야 열린다 → 시신 쪽 생체 반응 (중간 지점 — 애벌레 습격이 시작된다)
-  async bridgeIn(){ goal('함교로 들어간다'); await until(()=>SHIP.zoneAt(P.x,P.z)==='bridge'&&S.phase==='play'); S.phase='cut'; P.free=false; goal('');
-    await TALK.say([VG1('함교 단말에 접속합니다… 비상 배터리로는 기록을 열 수 없습니다. 원자로를 살려야 합니다.'),I('원자로는 기관실이지.')]);
-    THUD(.25); AUDIO.noise(1.2,.1,0,500); await sleep(700);
-    await TALK.say([VG1('…크리스. 생체 반응이 잡힙니다. 하나가 아닙니다. 시신들 쪽입니다.'),I('…뭐?')]);
-    S.phase='play'; P.free=true; return this.hunt(); },
+  async bridgeIn(){ const f=S.flags; goal('함교로 들어간다'); await until(()=>SHIP.zoneAt(P.x,P.z)==='bridge'&&S.phase==='play');
+    if(!f.coreIn){ S.phase='cut'; P.free=false; goal(''); await TALK.say([I('…함교.'),I('왼쪽 벽 항법석 — 저게 중앙 컴퓨터다. VEGA 를 여기에.')]); S.phase='play'; P.free=true; }
+    // 4.34 : 중앙 컴퓨터에 VEGA 칩 → ARGO 포맷 → 색 픽셀 로그인(HYHS) → 1호의 기록 · CCTV 영상 넷 → VEGA 전환 완료 (scenes/atrox2.js)
+    if(!f.vega) await CORE.run();
+    return this.hunt(); },
   // 선장 출입증 그림 (에어록 바닥 카드 · 레아의 옷 속 카드)
   cardCV(){ const cv=document.createElement('canvas'); cv.width=512; cv.height=322; const g=cv.getContext('2d');
     g.fillStyle='#e9ecef'; g.fillRect(0,0,512,322); g.fillStyle='#1c2a44'; g.fillRect(0,0,512,74); g.fillStyle='#ff6a2a'; g.fillRect(0,74,512,6);
@@ -203,6 +207,8 @@ const GAME={part:2, cp:null,
     LARVA.on=false; f.hunted=true; await sleep(800);
     await TALK.say([VG('…1호 안의 작은 생체 반응, 모두 사라졌습니다.'),I('끝났나.'),VG('아닙니다. 반응 하나가 남았습니다. 아주 큽니다. 기관실 쪽입니다.'),
       I('…원자로도 기관실에 있다.'),VG('원자로를 다시 켜야 1호를 움직일 수 있습니다. 제어 콘솔 둘입니다.')]);
+    // 4.34 : 그것이 배전을 끊는다 → 손전등을 꺼내 든다
+    if(!f.dark) await LIGHTS.blackout();
     return this.engine(); },
 
   /* ---- ⑤ 기관실 : 원자로 재가동 · 시신을 먹던 성체 ---- */
@@ -260,8 +266,7 @@ const GAME={part:2, cp:null,
     S.phase='cut'; P.free=false; goal('');
     await camTo({x:cs.x,z:cs.z+.1,yaw:0,pitch:.02,eye:1.22},1.2); P.look=true; THUD(.55); GROWL(.12); FX.shake(.3,.04);
     await TALK.say([VG('함교 문 밀폐. 1호 조종권 확보. 항로… 웜홀 입구까지 사흘.'),I('사흘 동안 저것과 같은 배에.'),
-      VG('…크리스. 통신 기록을 열었습니다. MAYDAY 의 마지막 송신은 사흘 전입니다.'),I('사흘 전? 대원들은 넉 달 전에 모두…'),
-      {...VG('송신기의 전신 키에 자국이 있습니다. 나란한 세 줄.'),fx:()=>MORSE.play('MAYDAY',{vol:.05})},I('…사람이 보낸 게 아니었어.'),I('저게 — 우리를 불러들인 거야.'),
+      {...VG('…통신석 송신기가 혼자 켜집니다. 자동 반복 — MAYDAY.'),fx:()=>MORSE.play('MAYDAY',{vol:.05})},I('끄지 마. …저건 이제 아무도 못 부른다.'),I('저게 우리를 불러들였어. 이번엔 우리가 데리고 간다. 웜홀 안에서 끝낸다.'),
       {...VG('…1호, 출발합니다.'),fx:()=>{ THUD(.6); GROWL(.14); FX.shake(.3,.04); }}]);
     AUDIO.hum(1.4,34); FX.shake(2,.03); await sleep(1500); await fade(true,2200);
     await card('하위헌스 1호 — 웜홀로','MAYDAY 를 보낸 것은 사람이 아니었다','이야기는 여기까지 (다음 : 웜홀 속에서)',5200);

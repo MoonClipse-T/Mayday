@@ -190,7 +190,9 @@ addEventListener('keydown',e=>{ if(e.code==='KeyC'&&!e.repeat&&S.phase==='play'&
 
 // 손에 든 것 (4.14 · 손 = scenes/hands.js) : 평소에는 왼손에 손전등 · 오른손에 권총 → 쏠 때는 왼손을 오른손 아래에 받친다 (잠시 뒤 다시 내린다)
 //   F 키 · [사격] 단추. 맞히면 GUN.targets 의 hit(t) 를 부른다 · 손전등 빛은 왼손에서 나간다 (STORY.dark)
-const GUN={held:null,kick:0,cool:0,targets:[],aim:0,aimT:0,
+const GUN={held:null,kick:0,cool:0,targets:[],aim:0,aimT:0,lamp:true,lampK:1,
+  // 왼손 손전등 (4.34) : 불이 켜진 동안은 넣어 둔다 → 정전되면 아래에서 꺼내 든다 (now = 바로)
+  setLamp(on,now){ this.lamp=!!on; if(now) this.lampK=on?1:0; },
   // 자리 : 오른손(권총) · 왼손(손전등) — 걸을 때(idle) · 쏠 때(aim)
   R0:[.2,-.2,-.42],RR0:[-.04,.12,.06], R1:[.075,-.125,-.4],RR1:[0,.04,0], L0:[-.2,-.2,-.42], L1:[.09,-.19,-.365],
   async hold(){ if(this.held){ if(!TICK.includes(this.fn)) TICK.push(this.fn); return; } await HANDS.load(); const g=new THREE.Group(), body=new THREE.Group(); g.add(body); camera.add(g); this.held=g; this.body=body;
@@ -204,7 +206,8 @@ const GUN={held:null,kick:0,cool:0,targets:[],aim:0,aimT:0,
     const q=new THREE.Quaternion(), V=a=>new THREE.Vector3(...a), A=V(this.R0), B=V(this.R1), C=V(this.L0), D=V(this.L1);
     TICK.push(this.fn=dt=>{ if(!g.parent) return; this.kick=Math.max(0,this.kick-dt*7); this.cool=Math.max(0,this.cool-dt); this.aimT=Math.max(0,this.aimT-dt); const up=this.aimT>0; this.aim=clamp(this.aim+dt*(up?8.5:-2.6),0,1); const e=this.aim*this.aim*(3-2*this.aim), b=P.bob||0, w=1-e*.7;
       R.position.lerpVectors(A,B,e); R.position.x+=Math.cos(b*.5)*.006*w; R.position.y+=Math.sin(b)*.007*w+this.kick*.022; R.position.z+=this.kick*.05; const k=i=>lerp(this.RR0[i],this.RR1[i],e); R.rotation.set(k(0)+this.kick*.2,k(1),k(2));
-      L.position.lerpVectors(C,D,e); L.position.x+=Math.cos(b*.5+1)*.007*w; L.position.y+=Math.sin(b+1.4)*.008*w+this.kick*.018*e; L.position.z+=this.kick*.045*e; L.quaternion.copy(this.LQ0).slerp(this.LQ1,e); });
+      L.position.lerpVectors(C,D,e); L.position.x+=Math.cos(b*.5+1)*.007*w; L.position.y+=Math.sin(b+1.4)*.008*w+this.kick*.018*e; L.position.z+=this.kick*.045*e; L.quaternion.copy(this.LQ0).slerp(this.LQ1,e);
+      this.lampK=clamp(this.lampK+dt*(this.lamp?1.8:-3),0,1); const lk=1-this.lampK*this.lampK*(3-2*this.lampK); L.visible=this.lampK>.01; L.position.y-=lk*.34; L.position.x-=lk*.05; });
     let b=$('#fire'); if(!b){ b=document.createElement('button'); b.id='fire'; b.className='ring'; b.textContent='사격'; $('#hud').appendChild(b); b.addEventListener('pointerdown',e=>{ e.stopPropagation(); GUN.shoot(); }); }
     b.classList.add('on');
     let c=$('#crouch'); if(!c){ c=document.createElement('button'); c.id='crouch'; c.className='ring small'; c.textContent='웅크림'; $('#hud').appendChild(c); c.addEventListener('pointerdown',e=>{ e.stopPropagation(); if(S.phase!=='play'||!P.free||S.busy) return; ME.setCrouch(!ME.crouch); AUDIO.click(); }); }

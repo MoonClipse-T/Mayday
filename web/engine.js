@@ -318,7 +318,7 @@ const LIGHTPOOL={on:false,n:LITE?6:10,pool:[],acc:0,vl:[],
     const c=camera.position, w=new THREE.Vector3(), cand=[];
     for(const l of this.vl){ if(l.intensity<=0||(this.dark&&l.userData.dark)) continue; l.getWorldPosition(w); const d=w.distanceTo(c), reach=(l.distance||12)+2.5; if(d>reach) continue; cand.push([l.intensity*(1-d/reach)*(1+(l.distance||12)/8),l,w.clone()]); }
     cand.sort((a,b)=>b[0]-a[0]);      // 이 자리를 실제로 밝히는 정도가 큰 순 (큰 방의 큰 빛이 작은 문등에 밀리지 않게)
-    this.pool.forEach((p,i)=>{ const e=cand[i]; if(!e){ p.intensity=lerp(p.intensity,0,.3); return; } const [,l,pos]=e; p.position.copy(pos); p.color.copy(l.color); p.distance=l.distance; p.decay=l.decay; p.intensity=l.intensity; }); } };
+    this.pool.forEach((p,i)=>{ const e=cand[i]; if(!e){ p.intensity=lerp(p.intensity,0,.3); return; } const [,l,pos]=e; p.position.copy(pos); p.color.copy(l.color); p.distance=l.distance; p.decay=l.decay; p.intensity=l.intensity*(this.mod?this.mod(l):1); }); } };
 /* 별은 창유리로만 : 창(wf_glass…) 모양으로 표시(스텐실)를 남기고, 하늘은 그 표시 안에만 그린다 → 벽 · 천장 틈으로는 우주가 보이지 않는다 */
 const SKYMASK={meshes:[],on:false,
   set(on){ this.on=on; (SKY.mats?SKY.mats():[]).forEach(m=>{ m.stencilWrite=on; m.stencilRef=7; m.stencilFunc=on?THREE.EqualStencilFunc:THREE.AlwaysStencilFunc; m.stencilFail=m.stencilZFail=m.stencilZPass=THREE.KeepStencilOp; m.needsUpdate=true; });

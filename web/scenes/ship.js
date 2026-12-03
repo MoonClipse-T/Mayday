@@ -98,7 +98,7 @@ SCENES.ship={title:'하위헌스 1호', async enter(){ SHIP._props=SHIP._pon=nul
   LIGHTPOOL.start(); SKYMASK.build(); LEVEL.warm(); LOADING.set(1);
   console.log('ship ready',Math.round(performance.now()-t0)+' ms');
   // 지금 있는 구역 : 위치 표시 · 선내도 · 밝기(눈이 적응하듯 천천히) · 처음 들어가면 그 방의 이야기
-  TICK.push(dt=>{ const z=SHIP.zoneAt(P.x,P.z); renderer.toneMappingExposure=lerp(renderer.toneMappingExposure,SHIP.EXPO[z]*SHIP.dim,1-Math.pow(.25,dt));
+  TICK.push(dt=>{ const z=SHIP.zoneAt(P.x,P.z); renderer.toneMappingExposure=lerp(renderer.toneMappingExposure,SHIP.EXPO[SHIP.view||z]*SHIP.dim,1-Math.pow(SHIP.view?.0001:.25,dt));
     if(z===SHIP.zone) return; SHIP.zone=z; stamp('하위헌스 1호 · '+SHIP.NAME[z],SHIP.when()); SHIPMAP.at(z);
     const r=SHIP.rooms[z]; if(r&&r.onEnter&&S.phase==='play') r.onEnter(); });
   TICK.push(()=>SHIPMAP.dot(P.x,P.z));
@@ -106,6 +106,7 @@ SCENES.ship={title:'하위헌스 1호', async enter(){ SHIP._props=SHIP._pon=nul
   //   식당 문과 라운지 문은 복도를 사이에 두고 마주 본다 → 서로 보인다
   const doorOf={bridge:['bridge'],deck:['deck'],cryo:['cryo'],lab:['lab','airlock'],lobby:['lobby'],engine:['engine']}, facing={deck:'lobby',lobby:'deck'};
   const near=k=>doorOf[k].some(d=>{ const g=SHIP.doors[d]; return g&&(g.isOpen||Math.hypot(P.x-g.position.x,P.z-g.position.z)<4); });
-  TICK.push(()=>{ const z=SHIP.zoneAt(P.x,P.z), here=z==='airlock'?'lab':z;
+  // 4.34 : SHIP.view = CCTV 영상이 비추는 방 (scenes/atrox2.js) — 그 방만 그린다
+  TICK.push(()=>{ const z=SHIP.view||SHIP.zoneAt(P.x,P.z), here=z==='airlock'?'lab':z;
     for(const [k,r] of Object.entries(R)) if(k!=='story'&&k!=='horror') { const on=k===here||((here==='hall'||facing[here]===k)&&near(k)&&SHIP.seen(k)); r.root.parent.visible=on; SHIP.showProps(k,on); } });
   AUDIO.hum(.6,38); LOADING.hide(); }};
