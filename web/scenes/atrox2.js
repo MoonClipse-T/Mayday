@@ -136,20 +136,19 @@ const PIX={W:64,H:40,
     if(ch==='Y'){ const cx=x+w/2, cy=y+h*.5; g.moveTo(X,T); g.lineTo(cx,cy); g.lineTo(R,T); g.moveTo(cx,cy); g.lineTo(cx,B); }
     if(ch==='S'){ g.moveTo(R,T); g.lineTo(X,T); g.lineTo(X,M); g.lineTo(R,M); g.lineTo(R,B); g.lineTo(X,B); }
     g.stroke(); const d=g.getImageData(0,0,this.W,this.H).data, m=new Uint8Array(this.W*this.H); for(let i=0;i<m.length;i++) m[i]=d[i*4+3]>110?1:0; return m; },
-  // 칸마다 색 (4.34 다듬음 — 처음 것은 색을 골라 봐도 글자가 묻혔다)
-  //   획 위 : 빈 칸 16 % · 나머지의 80 % 가 그 글자 색   바깥 : 네 색이 2×2 덩어리로 얼룩덜룩 (빈 칸 20 %)
-  //   획 둘레 두 칸 안의 바깥 칸에는 그 글자 색을 놓지 않는다 → 그 색만 골라 보면 글자 둘레가 비어 또렷하고, 네 색을 다 보면 다른 색이 채워 티가 안 난다
+  // 칸마다 색 (4.35 : 색 거르개 단추를 없애고 눈으로 읽는다 — 색맹 검사표처럼)
+  //   획 위 : 빈 칸 8 % · 나머지의 92 % 가 그 글자 색   바깥 : 네 색이 한 칸씩 흩어진 점 (빈 칸 45 %)
+  //   획 둘레 두 칸 안의 바깥 칸에는 그 글자 색을 놓지 않는다 → 한 색에 눈을 맞추면 그 글자가 떠오르고, 겹친 네 글자를 색으로 갈라 읽는다
   grid(){ if(this._g) return this._g; const R=this.rng(434), K=['b','w','y','r'], W=this.W, H=this.H, M=this.LET.map(([c,ch,b])=>[c,this.mask(ch,b)]), out=new Array(W*H), HR=2;
     const near=M.map(([c,m])=>{ const d=new Uint8Array(W*H); for(let i=0;i<W*H;i++) if(m[i]){ const x=i%W, y=(i/W)|0; for(let dy=-HR;dy<=HR;dy++) for(let dx=-HR;dx<=HR;dx++){ const X=x+dx, Y=y+dy; if(X>=0&&Y>=0&&X<W&&Y<H) d[Y*W+X]=1; } } return [c,d]; });
-    const blk={}, pick=ban=>{ const k=K.filter(c=>!ban.includes(c)); return k[(R()*k.length)|0]; };
-    for(let i=0;i<out.length;i++){ const x=i%W, y=(i/W)|0, cand=M.filter(([,m])=>m[i]).map(([c])=>c);
-      if(cand.length){ if(R()<.16){ out[i]=''; continue; } out[i]=R()<.8?cand[(R()*cand.length)|0]:pick([]); continue; }
+    const pick=ban=>{ const k=K.filter(c=>!ban.includes(c)); return k[(R()*k.length)|0]; };
+    for(let i=0;i<out.length;i++){ const cand=M.filter(([,m])=>m[i]).map(([c])=>c);
+      if(cand.length){ if(R()<.08){ out[i]=''; continue; } out[i]=R()<.92?cand[(R()*cand.length)|0]:pick(cand); continue; }
       const ban=near.filter(([,d])=>d[i]).map(([c])=>c);
-      if(R()<.3){ out[i]=R()<.2?'':pick(ban); continue; }
-      const k=(x>>1)+','+(y>>1); if(!(k in blk)) blk[k]=R()<.2?'':K[(R()*4)|0]; out[i]=blk[k]&&ban.includes(blk[k])?pick(ban):blk[k]; }
+      out[i]=R()<.45?'':pick(ban); }
     return this._g=out; },
-  draw(c,only){ const g=c.getContext('2d'), s=Math.floor(c.width/this.W), G=this.grid(); g.fillStyle='#07090b'; g.fillRect(0,0,c.width,c.height);
-    for(let i=0;i<G.length;i++){ const x=i%this.W, y=(i/this.W)|0, k=G[i]; if(!k){ g.globalAlpha=1; g.fillStyle='#161c22'; } else { g.globalAlpha=!only||only===k?1:.07; g.fillStyle=this.COL[k]; } g.fillRect(x*s+1,y*s+1,s-1,s-1); } g.globalAlpha=1; } };
+  draw(c){ const g=c.getContext('2d'), s=Math.floor(c.width/this.W), G=this.grid(); g.fillStyle='#07090b'; g.fillRect(0,0,c.width,c.height);
+    for(let i=0;i<G.length;i++){ const x=i%this.W, y=(i/this.W)|0, k=G[i]; g.fillStyle=k?this.COL[k]:'#161c22'; g.beginPath(); g.arc(x*s+s/2,y*s+s/2,s*.46,0,7); g.fill(); } } };
 
 /* ---------------- 중앙 컴퓨터 화면 (HELIOS) ---------------- */
 const PC={
@@ -158,7 +157,7 @@ const PC={
     <div class="mon"><div class="scr">
       <section class="fmt"><p class="os">HELIOS OS 4.2 · HUYGENS-1 CENTRAL</p><div class="fbody"><div class="log"></div><div class="bar"><i></i></div><p class="pct">0 %</p><div class="go"></div></div></section>
       <section class="login"><div class="lt"><p class="os">HELIOS · 본체 로그인</p><div class="who"><span class="av">LM</span><span><b>레아 문</b><small>선장 · 1호 관리자</small></span></div>
-        <div class="pixwrap"><canvas width="640" height="400"></canvas></div><div class="chips"><button data-k="" class="on">전체</button><button data-k="b"><i style="background:${PIX.COL.b}"></i>청</button><button data-k="w"><i style="background:${PIX.COL.w}"></i>백</button><button data-k="y"><i style="background:${PIX.COL.y}"></i>황</button><button data-k="r"><i style="background:${PIX.COL.r}"></i>적</button></div>
+        <div class="pixwrap"><canvas width="640" height="400"></canvas></div>
         <p class="hint">로그인 힌트 : &lt;카펠라 - 베텔게우스 - 시리우스 - 나오스&gt;</p></div>
         <div class="rt"><p class="lab">암호 · 네 글자</p><div class="slots"><i></i><i></i><i></i><i></i></div><p class="msg"></p><div class="kb"></div><button class="enter">로그인</button></div></section>
       <section class="desk"><div class="icons"></div><div class="win"><p class="wh"><span class="wt"></span><button class="wx" aria-label="창 닫기">✕</button></p><div class="wb"></div></div>
@@ -167,10 +166,9 @@ const PC={
     <div class="cctv"><p class="ct"><span class="rec">● REC</span><span class="cam"></span><span class="ts"></span></p><canvas class="noise" width="160" height="90"></canvas><div class="crack"></div><p class="cb"><span class="cf"></span><span class="nosig">NO SIGNAL</span></p></div>`;
     document.body.appendChild(e); this.el=e;
     e.querySelector('.off').onclick=()=>{ if(e.dataset.m==='video'||this.lockOff) return; AUDIO.click(); this.close('close'); };
-    // 로그인 자판 (QWERTY) · 색 보기 단추
+    // 로그인 자판 (QWERTY)
     const kb=e.querySelector('.kb'); ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM⌫'].forEach(r=>{ const row=document.createElement('div'); [...r].forEach(ch=>{ const b=document.createElement('button'); b.textContent=ch; b.onclick=()=>this.key(ch); row.appendChild(b); }); kb.appendChild(row); });
     e.querySelector('.enter').onclick=()=>this.login();
-    e.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{ AUDIO.tick(); e.querySelectorAll('.chips button').forEach(x=>x.classList.toggle('on',x===b)); PIX.draw(e.querySelector('.pixwrap canvas'),b.dataset.k||null); });
     e.querySelector('.wx').onclick=()=>{ AUDIO.click(); this.shut(); };
     addEventListener('keydown',ev=>{ if(!this.res||e.dataset.m!=='login') return; if(/^Key[A-Z]$/.test(ev.code)){ this.key(ev.code[3]); ev.preventDefault(); } else if(ev.code==='Backspace'){ this.key('⌫'); ev.preventDefault(); } else if(ev.code==='Enter'){ this.login(); ev.preventDefault(); } },true);
     return e; },
@@ -194,7 +192,7 @@ const PC={
     go.innerHTML='<button>로그인</button>'; await new Promise(r=>go.querySelector('button').onclick=()=>{ AUDIO.click(); r(); }); this.loginUI(); },
 
   /* 로그인 : 네 색 픽셀 + 힌트 → HYHS */
-  loginUI(){ const e=this.el; this.mode('login'); this.pw=''; this.slots(); e.querySelector('.msg').textContent=''; e.querySelectorAll('.chips button').forEach((x,i)=>x.classList.toggle('on',i===0)); PIX.draw(e.querySelector('.pixwrap canvas'),null); },
+  loginUI(){ const e=this.el; this.mode('login'); this.pw=''; this.slots(); e.querySelector('.msg').textContent=''; PIX.draw(e.querySelector('.pixwrap canvas')); },
   slots(){ this.el.querySelectorAll('.slots i').forEach((s,i)=>s.textContent=this.pw[i]||''); },
   key(ch){ if(this.el.dataset.m!=='login'||this.okd) return; AUDIO.tick(); const m=this.el.querySelector('.msg'); m.textContent=''; this.el.querySelector('.login').classList.remove('bad'); if(ch==='⌫') this.pw=this.pw.slice(0,-1); else if(this.pw.length<4) this.pw+=ch; this.slots(); },
   login(){ const e=this.el, m=e.querySelector('.msg'); if(this.okd) return; if(this.pw.length<4){ m.textContent='네 글자를 넣자'; return; }

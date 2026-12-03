@@ -572,9 +572,7 @@ body.pcon #hud,body.pcon #shipmap,body.pcon #mission,body.pcon #torch{opacity:0!
 #pc .login .rt{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:8px;max-width:520px}
 #pc .who{display:flex;align-items:center;gap:10px} #pc .who .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#1e2830;color:var(--amb);font:600 13px var(--mono)} #pc .who b{display:block;font-size:15px} #pc .who small{color:#7d8a94;font-size:12px}
 #pc .pixwrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#040608;border:1px solid var(--line);border-radius:6px;padding:6px}
-#pc .pixwrap canvas{display:block;max-width:100%;max-height:100%;aspect-ratio:64/40;image-rendering:pixelated}
-#pc .chips{display:flex;gap:6px;flex-wrap:wrap} #pc .chips button{min-height:40px;min-width:54px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;border:1px solid #33404b;border-radius:20px;background:#10161b;color:#c6d0d7;font:500 14px var(--sans);cursor:pointer}
-#pc .chips button i{width:12px;height:12px;border-radius:2px} #pc .chips button.on{border-color:var(--amb);color:#fff;background:#1d1811}
+#pc .pixwrap canvas{display:block;max-width:100%;max-height:100%;aspect-ratio:64/40}
 #pc .hint{margin:0;padding:8px 12px;border-left:3px solid var(--amb);background:#0e1216;font:500 15px var(--sans);color:#e9edf0}
 #pc .login .lab{margin:0;font:500 13px var(--sans);color:#8f9ca6;letter-spacing:.06em}
 #pc .login .slots{display:flex;gap:8px} #pc .login .slots i{width:52px;height:58px;display:grid;place-items:center;border:1px solid #3b4752;border-radius:6px;background:#0b1014;font:600 28px var(--mono);font-style:normal;color:#fff}
@@ -583,7 +581,7 @@ body.pcon #hud,body.pcon #shipmap,body.pcon #mission,body.pcon #torch{opacity:0!
 @keyframes pcshake{20%{transform:translateX(-8px)}50%{transform:translateX(7px)}80%{transform:translateX(-4px)}}
 #pc .kb{display:flex;flex-direction:column;gap:5px} #pc .kb div{display:flex;gap:5px;justify-content:center}
 #pc .kb button{flex:1;max-width:48px;min-height:44px;border:1px solid #2f3a44;border-radius:6px;background:#121a20;color:#e5ebef;font:500 17px var(--mono);cursor:pointer;padding:0}
-#pc .kb button:active,#pc .chips button:active{background:#26323c}
+#pc .kb button:active{background:#26323c}
 #pc .login .enter{align-self:stretch}
 /* 바탕 화면 */
 #pc .desk{background:linear-gradient(rgba(5,8,11,.8),rgba(5,8,11,.88)),url(assets/gal_m51.jpg) center/cover}
@@ -630,5 +628,5 @@ body.pcon #hud,body.pcon #shipmap,body.pcon #mission,body.pcon #torch{opacity:0!
 canvas.cctvc{filter:grayscale(.82) contrast(1.22) brightness(1.06) sepia(.1)}
 /* 세로 화면 · 낮은 가로 화면 */
 @media (orientation:portrait){ #pc .mon{max-height:none} #pc .login{flex-direction:column;overflow-y:auto} #pc .login .lt{flex:none} #pc .pixwrap{flex:none} #pc .login .rt{flex:none;max-width:none} #pc .vids{grid-template-columns:1fr 1fr} }
-@media (orientation:landscape) and (max-height:720px){ #pc .mon{grid-template-rows:1fr 40px;padding:6px 6px 0} #pc .login{padding:10px 16px;gap:16px} #pc .who{display:none} #pc .login .slots i{height:48px;font-size:24px} #pc .kb button{min-height:40px} #pc .login .enter{min-height:46px} #pc .chips button{min-height:36px}
+@media (orientation:landscape) and (max-height:720px){ #pc .mon{grid-template-rows:1fr 40px;padding:6px 6px 0} #pc .login{padding:10px 16px;gap:16px} #pc .who{display:none} #pc .login .slots i{height:48px;font-size:24px} #pc .kb button{min-height:40px} #pc .login .enter{min-height:46px}
   #pc .fmt{padding:12px 20px} #pc .fmt .pct{margin-top:4px} #pc .ic{height:78px} #pc .hint{padding:6px 10px;font-size:14px} }
