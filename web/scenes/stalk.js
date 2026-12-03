@@ -15,10 +15,10 @@ const STALK={on:false,b:null,state:'off',t:0,type:'hall',last:null,force:null,vi
   GAP:[55,85],                          // 다녀간 뒤 다시 올 때까지 (초)
   ROOMV:{bridge:[0,3.6],deck:[14,3.6],cryo:[27,3.4],lab:[39,4.8],airlock:[50.4,7.3],lobby:[16.5,16.5],engine:[57.6,13.2]},      // 방마다 천장 격자 (문 안쪽)
   LINE:{cry:'저 울음소리 — 가까이 옵니다. 들어오기 전에 숨으십시오. 옷장, 침대 밑, 상자, 캡슐 — 어디든.',
-    vent:'환기 덕트가 울립니다. 머리 위로 옵니다. 이번에는 맞설 수 없습니다 — 숨으십시오!',
+    vent:'가까이 옵니다. 이번에는 맞설 수 없습니다 — 숨으십시오!',      // 4.38 사용자 : 어디서 · 어디로 오는지는 말하지 않는다 — 가까이 온다는 것만
     weak:'몸통은 소용없습니다. 빛나는 곳 — 머리, 가슴, 다리 사이를 쏘십시오. 다섯 발!',
     rout:'물러갑니다. …다시 올 겁니다.', pass:'지나갔습니다. 지금 움직이십시오.'},
-  TEXT:{hall:'울음소리 — 성체가 가까이 온다 · 들어오기 전에 숨어라',vent:'환풍구가 울린다 — 머리 위로 온다 · 숨어라 (맞설 수 없다)',
+  TEXT:{hall:'가까이 오고 있다 · 숨어라',vent:'가까이 오고 있다 · 숨어라 (이번엔 맞설 수 없다)',
     fight:'약점을 쏴라 — 머리 · 가슴 · 다리 사이',rage:'숨어라 — 지금은 맞설 수 없다',hide:'숨죽여라 — 지나갈 때까지'},
   // 방 천장 격자 (복도 격자는 BEAST.vents) — 1호를 불러올 때마다
   vents(){ this.RV={}; for(const [k,[x0,z0]] of Object.entries(this.ROOMV)){ const [x,z]=freeSpot(x0,z0,{r:.6,y1:.3,y2:1.8}); let y=6.4; for(let h=1.9;h<6.4;h+=.05) if(SOLID.hit(x,z,h,h+.05,.25)){ y=h; break; }
@@ -89,11 +89,12 @@ const STALK={on:false,b:null,state:'off',t:0,type:'hall',last:null,force:null,vi
     if(Math.random()<.5){ THUD(.35); FX.shake(.25,.025); SFX.play('locker_close',{at:s,vol:.8}); }      // 툭 건드려 본다
     await sleep(1500+Math.random()*1300); if(!live()) return;
     SFX.play('beast_growl',{at:w,vol:.7}); this.leave(true); },
-  // 먼 복도 격자로 가서 올라간다 → 배 어딘가로
+  // 떠난다 (4.38 사용자 : 나를 지나쳐 먼 격자까지 걸어가 사라지던 것) — 그 자리에서 가장 가까운 덕트(복도 격자 · 이 방 천장 격자)로 올라간다
+  //   가까운 덕트가 없으면(8 m 넘게) 어둠 속으로 스러진다
   async leave(passed){ const b=this.b, id=++this.id, live=()=>id===this.id&&this.on; this.state='leave'; b.mode='prowl'; this.ui(HIDE.in?'hide':'');
-    const w=b.wrap.position, [hx]=this.doorXZ(), far=BEAST.VENTS.filter(v=>Math.abs(v.x-hx)>=9), v=(far.length?far:BEAST.VENTS).slice().sort((a,c)=>Math.hypot(a.x-w.x,a.z-w.z)-Math.hypot(c.x-w.x,c.z-w.z))[0];
-    await this.go(v.x,v.z,b.rout?4.4:2.4,live,24); if(!live()) return;
-    await BEAST.climbInto(b,v,live); if(!live()) return;
+    const w=b.wrap.position, zn=SHIP.zoneAt(w.x,w.z), L=BEAST.VENTS.concat(this.RV[zn]?[this.RV[zn]]:[]), dd=v=>Math.hypot(v.x-w.x,v.z-w.z), v=L.slice().sort((a,c)=>dd(a)-dd(c))[0];
+    if(v&&dd(v)<=8){ await this.go(v.x,v.z,b.rout?3.4:1.8,live,10); if(!live()) return; await BEAST.climbInto(b,v,live); if(!live()) return; }
+    else { BEAST.stop(b); BEAST.rest(b); SFX.play('beast_growl',{at:w,vol:.6}); if(!await BEAST.fade(b,1.6,live)) return; }
     if(passed) this.tell('pass'); this.away(this.rand(this.GAP)); },
   // 보는 앞에서 숨었다 : 문 · 뚜껑을 뜯고 끌어낸다
   async found(s){ const b=this.b, id=++this.id, live=()=>id===this.id&&this.on; this.state='found'; b.mode='found'; const st=HIDE.stand(s); await this.go(st.x,st.z,3.1,live,10); if(!live()) return;

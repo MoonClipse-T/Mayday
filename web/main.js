@@ -4,19 +4,21 @@
    단축키 Ctrl + 숫자 : 장소별로 (SPOTS · 1부 1~6 · 2부 7~0) 어디서든 그 장소를 처음부터 다시 연다
    이어서 하기 (4.26) : 장면마다 SAVE.at(이름) → 다시 열면 시작 화면에 [이어서 하기 · 장소] · [처음부터] (죽어서 다시 할 때는 sessionStorage mayday.auto 로 바로) */
 'use strict';
+// 1부 · 2부 페이지 주소 (4.38 : 2부만 따로 배포한 저장소 Mayday-The-Atrox 에서는 index.html 이 2부 → 그 index.html 이 window.PAGES 로 바꾼다 · tools/part2.mjs)
+const PAGE=n=>(window.PAGES||{1:'index.html',2:'atrox.html'})[n];
 // 수업에서 학생이 쓰지 못하게 하려면 DEBUG_KEYS 를 false 로
 const DEBUG_KEYS=true, SPOTS=[['Digit1',1,'depart','지구 궤도'],['Digit2',1,'jupiter','목성 앞'],['Digit3',1,'seek','웜홀 이후'],['Digit4',1,'holo','로비 홀로그램 — 1호 찾기'],['Digit5',1,'belt','소행성 지대'],['Digit6',1,'site','선체 밖'],
   ['Digit7',2,'cockpit','1호 도킹'],['Digit8',2,'board','1호 에어록 → 동면 구역'],['Digit9',2,'engine','기관실'],['Digit0',2,'bridge','기관실 → 함교 (성체)']];
 // 4.22 : Shift 는 달리기 키라 달리며 숫자를 누르면 장면이 넘어갔다 → Ctrl (크롬의 Ctrl+숫자 탭 이동 · Ctrl+0 확대 되돌리기는 막는다 · 계산기 숫자 입력보다 먼저 받는다)
 if(DEBUG_KEYS) addEventListener('keydown',e=>{ if(!e.ctrlKey||e.repeat||e.shiftKey||e.altKey||e.metaKey) return; const k=SPOTS.find(k=>k[0]===e.code); if(!k) return; e.preventDefault(); e.stopPropagation();
-  const q=new URLSearchParams(location.search); q.set('s',k[2]); location.href=(k[1]===1?'index.html':'atrox.html')+'?'+q; },true);
+  const q=new URLSearchParams(location.search); q.set('s',k[2]); location.href=PAGE(k[1])+'?'+q; },true);
 (async function boot(){
   const ONE=GAME.part===1;
   $('#title .how').innerHTML=ONE?(IS_TOUCH?'왼쪽 끌기 이동 · 오른쪽 끌기 둘러보기 · 물건을 눌러 조사':'W A S D 이동 · 마우스 끌기 둘러보기 · Shift 달리기 · E 조사')
     :(IS_TOUCH?'왼쪽 끌기 이동 · 오른쪽 끌기 둘러보기 · [사격] · [웅크림] · 물건을 눌러 조사 · 숨기':'W A S D 이동 · 마우스 끌기 둘러보기 · F 사격 · C 웅크리기 · Shift 달리기 · E 조사 · 숨기');
   requestAnimationFrame(frame);
   const jump=(location.search.match(/[?&]s=(\w+)/)||[])[1], OTHER=ONE?['cockpit','board','lea','pass','core','survivor','hunt','power','engine','bridge','stalk','lure','wormhole','home']:['meeting','launch','depart','jupiter','seek','holo','warp','belt','crash','eva','site','found','end'];
-  if(OTHER.includes(jump)) return location.replace((ONE?'atrox.html':'index.html')+location.search);
+  if(OTHER.includes(jump)) return location.replace(PAGE(ONE?2:1)+location.search);
   const btn=$('#start'), go1=btn.dataset.go||'시작', NAME={meeting:'NASA 회의',launch:'발사',depart:'지구 궤도',jupiter:'목성 앞',seek:'웜홀 이후',holo:'로비 홀로그램',warp:'도약',belt:'소행성 지대',crash:'충돌 뒤',eva:'나갈 채비',site:'선체 밖',found:'1호 발견',end:'1부 끝',cockpit:'1호 도킹',board:'1호 에어록',lea:'레아를 찾아서',pass:'함교 2차 암호',core:'함교 중앙 컴퓨터',survivor:'동면 구역 C',hunt:'애벌레 사냥',power:'뜯긴 배전반',engine:'기관실',bridge:'함교',lure:'사흘 뒤 — 미끼',wormhole:'웜홀 속',home:'귀환'};
   const cp=SAVE.get(), ok=cp&&GAME.stages.includes(cp); let auto=false; try{ auto=sessionStorage.getItem('mayday.auto')==='1'; sessionStorage.removeItem('mayday.auto'); }catch(_){}
   const resume=k=>{ $('#title').classList.add('off'); document.body.classList.remove('at-title'); AUDIO.init(); S.phase='cut'; return GAME.jump(k); };

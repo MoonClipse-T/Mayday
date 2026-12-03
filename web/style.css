@@ -634,11 +634,11 @@ canvas.cctvc{filter:grayscale(.82) contrast(1.22) brightness(1.06) sepia(.1)}
 /* 4.36 결말 A : VEGA 18 Hz 추적 (화면 위 가운데) · R-1 분리 단추 */
 #track{position:fixed;left:50%;top:calc(var(--pad) + 8px);transform:translateX(-50%);z-index:8;pointer-events:none;opacity:0;transition:opacity .5s;display:flex;align-items:center;gap:10px;padding:6px 14px 6px 12px;border:1px solid rgba(120,200,170,.35);border-radius:6px;background:rgba(6,12,12,.62);font:500 13px var(--sans);color:#bfe9d8;white-space:nowrap}
 #track.on{opacity:1} #track .k{margin:0;font:600 11px "IBM Plex Mono",monospace;letter-spacing:.08em;color:#7fc9ad}
-#track .ar{position:relative;width:22px;height:22px;border:1px solid rgba(127,201,173,.5);border-radius:50%;transition:transform .25s linear}
-#track .ar::after{content:'';position:absolute;left:50%;top:2px;transform:translateX(-50%);border:5px solid transparent;border-bottom:9px solid #8fffd0;border-top:0}
-#track .d{font-weight:600;min-width:9em}
-#track.near{border-color:rgba(255,120,80,.6);color:#ffd2c0} #track.near .ar::after{border-bottom-color:#ff7a50}
-#track.up{border-color:rgba(255,80,60,.8);color:#fff;background:rgba(60,8,6,.75);animation:stalkp .5s infinite alternate}
+#track .lv{display:flex;gap:3px;align-items:flex-end} #track .lv s{display:block;width:5px;height:8px;border-radius:1px;background:rgba(127,201,173,.22)} #track .lv s:nth-child(2){height:12px} #track .lv s:nth-child(3){height:16px}
+#track .d{font-weight:600}
+#track.l0 .lv s:first-child{background:#7fc9ad}
+#track.l1{border-color:rgba(255,170,80,.6);color:#ffe0bf} #track.l1 .lv s:nth-child(-n+2){background:#ffaa50}
+#track.l2{border-color:rgba(255,80,60,.85);color:#fff;background:rgba(60,8,6,.75);animation:stalkp .5s infinite alternate} #track.l2 .lv s{background:#ff5a3c}
 #sepbtn{position:fixed;left:50%;bottom:calc(var(--pad) + 18%);transform:translateX(-50%);z-index:30;display:none;min-width:200px;min-height:64px;padding:0 28px;border:2px solid #ff7a2a;border-radius:8px;background:rgba(40,12,2,.82);color:#ffd8b8;font:700 22px var(--sans);letter-spacing:.06em;cursor:pointer;animation:stalkp .7s infinite alternate}
 #sepbtn.on{display:block}
 @media (max-width:1180px){ #track{top:calc(var(--pad) + 172px)} }      /* 좁은 화면 : 목표 상자 · 배 지도 아래로 */

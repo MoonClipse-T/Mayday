@@ -17,18 +17,18 @@ const RAD=(who,t)=>({who,ch:'무전 · 휴스턴',kind:'radio',t});
 
 /* ---- 18 Hz 추적 (VEGA) : 화면 위 가운데 — 성체가 있는 쪽 화살표 · 거리 ---- */
 const TRACK={on:false,b:null,fake:null,
-  start(b){ if(b) this.b=b; this.on=true; const e=this.el=FXEL('track'); if(!e.innerHTML) e.innerHTML='<p class="k">VEGA · 18 Hz</p><i class="ar"></i><b class="d"></b>'; e.classList.add('on');
+  start(b){ if(b) this.b=b; this.on=true; const e=this.el=FXEL('track'); if(!e.innerHTML) e.innerHTML='<p class="k">VEGA · 18 Hz</p><i class="lv"><s></s><s></s><s></s></i><b class="d"></b>'; e.classList.add('on');
     if(!this.fn) this.fn=dt=>this.tick(dt); if(!TICK.includes(this.fn)) TICK.push(this.fn); },
   stop(){ this.on=false; this.fake=null; if(this.el) this.el.classList.remove('on'); const i=TICK.indexOf(this.fn); if(i>=0) TICK.splice(i,1); },
-  set(txt,ang,cls){ const e=this.el; e.querySelector('.d').textContent=txt; const a=e.querySelector('.ar'); a.style.visibility=ang===null?'hidden':'visible'; if(ang!==null) a.style.transform='rotate('+ang+'rad)'; e.className='on '+(cls||''); },
-  bearing(x,z){ const f=camera.getWorldDirection(new THREE.Vector3()), dx=x-P.x, dz=z-P.z; return Math.atan2(f.x*dz-f.z*dx,f.x*dx+f.z*dz); },
+  // 4.38 사용자 : 어디서 나와 어디로 오는지(방향 · 덕트 · 거리)는 알려 주지 않는다 — 가까이 오고 있는지만 (세 칸 : 조용함 · 가까이 오고 있다 · 아주 가깝다)
+  set(txt,lv){ const e=this.el; e.querySelector('.d').textContent=txt; e.className='on l'+lv; },
   tick(){ if(!this.on||!this.el) return; const F=this.fake;
-    if(F){ return this.set(F.t,F.x===undefined?null:this.bearing(F.x,F.z),F.cls); }
-    const b=this.b||STALK.b; if(!b){ return this.set('조용함',null,''); }
-    const st=STALK.on?STALK.state:'', w=b.wrap.position;
-    if(st==='warn'&&STALK.type==='vent'||st==='drop') return this.set('머리 위 — 덕트!',null,'up');
-    if(b.duct||!b.wrap.visible||st==='away') return this.set(STALK.on&&STALK.state==='away'&&STALK.t<14?'덕트 안 — 움직인다':'덕트 안 — 멀다',null,'');
-    const d=Math.hypot(w.x-P.x,w.z-P.z); this.set((d<7?'아주 가까움':d<15?'가까움':'멀지 않음')+' · '+Math.round(d)+' m',this.bearing(w.x,w.z),d<7?'near':''); } };
+    if(F) return this.set(F.t,F.lv||0);
+    const b=this.b||STALK.b; if(!b) return this.set('조용함',0);
+    const st=STALK.on?STALK.state:'', w=b.wrap.position, hid=b.duct||!b.wrap.visible, d=hid?99:Math.hypot(w.x-P.x,w.z-P.z);
+    if(st==='drop'||st==='attack'||st==='found'||d<8) return this.set('아주 가깝다',2);
+    if(st==='warn'||st==='prowl'||d<18) return this.set('가까이 오고 있다',1);
+    return this.set('조용함',0); } };
 
 const A3={
   slots:{}, async slot(n){ const f=this.slots[n]; if(f) await f(); },
@@ -101,13 +101,13 @@ const A3={
         VGC('차단기 모듈 셋이 없습니다. 뽑아 간 것이 아니라 부숴 버렸습니다.'),I('…일부러. 불을 끄려고.'),VGC('그렇게 보입니다. 이 배전반을 이어야 원자로 점화 회로가 삽니다.'),
         VGC('예비 모듈은 비상 함마다 하나씩 있습니다. 식당 옆 의무실, 연구실, 라운지.'),I('저게 돌아다니는 배에서 셋을 모아 오라는 거지.'),
         VGC('혼자가 아닙니다, 크리스. 처음 MAYDAY 를 받았을 때 배경 잡음에 18 Hz 의 낮은 떨림이 있었습니다.'),VGC('귀로는 거의 들리지 않는 소리. 저것이 내는 소리입니다. 이제 1호의 마이크가 전부 제 것입니다.'),
-        I('그걸로 저게 어디 있는지 알 수 있어?'),VGC('방향과 거리 정도는. 화면 위에 띄워 드리겠습니다. 소리가 나면 — 숨으십시오.')]);
+        I('그걸로 저게 오는 걸 알 수 있어?'),VGC('가까워지는 것만은. 어디서 오는지까지는 모릅니다. 화면 위에 띄워 드리겠습니다 — 가까워지면, 숨으십시오.')]);
       P.look=false; await camTo({eye:1.66,pitch:0},.4); f.panelSeen=true; S.phase='play'; P.free=true; }
     TRACK.start(); if(!STALK.on) await STALK.start({first:26,onCatch:()=>GAME.died()});
     // 비상 함 셋 : 순서 없이
     const cases=this.BOXES.map(a=>this.caseAt(...a)), left=()=>cases.filter(c=>!f.mods.includes(c.id));
     const show=()=>{ const L=left(); goal(L.length?'예비 차단기 모듈 — '+(3-L.length)+' / 3 · 남은 곳 : '+L.map(c=>c.name).join(' / '):''); };
-    show(); toast('VEGA · 18 Hz 추적 — 화면 위 가운데',3000);
+    show(); toast('VEGA · 18 Hz — 가까워지면 화면 위에 뜬다',3000);
     await Promise.all(left().map(async c=>{ await STORY.wait(c.pick,'꺼낸다 · 예비 차단기 모듈 ('+c.name+' 비상 함)',{range:2.3}); await this.take(c); GAME.save(P.x,P.z,P.yaw,async()=>{ if(STALK.on) STALK.reset(22); }); show();
       if(left().length===1) toast('VEGA — 하나 남았습니다',2400); }));
     // 배전반에 끼운다
@@ -126,9 +126,9 @@ const A3={
   ambush(){ const f=S.flags; if(f.ambushed||this._amb) return; this._amb=true; let phase=0, v0=0;
     const fn=()=>{ if(f.ambushed||!STALK.on){ TICK.splice(TICK.indexOf(fn),1); this._amb=false; return; } if(S.phase!=='play'||TALK.on) return;
       if(phase===0&&SHIP.zoneAt(P.x,P.z)==='hall'&&P.x<45&&P.x>20){ phase=1; v0=STALK.visits;
-        STALK.force='vent'; STALK.away(.05); toast('VEGA — 18 Hz 가 덕트로 들어갔습니다. 앞질러 갑니다 — 머리 위!',4200); VOICE.play('18 Hz 가 덕트로 들어갔습니다. 앞질러 갑니다 — 머리 위!');
+        STALK.force='vent'; STALK.away(.05); toast('VEGA — 18 Hz 가 빨라집니다. 가까이 옵니다 — 숨으십시오!',4200);
         GAME.save(P.x,10.5,P.yaw,async()=>{ phase=0; STALK.reset(30); }); }
-      else if(phase===1&&STALK.visits>v0&&STALK.state==='away'){ phase=2; f.ambushed=true; STALK.t=Math.max(STALK.t,80); toast('VEGA — 지나갔습니다. 지금 — 함교로!',3600); VOICE.play('지나갔습니다. 지금 — 함교로!'); } };
+      else if(phase===1&&STALK.visits>v0&&STALK.state==='away'){ phase=2; f.ambushed=true; STALK.t=Math.max(STALK.t,80); toast('VEGA — 멀어졌습니다. 지금 — 함교로!',3600); } };
     TICK.push(fn); },
 
   /* ---------- ③ 사흘 뒤 : MAYDAY 를 미끼로 R-1 에 가둔다 ---------- */
@@ -147,7 +147,7 @@ const A3={
     fade.next='사흘 뒤'; await fade(true,1600); const b=await this.hidden(); HIDE.reset&&HIDE.reset(); ME.heal(); this.morse(false);
     const cs=SHIP.rooms.bridge.spots.captain||{x:0,z:-1}, d=SHIP.doors.bridge; if(d.isOpen) await d.close(); SHIP.lock.bridge=()=>'…아직. 계획부터.';
     warp(cs.x,cs.z+.1,0); P.eye=1.22; P.pitch=.02; P.look=true; MUSIC.play('derelict',{fade:3});
-    TRACK.start(b); TRACK.fake={x:20,z:16,t:'라운지 천장 덕트 — 멀다'}; stamp('하위헌스 1호 · 함교','웜홀 입구까지 여섯 시간');
+    TRACK.start(b); TRACK.fake={t:'조용함',lv:0}; stamp('하위헌스 1호 · 함교','웜홀 입구까지 여섯 시간');
     await card('사흘 뒤','웜홀 입구까지 여섯 시간','하위헌스 1호 · 함교',3400); await fade(false,1600);
     await TALK.say([VGC('크리스. 깨셨습니까. 웜홀 입구까지 여섯 시간입니다.'),I('…잔 게 아니야. 눈만 감고 있었어.'),
       VGC('사흘 동안 18 Hz 는 한 번도 배를 떠나지 않았습니다. 함교 문 앞과 덕트를 오갔습니다.'),I('…문을 긁는 소리, 밤새 들었어.'),
@@ -157,7 +157,7 @@ const A3={
       I('내가 간다. 열고, 숨고, 저게 들어가면 닫는다.'),VGC('그리고 웜홀 안에서 R-1 을 떼어 냅니다. 분리는 여기, 함장석에서 할 수 있습니다.'),I('…좋아.')]);
     await this.slot('항로');
     P.look=false; await camTo({eye:1.66,pitch:0},.6); SHIP.lock.bridge=null; await d.open(); S.phase='play'; P.free=true;
-    GAME.save(1.5,6.5,Math.PI,async()=>{ TRACK.fake={x:20,z:16,t:'라운지 천장 덕트 — 멀다'}; }); f.lure=1;
+    GAME.save(1.5,6.5,Math.PI,async()=>{ TRACK.fake={t:'조용함',lv:0}; }); f.lure=1;
     // 에어록 단말 : 연결 해치 · R-1 외부 스피커
     const T=ATROX.TERM, pick=new THREE.Mesh(new THREE.BoxGeometry(.7,.9,.8),PICK); pick.position.set(T.x+.25,T.y,T.z); WORLD.add(pick); this.term=pick; this.hatch();
     await STORY.at(pick,'연다 · 연결 해치 (R-1) · 외부 스피커','에어록으로 — 단말에서 R-1 연결 해치를 연다 (복도 동쪽 끝)',{range:2.4,up:.4});
@@ -165,17 +165,17 @@ const A3={
     { const h=HANDS.make('R','pinch'), p=new THREE.Vector3(T.x+.03,T.y,T.z), dir=new THREE.Vector3(-1,0,0); await HANDS.enter(h,WORLD,p.clone().add(new THREE.Vector3(.3,0,.05)),dir,.45); await HANDS.to(h,p,dir,.25); AUDIO.tone(880,.06,'square',.04); AUDIO.tone(1320,.06,'square',.04,.08); HANDS.pose(h,'open',.1); await HANDS.exit(h,.35); }
     await lookAt(this.HATCH.x,1.3,this.HATCH.z,.7); await this.setHatch(true);
     await TALK.say([VGC('연결 해치 열림. R-1 안은 비상등만 켜져 있습니다.'),{...VGC('R-1 외부 스피커 연결. MAYDAY 송신 시작.'),fx:()=>this.morse(true)},
-      {...VGC('…18 Hz 가 움직입니다. 빠릅니다. 이쪽으로 옵니다.'),fx:()=>{ TRACK.fake={x:30,z:10.5,t:'복도 천장 덕트 — 다가온다',cls:'near'}; }},VGC('숨으십시오, 크리스. 우주복 걸이 뒤가 가깝습니다.')]);
+      {...VGC('…18 Hz 가 움직입니다. 빠릅니다. 이쪽으로 옵니다.'),fx:()=>{ TRACK.fake={t:'가까이 오고 있다',lv:1}; }},VGC('숨으십시오, 크리스. 우주복 걸이 뒤가 가깝습니다.')]);
     this.save=()=>GAME.save(50.43,8.3,0,async()=>{ BEAST.reset(b); b.duct=true; b.wrap.visible=false; b.wrap.position.set(220,0,10.5); if(!this.hatchOpen) await this.setHatch(true); this.morse(true); });
     this.save(); S.phase='play'; P.free=true;
     for(;;){ const ok=await this.luring(); if(ok) break; await GAME.died(); }
     // 갇혔다 : R-1 안에서 두드린다 → 함교로
-    this.morse(true); TRACK.fake={x:this.HATCH.x,z:this.HATCH.z-3,t:'R-1 안 — 갇힘',cls:'near'};
+    this.morse(true); TRACK.fake={t:'R-1 안에 갇혔다',lv:2};
     await TALK.say([VGC('해치 잠금. 18 Hz — R-1 안입니다.'),{...I('…들어갔어. 갇혔어.'),fx:()=>{ THUD(.7); FX.shake(.4,.04); GROWL(.12); }},VGC('웜홀 진입까지 3분. 분리는 함교에서 — 서두르십시오. R-1 해치는 오래 버티지 못합니다.')]);
     GAME.save(46,10.5,-Math.PI/2); return this.toSeat(); },
   // 숨고 → 그것이 R-1 로 들어간다 → 해치를 닫는다 (실패하면 false — 잡혔다)
   async luring(){ const b=this.b, s=HIDE.spots.find(s=>s.kind==='suits'), H=this.HATCH, id=(this.lid=(this.lid||0)+1), live=()=>id===this.lid;
-    S.phase='play'; P.free=true; goal('숨는다 — 저것이 R-1 로 들어갈 때까지 (우주복 걸이 뒤)'); TRACK.fake={x:30,z:10.5,t:'복도 천장 덕트 — 다가온다',cls:'near'};
+    S.phase='play'; P.free=true; goal('숨는다 — 저것이 R-1 로 들어갈 때까지 (우주복 걸이 뒤)'); TRACK.fake={t:'가까이 오고 있다',lv:1};
     let bad=false; const seen=()=>!bad&&(!HIDE.in||HIDE.seen)&&!HIDE.busy&&b.wrap.visible&&!b.duct&&BEAST.sees(b), guard=()=>{ if(!live()) return TICK.splice(TICK.indexOf(guard),1); if(S.phase==='play'&&!TALK.on&&seen()) bad=true; };
     const step=p=>Promise.race([p,new Promise(r=>{ const f=()=>{ if(bad||!live()){ TICK.splice(TICK.indexOf(f),1); r(); } else if(p.done){ TICK.splice(TICK.indexOf(f),1); } }; TICK.push(f); })]).then(()=>!bad);
     const mark=p=>{ p.then(()=>p.done=true); return p; };
@@ -192,7 +192,7 @@ const A3={
     { const z0=w.z, x0=w.x; let k=0; await new Promise(r=>{ const f=dt=>{ if(!live()){ TICK.splice(TICK.indexOf(f),1); return r(); } if(TALK.on) return; k=Math.min(1,k+dt/2.4); w.z=z0+(H.z-1.6-z0)*k; w.x=x0+(H.x-x0)*k; if(k>=1){ TICK.splice(TICK.indexOf(f),1); r(); } }; TICK.push(f); }); }
     b.wrap.visible=false; b.duct=true; b.enraged=false; TICK.splice(TICK.indexOf(guard),1);
     await TALK.say([VGC('…들어갔습니다. R-1 안입니다.'),VGC('지금입니다 — 해치를 닫으십시오!')]);
-    goal('해치를 닫는다 — 에어록 단말 (숨은 곳에서 나와서)'); TRACK.fake={x:H.x,z:H.z-3,t:'R-1 안 — 해치 바로 너머',cls:'near'};
+    goal('해치를 닫는다 — 에어록 단말 (숨은 곳에서 나와서)'); TRACK.fake={t:'아주 가깝다 — 해치 너머',lv:2};
     let shut=false; const T1=S.t, un=STORY.mark(H.x-.9,1.6,7.65), it=interact(this.term,'닫는다 · 연결 해치 잠금',()=>shut=true,{range:2.4});
     await until(()=>shut||S.t-T1>22||!live()); { const i=INTER.indexOf(it); if(i>=0) INTER.splice(i,1); un(); }
     if(!shut){ // 늦었다 : 다시 나온다

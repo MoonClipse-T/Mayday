@@ -212,6 +212,10 @@ const BEAST=(()=>{ let proto=null; const list=[]; const B={list,H:2.55};
   B.dropFrom=async function(b,v,live){ B.openVent(v); await sleep(750); if(!live()) return false; const w=b.wrap.position; BEAST.reset(b); w.set(v.x,v.y-1.2,v.z); b.wrap.rotation.y=Math.atan2(P.x-w.x,P.z-w.z); b.low=true; B.play(b,'crawl',{fade:0}); if(b.A.crawl) b.A.crawl.timeScale=1;
     const yf=floorAt(v.x,v.z), h=Math.max(.5,v.y-1.2-yf); await anim(clamp(Math.sqrt(h)*.3,.3,.65),k=>{ if(live()) w.y=lerp(v.y-1.2,yf,k*k); }); if(!live()) return false;
     THUD(.6); FX.shake(.5,.05); SFX.play('beast_roar',{at:w,vol:.9}); BLOOD.spray(new THREE.Vector3(w.x,.1,w.z),8,1,0x8a8a8a); return true; };
+  // 스러진다 (4.38) : 가까운 덕트가 없을 때 — 몸 · 촉수가 함께 어둠 속으로 옅어진다 → 숨기고 나면 원래대로
+  B.fade=async function(b,dur,live){ const M=[]; b.wrap.traverse(o=>{ if(o.isMesh&&o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ if(!M.includes(m)){ M.push(m); m.transparent=true; m.depthWrite=false; m.needsUpdate=true; } }); });
+    const back=()=>M.forEach(m=>{ m.opacity=1; m.transparent=false; m.depthWrite=true; m.needsUpdate=true; });
+    await anim(dur,k=>M.forEach(m=>m.opacity=1-k)); b.wrap.visible=false; back(); return live(); };
   B.climbInto=async function(b,v,live){ B.stop(b); B.openVent(v); B.play(b,'jump',{once:true,fade:.08}); SFX.play('beast_growl',{at:b.wrap.position,vol:1}); await sleep(360); if(!live()) return false;
     const w=b.wrap.position, y0=w.y; await anim(.4,k=>{ if(!live()) return; w.y=lerp(y0,v.y-1.1,k*k); b.wrap.scale.setScalar(1-.4*k); }); if(!live()) return false;
     b.duct=true; b.wrap.visible=false; b.wrap.scale.setScalar(1); THUD(.5); AUDIO.noise(.3,.3,0,1200); return true; };
