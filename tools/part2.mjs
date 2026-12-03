@@ -34,5 +34,5 @@ fs.writeFileSync(path.join(OUT, 'README.md'),
 원본은 Mayday 저장소입니다. 여기 파일은 직접 고치지 말고 Mayday 에서 \`node tools/part2.mjs\` 로 다시 만드세요.
 `);
 
-const n = (d) => fs.readdirSync(d, { withFileTypes: true }).reduce((a, e) => a + (e.isDirectory() ? n(path.join(d, e.name)) : 1), 0);
+const n = (d) => fs.readdirSync(d, { withFileTypes: true }).filter((e) => e.name !== '.git').reduce((a, e) => a + (e.isDirectory() ? n(path.join(d, e.name)) : 1), 0);
 console.log('2부 →', OUT, '· 파일', n(OUT), '개');
