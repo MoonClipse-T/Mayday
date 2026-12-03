@@ -133,20 +133,30 @@ const BEAST=(()=>{ let proto=null; const list=[]; const B={list,H:2.55};
     await B.grow(b); B.weakInit(b);
     GUN.targets.push({center:()=>wrap.position.clone().add(new THREE.Vector3(0,b.low?.9:1.5,0)),r:.75,alive:()=>list.includes(b)&&!b.duct,hit:()=>B.shot(b)}); return b; };
   // 살 (4.7) : 창백한 살빛을 애벌레와 같은 어둡고 젖은 붉은 살로 — 같은 종으로 보이게 (그림에 색을 곱한다 · 한 번만)
-  B.skin=function(s){ s.traverse(o=>{ if(!o.isMesh||!o.material) return; const m=o.material; m.metalness=0; m.roughness=.46; if(m.normalScale) m.normalScale.setScalar(.8);
-      if(m.map&&m.map.image){ const z=LITE?512:1024, c=document.createElement('canvas'); c.width=c.height=z; const g=c.getContext('2d'); g.drawImage(m.map.image,0,0,z,z); g.globalCompositeOperation='multiply'; g.fillStyle='rgb(120,46,42)'; g.fillRect(0,0,z,z); g.globalCompositeOperation='source-over'; g.fillStyle='rgba(26,4,4,.3)'; g.fillRect(0,0,z,z);
-        const t=new THREE.CanvasTexture(c), s0=m.map; t.encoding=THREE.sRGBEncoding; t.flipY=false; t.wrapS=s0.wrapS; t.wrapT=s0.wrapT; t.offset.copy(s0.offset); t.repeat.copy(s0.repeat); t.rotation=s0.rotation; t.center.copy(s0.center); m.map=t; } m.needsUpdate=true; }); return s; };
+  B.flesh=function(m,{tint='rgb(120,46,42)',over='rgba(26,4,4,.3)',size}={}){ m.metalness=0; m.roughness=.46; if(m.normalScale) m.normalScale.setScalar(.8);
+    if(m.map&&m.map.image){ const z=size||(LITE?512:1024), c=document.createElement('canvas'); c.width=c.height=z; const g=c.getContext('2d'); g.drawImage(m.map.image,0,0,z,z); g.globalCompositeOperation='multiply'; g.fillStyle=tint; g.fillRect(0,0,z,z); g.globalCompositeOperation='source-over'; g.fillStyle=over; g.fillRect(0,0,z,z);
+      const t=new THREE.CanvasTexture(c), s0=m.map; t.encoding=THREE.sRGBEncoding; t.flipY=s0.flipY; t.wrapS=s0.wrapS; t.wrapT=s0.wrapT; t.offset.copy(s0.offset); t.repeat.copy(s0.repeat); t.rotation=s0.rotation; t.center.copy(s0.center); m.map=t; } m.needsUpdate=true; return m; };
+  B.skin=function(s){ s.traverse(o=>{ if(o.isMesh&&o.material) B.flesh(o.material); }); return s; };
+  // 촉수 살 (4.37 사용자 : 회색 고무관처럼 몸과 깔이 따로 놀던 것) — 애벌레의 회색 매끈한 살 대신 몸의 살 그림 · 주름(노멀) · 거칠기를 그대로 입힌다 → 몸에서 자라난 살로 읽힌다
+  //   이빨만 상앗빛으로 (한 번만 만들어 함께 쓴다)
+  B.tentMat=function(m,bm){ const n=m.clone(); n.color=new THREE.Color(1,1,1); n.metalness=0; n.emissive=new THREE.Color(.05,.012,.01); n.envMapIntensity=.25;
+    if(/Teeth/.test(m.name)){ const C=B._tm||(B._tm={}); if(!C.teeth) C.teeth=B.flesh(m.clone(),{tint:'rgb(160,118,96)',over:'rgba(34,8,6,.3)',size:256}).map; n.map=C.teeth; n.roughness=.4; return n; }
+    if(bm){ n.map=bm.map; n.normalMap=bm.normalMap||null; if(bm.normalScale) n.normalScale=bm.normalScale.clone(); n.roughnessMap=bm.roughnessMap||null; n.roughness=bm.roughness; }
+    n.needsUpdate=true; return n; };
   // 자란 애벌레 (4.7) : 애벌레의 빨판 촉수가 성체의 등 · 어깨 · 허리 · 입 둘레에서 그대로 자라 꿈틀댄다 → 같은 종으로 보인다
   //   애벌레 모델을 뼈에 붙이고(촉수 뿌리 = 뼈 자리), 몸통 쪽은 잘라 낸다(재질 자름면 — 촉수만 살 밖으로 나온다)
   //   [뼈, 크기(m), 방향 : 등뼈 따라 머리 쪽 · 등 쪽 · 왼쪽 을 섞는 비율 ('face' = 주둥이 쪽), 꿈틀대는 박자 어긋남]
-  B.TENT=[[/^spine_5/,2.0,[.7,.7,0],0],[/^ClavicleL/,1.6,[.45,.5,.75],.3],[/^ClavicleR/,1.6,[.45,.5,-.75],.6],[/^spine_2/,1.7,[-.2,1,0],.45],[/^Head_0/,1.35,'face',.8]];
+  B.TENT=[[/^spine_5/,1.6,[.7,.7,0],0],[/^ClavicleL/,1.25,[.45,.5,.75],.3],[/^ClavicleR/,1.25,[.45,.5,-.75],.6],[/^spine_2/,1.35,[-.2,1,0],.45],[/^Head_0/,1.0,'face',.8]];
+  B.THIN=.58;      // 촉수 굵기 (길이는 그대로 · 단면만) — 4.37
   B.grow=async function(b){ b.tent=[]; const src=await LARVA.proto(), V=()=>new THREE.Vector3(), bone=re=>{ let o=null; b.g.traverse(x=>{ if(!o&&x.isBone&&re.test(x.name)) o=x; }); return o; }, wp=o=>o.getWorldPosition(V());
     renderer.localClippingEnabled=true; b.wrap.updateMatrixWorld(true);
+    let bm=null; b.g.traverse(o=>{ if(!bm&&o.isMesh&&o.material) bm=o.material; });      // 몸의 살 재질 (촉수가 따라 입는다)
     const s1=bone(/^spine_1/), s5=bone(/^spine_5/), cl=bone(/^ClavicleL/), cr=bone(/^ClavicleR/), hd=bone(/^Head_0/), jw=bone(/^Jaw_end/); if(!s1||!s5||!cl||!cr) return;
     const s=wp(s5).sub(wp(s1)).normalize(), left=wp(cl).sub(wp(cr)).normalize(), back=V().crossVectors(s,left).normalize();
     for(const [re,size,d,ph] of B.TENT){ const bn=bone(re); if(!bn) continue; const dir=d==='face'?(hd&&jw?wp(jw).sub(wp(hd)).normalize().addScaledVector(s,-.25):null):s.clone().multiplyScalar(d[0]).addScaledVector(back,d[1]).addScaledVector(left,d[2]); if(!dir) continue; dir.normalize();
       const {wrap:tw,g:tg}=rigClone(src,size,'max',0), grp=new THREE.Group(), inner=new THREE.Group(), plane=new THREE.Plane(); tg.position.set(0,0,0);
-      tg.traverse(o=>{ if(!o.isMesh) return; o.frustumCulled=false; if(/Beak|Spike/.test(o.material.name)){ o.visible=false; return; } o.material=o.material.clone(); o.material.clippingPlanes=[plane]; });
+      tg.traverse(o=>{ if(!o.isMesh) return; o.frustumCulled=false; if(/Beak|Spike/.test(o.material.name)){ o.visible=false; return; } o.material=B.tentMat(o.material,bm); o.material.clippingPlanes=[plane]; });
+      tw.scale.x*=B.THIN; tw.scale.y*=B.THIN;      // 애벌레 촉수는 모델의 −z 로 뻗는다 → x · y 만 줄인다
       const mx=new THREE.AnimationMixer(tg), c=clipOf(src.userData.animations,/Swim_Forward/); if(c){ const a=mx.clipAction(PEOPLE.inPlace(c)); a.play(); a.time=ph*c.duration; a.timeScale=.55; mx.update(0); }
       tw.updateMatrixWorld(true); let bk=null; tg.traverse(o=>{ if(!bk&&o.isBone&&/Beak_Top_0/.test(o.name)) bk=o; }); if(bk) tw.position.copy(tw.worldToLocal(wp(bk))).multiplyScalar(-1);      // 부리(촉수 뿌리)가 뼈 자리에
       // 지금 자세에서 바라는 방향(월드) → 뼈 기준으로 바꿔 둔다 (그 뒤로는 뼈를 따라 돈다) · 애벌레 촉수는 모델의 −z 쪽
