@@ -1,6 +1,6 @@
 /* ============================================================
    2부 첫머리 (4.33 사용자 · 2026-12-03) — 습격은 아직 없다. 어둠 속에서 1호에 무슨 일이 있었는지 본다
-   ① 에어록 : VEGA 코어 칩을 1호 단말에 옮겨 꽂는다 → 비상 계통(문 잠금 · 단말 몇 개)만 산다 · 불은 그대로 꺼져 손전등이 비춘 곳만
+   ① 에어록 : (4.36 — 칩을 에어록 단말에 옮겨 꽂던 단계 없앰 · 칩은 곧장 함교 중앙 컴퓨터로) VEGA 가 R-1 에서 안쪽 문만 열어 준다 · 손전등이 비춘 곳만
    ② 함교 문 : 비상 봉쇄 — 선장 레아의 출입증이 필요하다 (어디 있는지는 알려 주지 않는다 · 시신마다 이름표)
    ③ 동면 구역 C 문 : 방향 자물쇠 — 문에 그린 성운 항로도(미로) · 왼쪽 경로 카드(현 위치 → 말머리 → 마귀할멈 → 장미) · 오른쪽 작은 포스터(DARK · EMISSION · REFLECTION · NEBULA)
         → 정답 ↑ → ↑ → ↓ ← (현 위치 → DN → RN → EN, 꺾는 곳 여섯) → 레아 (숨진 지 넉 달) → 옷 속 출입증
@@ -107,9 +107,9 @@ const ATROX={
     SHIP.lock.bridge=()=>f.bridgeOpen?null:'비상 봉쇄 중입니다. 선장 출입증이 있어야 열립니다.';
     SHIP.lock.cryo=()=>f.cryoOpen?null:'잠겨 있습니다.';
     // ① 에어록 단말
-    { const t=this.TERM, c=this.cv(256,320), g=c.getContext('2d'); g.fillStyle='#05080a'; g.fillRect(0,0,256,320); g.strokeStyle='#3a4650'; g.lineWidth=10; g.strokeRect(5,5,246,310); g.fillStyle=f.chip?'#58d68d':'#3a4650'; g.textAlign='center'; g.font=this.font(800,26); g.fillText(f.chip?'VEGA · 접속':'NO POWER',128,120); g.fillStyle='#1b232a'; g.fillRect(84,220,88,34); g.fillStyle='#c9a227'; g.fillRect(96,232,64,10);
+    { const t=this.TERM, c=this.cv(256,320), g=c.getContext('2d'); g.fillStyle='#05080a'; g.fillRect(0,0,256,320); g.strokeStyle='#3a4650'; g.lineWidth=10; g.strokeRect(5,5,246,310); g.fillStyle=f.power?'#58d68d':'#3a4650'; g.textAlign='center'; g.font=this.font(800,26); g.fillText(f.power?'R-1 연결':'NO POWER',128,120); g.fillStyle='#1b232a'; g.fillRect(84,220,88,34); g.fillStyle='#c9a227'; g.fillRect(96,232,64,10);
       const box=new THREE.Mesh(new THREE.BoxGeometry(.4,.52,.08),new THREE.MeshStandardMaterial({color:0x3c444c,metalness:.5,roughness:.5})); box.rotation.y=Math.PI/2; box.position.set(t.x-.03,t.y,t.z); WORLD.add(box);
-      this.termScr=this.wall(c,.34,.42,t.x+.015,t.y,t.z,Math.PI/2,{glow:f.chip}); this.termC=c; this.termPick=this.pick(t.x+.2,t.y,t.z,.35,.7,.6); }
+      this.termScr=this.wall(c,.34,.42,t.x+.015,t.y,t.z,Math.PI/2,{glow:f.power}); this.termC=c; this.termPick=this.pick(t.x+.2,t.y,t.z,.35,.7,.6); }
     // ② 함교 키패드
     { const k=this.KEY; k.z=this.surf(k.x,k.y,.46,-1)+.03; const box=new THREE.Mesh(new THREE.BoxGeometry(.34,.46,.06),new THREE.MeshStandardMaterial({color:0x2e353c,metalness:.5,roughness:.5})); box.position.set(k.x,k.y,k.z-.02); WORLD.add(box);
       this._km=this.wall(this.keyCV(f.bridgeOpen?'ok':f.card?'two':'lock'),.27,.36,k.x,k.y,k.z+.015,0,{glow:true}); this.keyPick=this.pick(k.x,k.y,k.z+.2,.6,.7,.4);
@@ -138,21 +138,6 @@ const ATROX={
     STORY.once(27,10.3,2.6,()=>{ if(!f.cryoOpen) TALK.say([I('…이 문만 잠겨 있다. 문에 지도가 그려져 있어.')]); }); },
   // 크게 보기 (문서 창)
   view(t,c,dt){ if(this._v) return; this._v=true; return doc(t,'<img src="'+c.toDataURL('image/jpeg',.9)+'" class="atv">',dt).finally(()=>this._v=false); },
-
-  /* ---- ① VEGA 칩 ---- */
-  async chip(){ const f=S.flags, t=this.TERM; goal('VEGA 칩을 1호 단말에 꽂는다 — 에어록 문 옆');
-    await new Promise(res=>interact(this.termPick,'꽂는다 · VEGA 코어 칩',async()=>{ if(f.chip) return; f.chip=true; S.phase='cut'; P.free=false; goal('');
-      await camTo({x:t.x+.85,z:t.z-.1,yaw:yawTo(t.x,t.z),pitch:-.1,eye:1.55},.8); const h=HANDS.make('R','pinch'), p=new THREE.Vector3(t.x+.04,t.y-.12,t.z);
-      await HANDS.enter(h,WORLD,p.clone().add(new THREE.Vector3(.22,-.05,0)),new THREE.Vector3(0,1,0),.6); await HANDS.to(h,p,new THREE.Vector3(0,1,0),.35); AUDIO.tone(1500,.04,'square',.05); AUDIO.noise(.12,.12,0,2400); await sleep(250); HANDS.pose(h,'open',.15); await HANDS.exit(h,.45);
-      AUDIO.tone(220,.6,'sine',.05,0,600); await sleep(500); const g=this.termC.getContext('2d'); g.fillStyle='#05080a'; g.fillRect(10,10,236,300); g.fillStyle='#58d68d'; g.textAlign='center'; g.font=this.font(800,26); g.fillText('VEGA · 접속',128,120); g.font=this.font(500,18); g.fillText('1호 비상 계통',128,160);
-      this.termScr.material=new THREE.MeshBasicMaterial({map:this.tex(this.termC),toneMapped:false}); AUDIO.tone(660,.08,'square',.04); AUDIO.tone(990,.12,'square',.04,.1);
-      await TALK.say([VG1('…1호 비상 계통입니다. 에어록 문을 엽니다.')]); await SHIP.doors.airlock.open();
-      await TALK.say([VG1('이 단말로는 문 몇 개가 전부입니다. 1호의 기록과 항법은 함교 중앙 컴퓨터에 있습니다.'),VG1('칩을 다시 뽑아 가십시오. 중앙 컴퓨터에 꽂으면, 그때 1호 전체를 볼 수 있습니다.')]);
-      // 4.34 : 칩을 다시 뽑는다 (함교 중앙 컴퓨터에 꽂을 것 — scenes/atrox2.js) · VEGA 는 그때까지 이 배 안에서 말하지 못한다
-      { const h2=HANDS.make('R','pinch'); await HANDS.enter(h2,WORLD,p.clone().add(new THREE.Vector3(.22,-.05,0)),new THREE.Vector3(0,1,0),.5); await HANDS.to(h2,p,new THREE.Vector3(0,1,0),.3); AUDIO.tone(900,.05,'square',.04); await HANDS.to(h2,p.clone().add(new THREE.Vector3(.2,-.04,0)),new THREE.Vector3(0,1,0),.35); await HANDS.exit(h2,.4); }
-      g.fillStyle='#05080a'; g.fillRect(10,10,236,300); g.fillStyle='#ffb347'; g.font=this.font(800,24); g.fillText('코어 분리됨',128,120); g.font=this.font(500,18); g.fillText('문 제어 · 수동',128,160); this.termScr.material.map.needsUpdate=true;
-      await TALK.say([{...VG('…R-1 무전으로 돌아갑니다. 1호 선체가 두꺼워서 곧—'),fx:()=>AUDIO.noise(1.8,.08,0,2600)},I('VEGA? …끊겼다.'),I('함교. 중앙 컴퓨터.')]);
-      S.phase='play'; P.free=true; res(); },{range:2.4})); },
 
   /* ---- ② 함교 문 키패드 : 처음엔 비상 봉쇄 ---- */
   bridgeLock(){ const f=S.flags; if(f.lockSeen) return Promise.resolve(); goal('함교로 — 1호의 기록은 함교에 있다'); return until(()=>f.lockSeen); },

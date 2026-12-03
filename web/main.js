@@ -15,9 +15,9 @@ if(DEBUG_KEYS) addEventListener('keydown',e=>{ if(!e.ctrlKey||e.repeat||e.shiftK
   $('#title .how').innerHTML=ONE?(IS_TOUCH?'왼쪽 끌기 이동 · 오른쪽 끌기 둘러보기 · 물건을 눌러 조사':'W A S D 이동 · 마우스 끌기 둘러보기 · Shift 달리기 · E 조사')
     :(IS_TOUCH?'왼쪽 끌기 이동 · 오른쪽 끌기 둘러보기 · [사격] · [웅크림] · 물건을 눌러 조사 · 숨기':'W A S D 이동 · 마우스 끌기 둘러보기 · F 사격 · C 웅크리기 · Shift 달리기 · E 조사 · 숨기');
   requestAnimationFrame(frame);
-  const jump=(location.search.match(/[?&]s=(\w+)/)||[])[1], OTHER=ONE?['cockpit','board','lea','pass','core','survivor','hunt','engine','bridge','stalk']:['meeting','launch','depart','jupiter','seek','holo','warp','belt','crash','eva','site','found','end'];
+  const jump=(location.search.match(/[?&]s=(\w+)/)||[])[1], OTHER=ONE?['cockpit','board','lea','pass','core','survivor','hunt','power','engine','bridge','stalk','lure','wormhole','home']:['meeting','launch','depart','jupiter','seek','holo','warp','belt','crash','eva','site','found','end'];
   if(OTHER.includes(jump)) return location.replace((ONE?'atrox.html':'index.html')+location.search);
-  const btn=$('#start'), go1=btn.dataset.go||'시작', NAME={meeting:'NASA 회의',launch:'발사',depart:'지구 궤도',jupiter:'목성 앞',seek:'웜홀 이후',holo:'로비 홀로그램',warp:'도약',belt:'소행성 지대',crash:'충돌 뒤',eva:'나갈 채비',site:'선체 밖',found:'1호 발견',end:'1부 끝',cockpit:'1호 도킹',board:'1호 에어록',lea:'레아를 찾아서',pass:'함교 2차 암호',core:'함교 중앙 컴퓨터',survivor:'동면 구역 C',hunt:'애벌레 사냥',engine:'기관실',bridge:'함교'};
+  const btn=$('#start'), go1=btn.dataset.go||'시작', NAME={meeting:'NASA 회의',launch:'발사',depart:'지구 궤도',jupiter:'목성 앞',seek:'웜홀 이후',holo:'로비 홀로그램',warp:'도약',belt:'소행성 지대',crash:'충돌 뒤',eva:'나갈 채비',site:'선체 밖',found:'1호 발견',end:'1부 끝',cockpit:'1호 도킹',board:'1호 에어록',lea:'레아를 찾아서',pass:'함교 2차 암호',core:'함교 중앙 컴퓨터',survivor:'동면 구역 C',hunt:'애벌레 사냥',power:'뜯긴 배전반',engine:'기관실',bridge:'함교',lure:'사흘 뒤 — 미끼',wormhole:'웜홀 속',home:'귀환'};
   const cp=SAVE.get(), ok=cp&&GAME.stages.includes(cp); let auto=false; try{ auto=sessionStorage.getItem('mayday.auto')==='1'; sessionStorage.removeItem('mayday.auto'); }catch(_){}
   const resume=k=>{ $('#title').classList.add('off'); document.body.classList.remove('at-title'); AUDIO.init(); S.phase='cut'; return GAME.jump(k); };
   try{
