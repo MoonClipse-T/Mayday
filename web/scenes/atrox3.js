@@ -145,7 +145,7 @@ const A3={
 
   async voyage(){ SAVE.at('lure'); const f=S.flags; S.phase='cut'; P.free=false; goal(''); FX.black(0);
     fade.next='사흘 뒤'; await fade(true,1600); const b=await this.hidden(); HIDE.reset&&HIDE.reset(); ME.heal(); this.morse(false);
-    const cs=SHIP.rooms.bridge.spots.captain||{x:0,z:-1}, d=SHIP.doors.bridge; if(d.isOpen) await d.close(); SHIP.lock.bridge=()=>'…아직. 계획부터.';
+    const cs=SHIP.rooms.bridge.spots.captain||{x:0,z:-1}, d=SHIP.doors.bridge; if(d.isOpen) await d.close(); SHIP.lock.bridge=()=>I('…아직. 계획부터.');
     warp(cs.x,cs.z+.1,0); P.eye=1.22; P.pitch=.02; P.look=true; MUSIC.play('derelict',{fade:3});
     TRACK.start(b); TRACK.fake={t:'조용함',lv:0}; stamp('하위헌스 1호 · 함교','웜홀 입구까지 여섯 시간');
     await card('사흘 뒤','웜홀 입구까지 여섯 시간','하위헌스 1호 · 함교',3400); await fade(false,1600);
@@ -265,14 +265,14 @@ const A3={
 
   /* ---------- ⑤ 귀환 : 목성 · 휴스턴 · 동면 · 끝 ---------- */
   async home(white){ SAVE.at('home'); S.phase='cut'; P.free=false; goal(''); if(!white){ fade.next='웜홀을 빠져나오는 중'; await fade(true,900); }
-    const {G,hb}=await this.outside(false); MUSIC.play('space',{fade:3});
+    const {G,hb}=await this.outside(false); MUSIC.play('home',{fade:3});
     // 1부와 같은 구도 : 목성이 화면 한쪽을 채우고, 그 앞을 1호가 지난다
     const C=new THREE.Vector3(-34,14,hb.min.z-46), Lk=new THREE.Vector3(30,-4,hb.max.z-10); let t=0;
     this.cam(c=>{ t+=.016; c.position.copy(C).add(new THREE.Vector3(Math.sin(t*.05)*6,0,t*.6)); c.lookAt(Lk); });
     stamp('하위헌스 1호 · 목성 곁','2091.08 · 태양계'); const fe=$('#fade'); await fade(false,2600); fe.style.background='';
     await TALK.say([VGC('웜홀 통과. …태양계입니다.'),I('…목성.'),VGC('출발할 때와 같은 자리입니다. 계산대로입니다.'),I('…1호가 집에 왔다.')]);
     // 휴스턴 : 잡음 너머로
-    AUDIO.noise(2.2,.06,0,1800,'bandpass'); await sleep(1600);
+    SFX.play('static',{vol:.7}); await sleep(1600);
     await TALK.say([RAD('다니엘','…여기는 휴스턴. 웜홀 출구에서 하위헌스 1호 식별 부호를 잡았다. 1호, 응답하라. 누구든… 응답하라.'),
       I('…휴스턴, 여기는 크리스. 1호를 몰고 나왔다.'),RAD('마야','크리스…! 살아 있었구나. 1호 대원들은? 레아는?'),I('…아무도. 나 혼자야.'),RAD('마야','……'),
       I('마야. 1호가 보낸 MAYDAY 는 사람이 보낸 게 아니었어. 기록을 전부 가지고 간다. HUY-217 e 에는 — 다시는 가면 안 돼.'),RAD('마야','…알았어. 무슨 일이 있었든, 일단 돌아와. 집으로.'),

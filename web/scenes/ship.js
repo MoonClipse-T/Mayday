@@ -72,7 +72,10 @@ SHIP.hall=async function(){ const H=this.HALL; await LEVEL.add('hall',this.list(
 /* 문 : 방 안 · 복도 양쪽에서 누른다. lock[key]() 가 글을 돌려주면 잠겨 있다
    x · z · rot : 문 자리와 앞면 방향 (rot π = 앞면이 −z = 북쪽 방 안쪽, 0 = 남쪽, π/2 = 동쪽) */
 SHIP.door=function(R,label,back,{x=R.X(0),z=this.DOORZ,rot=Math.PI,key=R.key}={}){ const d=makeDoor(x,z,rot,back,{back:label,tunnel:false,room:R}); this.doors[key]=d;      // 방 쪽 표시판 = 나가는 곳, 복도 쪽 = 이 방
-  const use=async()=>{ const why=this.lock[key]&&this.lock[key](); if(why) return TALK.say([{who:'VEGA',kind:'vega',t:why}]); await d.open(); };
+  const use=async()=>{ const why=this.lock[key]&&this.lock[key](); if(why){ if(typeof why==='object') return TALK.say([why]);
+      if(S.flags.vega) return TALK.say([{who:'VEGA',kind:'vega',t:why}]);
+      AUDIO.tone(180,.22,'square',.04); return toast('🔒 '+why,2600); }      // 4.42 사용자 : VEGA 와 끊긴 동안(중앙 컴퓨터에 칩을 꽂기 전) 은 문 단말의 글만
+    await d.open(); };
   const nx=Math.sin(rot), nz=Math.cos(rot);
   for(const [k,nm] of [[1,'문 · '+back],[-1,'문 · '+label]]){ const m=new THREE.Mesh(new THREE.BoxGeometry(1.8,2.5,.2),PICK); m.position.set(x+nx*.45*k,1.25,z+nz*.45*k); m.rotation.y=rot; WORLD.add(m);
     interact(m,nm,use,{range:3,enabled:()=>!d.isOpen}); }

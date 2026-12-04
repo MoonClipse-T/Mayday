@@ -332,6 +332,6 @@ const SEEK={
     S.phase='play'; P.look=true; window.dragHook=(dx,dy)=>{ const k=IS_TOUCH?.004:.003; head.y=clamp(head.y-dx*k,-1.1,1.1); head.p=clamp(head.p-dy*k,-.6,.5); };
     await TALK.say([V('소행성 지대를 벗어났습니다. 앞쪽에 변광성 S-09.'),C('…노란 별. 정말로 숨을 쉬는 것 같다.'),V('전파원 확인. 바로 앞입니다.'),C('별 앞에 뭔가 있다. …검은 그림자.')]);
     await over(1.2,e=>lamp.intensity=9*e); AUDIO.tone(60,2.5,'sine',.07);
-    await TALK.say([V('길이 140 m. 선체 번호… HUY-1.'),C('…하위헌스 1호.'),V('불빛 없음. 열 반응 없음. 긴 축을 중심으로 돌고 있습니다. 생명 신호… 하나.'),C('찾았다.')]);
+    await TALK.say([V('길이 140 m. 선체 번호… HUY-1.'),C('…하위헌스 1호.'),V('불빛 없음. 열 반응 없음. 긴 축을 중심으로 돌고 있습니다. 생명 신호는… 잡히지 않습니다.'),C('찾았다.')]);
     sp=22; AUDIO.radio(3); await sleep(2600); P.look=false; S.phase='cut'; await fade(true,2400); camera.far=c0; camera.updateProjectionMatrix(); this.E&&this.E.classList.remove('on'); JOURNEY.clean(); }
 };

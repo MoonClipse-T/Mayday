@@ -429,7 +429,7 @@ function makeDoor(x,z,rot,label,{w=1.7,h=2.35,y=0,back='',tunnel=true,room=null}
   if(room) room.add(g); else WORLD.add(g); LEVEL.solids.push(...frames);
   const ax=Math.abs(Math.cos(rot))>.5; addBox(x-(ax?w/2:.1),z-(ax?.1:w/2),x+(ax?w/2:.1),z+(ax?.1:w/2),()=>!g.isOpen);
   g.isOpen=false;
-  g.open=()=>new Promise(res=>{ if(g.isOpen) return res(); AUDIO.noise(.9,.2,0,900); AUDIO.tone(140,.5,'sawtooth',.05); let k=0; const fn=dt=>{ k=Math.min(1,k+dt/.8); const e=k*k*(3-2*k);
+  g.open=()=>new Promise(res=>{ if(g.isOpen) return res(); SFX.play('door',{at:{x,z}}); let k=0; const fn=dt=>{ k=Math.min(1,k+dt/.8); const e=k*k*(3-2*k);
     leaves.forEach((l,i)=>l.position.x=(i?1:-1)*(w/4+e*(w/2+.1))); if(k>.6) g.isOpen=true; if(k>=1){ const i=TICK.indexOf(fn); if(i>=0) TICK.splice(i,1); res(); } }; TICK.push(fn); });
   // 닫기 (추격 장면 : 문을 닫아 막는다)
   g.close=()=>new Promise(res=>{ if(!g.isOpen) return res(); AUDIO.noise(.6,.25,0,700); AUDIO.tone(110,.4,'sawtooth',.05); let k=0; const fn=dt=>{ k=Math.min(1,k+dt/.5); const e=1-k*k*(3-2*k);

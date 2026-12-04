@@ -106,11 +106,11 @@ const byDevice=(kb,touch)=>IS_TOUCH?touch:kb;
 const FXEL=id=>{ let e=document.getElementById(id); if(!e){ e=document.createElement('div'); e.id=id; document.body.appendChild(e); } return e; };
 // 대사 한 줄 : VEGA · 크리스 독백 · 1호 녹음 (1부 · 2부 같이 쓴다)
 const VG=(t,v)=>({who:'VEGA',ch:'무전 · 구조정',kind:'vega',t,v}), I=t=>({kind:'me',t}), RADIO=t=>({who:'HUY-1',ch:'녹음 · 312일째',kind:'radio',t});
-const STING=(v=1)=>{ AUDIO.noise(.8,.7*v,0,4200); AUDIO.tone(1500,.75,'sawtooth',.13*v,0,-1250); AUDIO.tone(52,1.1,'square',.12*v); AUDIO.tone(2300,.3,'square',.05*v,.05,-800); };
-const SCREAM=(v=1)=>{ AUDIO.tone(620,1.1,'sawtooth',.07*v,0,380); AUDIO.tone(880,.9,'triangle',.05*v,.1,-300); AUDIO.noise(1,.15*v,0,1800); };
+const STING=(v=1)=>SFX.play('sting',{vol:v,rate:1});      // 4.42 : ElevenLabs 효과음 (파일 없으면 합성음 · audio.js SYN)
+const SCREAM=(v=1)=>SFX.play('scream',{vol:Math.min(1,v*1.4)});
 const GROWL=(v=.06,at)=>SFX.play('beast_growl',{vol:Math.min(1,v*10),at});
-const THUD=(v=.18)=>AUDIO.noise(.25,v,0,180);
-const SQUELCH=(v=.2)=>{ AUDIO.noise(.35,v,0,700); AUDIO.tone(90,.3,'sine',v*.4,0,-40); };
+const THUD=(v=.18)=>SFX.play('thud',{vol:Math.min(1,v*5)});
+const SQUELCH=(v=.2)=>SFX.play('squelch',{vol:Math.min(1,v*4)});
 const FX={
   black(op){ FXEL('blackout').style.opacity=op; },                          // 순간 암전 (1 = 완전히)
   flash(color='#ff2a10',ms=420){ const e=FXEL('flashfx'); e.style.transition='none'; e.style.background=color; e.style.opacity=.8; setTimeout(()=>{ e.style.transition=`opacity ${ms}ms`; e.style.opacity=0; },30); },

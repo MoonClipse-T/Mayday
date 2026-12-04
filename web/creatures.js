@@ -232,9 +232,11 @@ const BEAST=(()=>{ let proto=null; const list=[]; const B={list,H:2.55};
       // 발소리 : 무겁게 (가까울수록 크게)
       b.step-=dt*(b.speed>2?2.6:1.4); if(b.step<=0){ b.step=1; SFX.play('beast_step',{at:b.wrap.position}); } }
     else { b.sT=0; b.sP=null; }
-    b.gr=(b.gr||4)-dt; if(b.gr<=0){ b.gr=5+Math.random()*6; if(b.cur!==b.A.eat) SFX.play('beast_growl',{at:b.wrap.position,vol:.8}); } }
+    b.gr=(b.gr||4)-dt; if(b.gr<=0){ b.gr=5+Math.random()*6; if(b.cur!==b.A.eat) SFX.play('beast_growl',{at:b.wrap.position,vol:.8}); }
+    // 4.42 : 안 보이는 데서 다가오는 숨소리 · 딸깍임 (쫓기 전 · 3~16 m)
+    const dn=Math.hypot(P.x-b.wrap.position.x,P.z-b.wrap.position.z); b.nr=(b.nr||3)-dt; if(b.nr<=0&&b.wrap.visible&&b.mode!=='chase'&&dn>3&&dn<16){ b.nr=6+Math.random()*5; SFX.play('beast_near',{at:b.wrap.position}); } }
     // 쫓길 때 음악 : 하나라도 쫓으면 chase · 4 초 동안 아무도 안 쫓으면 원래대로
-    const chasing=list.some(b=>b.mode==='chase'||b.mode==='found'); if(chasing){ B.calm=0; if(MUSIC.cur!=='chase'&&list.length) { B.before=MUSIC.cur; MUSIC.play('chase',{fade:.8,vol:.55}); } } else if(MUSIC.cur==='chase'){ B.calm=(B.calm||0)+dt; if(B.calm>4) MUSIC.play(B.before||'derelict',{fade:3}); } };
+    const chasing=list.some(b=>b.mode==='chase'||b.mode==='found'); if(chasing){ B.calm=0; if(MUSIC.cur!=='chase'&&list.length) { B.before=MUSIC.cur; MUSIC.play('chase',{fade:.8,vol:.55}); } } else if(MUSIC.cur==='chase'){ B.calm=(B.calm||0)+dt; if(B.calm>4) MUSIC.play(B.before||(S.flags.hunted?'hunt':'derelict'),{fade:3}); } };
   return B; })();
 
 // 가까운 생물과의 거리로 붉은 가장자리 · 심장 소리
