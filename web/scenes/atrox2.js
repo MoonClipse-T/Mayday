@@ -107,8 +107,8 @@ const CORE={
     else await this.sit();
     goal('중앙 컴퓨터 — 1호에 무슨 일이 있었는지 확인한다'); await until(()=>f.vega); },
   async insert(){ const f=S.flags, U=this.UNIT, y=this.unitY; S.phase='cut'; P.free=false; goal('');
-    await camTo({x:this.SEAT.x,z:U.z+.05,yaw:Math.PI/2,pitch:-.42,eye:1.45},.9); const h=HANDS.make('R','pinch'), p=new THREE.Vector3(U.x+.2,y+.075,U.z);
-    await HANDS.enter(h,WORLD,p.clone().add(new THREE.Vector3(.22,.04,.12)),new THREE.Vector3(-1,0,0),.6); await HANDS.to(h,p,new THREE.Vector3(-1,0,0),.35); AUDIO.tone(1500,.04,'square',.05); AUDIO.noise(.12,.12,0,2400); await sleep(250); HANDS.pose(h,'open',.15); await HANDS.exit(h,.45);
+    await camTo({x:this.SEAT.x,z:U.z+.05,yaw:Math.PI/2,pitch:-.42,eye:1.45},.9); const h=HANDS.left('pinch'), p=new THREE.Vector3(U.x+.2,y+.075,U.z);
+    await HANDS.enter(h,WORLD,p.clone().add(HANDS.mx(new THREE.Vector3(.22,.04,.12))),new THREE.Vector3(-1,0,0),.6); await HANDS.to(h,p,new THREE.Vector3(-1,0,0),.35); AUDIO.tone(1500,.04,'square',.05); AUDIO.noise(.12,.12,0,2400); await sleep(250); HANDS.pose(h,'open',.15); await HANDS.exit(h,.45);
     f.coreIn=true; this.slot.material.color.setHex(0x7fd8ff); this.navCV('on'); AUDIO.tone(220,.6,'sine',.05,0,600); await sleep(600);
     await TALK.say([I('…들어갔다. 화면이 켜진다.')]); return this.sit(); },
   async sit(){ if(this.busy) return; this.busy=true; const f=S.flags; S.phase='cut'; P.free=false; goal('');
@@ -356,7 +356,7 @@ const CCTV={k:1,
     this.cam('deck','CAM-02 · 식당','임무 214일 21:40',[18.4,3.0,6.9],[14.4,.9,.8],62);
     await sleep(2600); SFX.play('beast_growl',{at:b.wrap.position,vol:.5}); await sleep(1400); a.wrap.rotation.y=Math.PI*.8; await sleep(1100);
     await this.dip(650); b.wrap.visible=true; b.wrap.rotation.y=Math.atan2(14.3-15.6,1.2+.4); AUDIO.tone(1400,.4,'sawtooth',.05,0,-900); a.mood='scared'; await sleep(900);
-    BEAST.play(b,'swipe',{once:true,fade:.08}); SFX.play('beast_roar',{at:b.wrap.position,vol:.8}); await this.over(.35,k=>b.wrap.position.set(15.6+(14.6-15.6)*k,0,-.4+(.7+.4)*k)); a.mood='struggle'; SCREAM(.5);
+    BEAST.play(b,'swipe',{once:true,fade:.08}); SFX.play('beast_roar',{at:b.wrap.position,vol:.8}); await this.over(.35,k=>b.wrap.position.set(15.6+(14.6-15.6)*k,0,-.4+(.7+.4)*k)); a.mood='struggle'; SCREAM(.6,'scream_m');
     await sleep(500); await this.dip(200); await sleep(200);
     await this.noise(500); BEAST.remove(b); PEOPLE.remove(a);
     PC.cur='CAM-05_복도_226.mp4';
@@ -364,7 +364,7 @@ const CCTV={k:1,
     this.cam('hall','CAM-05 · 중앙 복도','임무 226일 02:17',[47.5,2.3,11.3],[34,.9,10.4],58);
     PEOPLE.walk(r,[[44.5,10.5]],3.4); BEAST.go(c,43.2,10.5,{speed:4.6,clip:'run'}); await sleep(600); SFX.play('beast_roar',{at:c.wrap.position,vol:.6});
     { const t0=S.t; await until(()=>c.wrap.position.x>r.wrap.position.x-1.4||r.wrap.position.x>43.8||S.t-t0>8); }
-    BEAST.stop(c); BEAST.play(c,'swipe',{once:true,fade:.06}); r.path=null; r.mood='struggle'; SCREAM(.6); this.shakeA=.04; await sleep(380); await this.dip(260); this.shakeA=0;
+    BEAST.stop(c); BEAST.play(c,'swipe',{once:true,fade:.06}); r.path=null; r.mood='struggle'; SCREAM(.65,'scream_m2'); this.shakeA=.04; await sleep(380); await this.dip(260); this.shakeA=0;
     r.wrap.visible=false; c.wrap.rotation.y=Math.atan2(46.6-c.wrap.position.x,10.9-c.wrap.position.z); BEAST.play(c,'roar',{once:true}); await sleep(1600); },
 
   /* 3 · 동면 구역 C : 레아 */
@@ -376,7 +376,7 @@ const CCTV={k:1,
     await sleep(1200); THUD(.15); await sleep(900);
     // 그 뒤 천장에서
     b.wrap.visible=true; b.wrap.rotation.y=0; BEAST.play(b,'jump',{once:true,fade:0}); SFX.play('beast_growl',{at:b.wrap.position,vol:.9}); await this.over(.45,k=>b.wrap.position.y=2.8*(1-k*k)); FX.shake(.2,.02);
-    await sleep(500); le.mood='scared'; le.wrap.rotation.y=Math.PI; SCREAM(.7); await sleep(300);
+    await sleep(500); le.mood='scared'; le.wrap.rotation.y=Math.PI; SCREAM(.7,'scream_f'); await sleep(300);
     BEAST.play(b,'swipe',{once:true,fade:.06}); SFX.play('beast_roar',{at:b.wrap.position}); await this.over(.3,k=>b.wrap.position.z=-6.6+1.2*k); le.mood='struggle'; this.shakeA=.03; await sleep(600);
     await this.dip(400); le.wrap.visible=false; this.shakeA=0; b.wrap.rotation.y=Math.PI*.15; BEAST.play(b,'eat'); await sleep(2400); },
 

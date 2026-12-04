@@ -9,7 +9,8 @@
 const SFX=(()=>{ const buf={}, base='web/audio/sfx/';
   const NAMES=['shot','burst','larva_hiss','larva_hurt','larva_die','larva_leap','jumpscare','struggle','thrown','bite','locker_open','locker_close','crawl','breath','gasp','found','beast_roar','beast_growl','beast_step','beast_eat','dock','thruster','airlock','heartbeat','beast_call','vent_rumble',
     /* 4.42 */ 'thud','scream','sting','squelch','creak','door','beast_near','static','alarm','swipe',
-    /* 4.43 */ 'beast_roar2','beast_roar3','beast_growl2','beast_growl3','beast_call2','beast_call3','reactor_up','cube_lock'];
+    /* 4.43 */ 'beast_roar2','beast_roar3','beast_growl2','beast_growl3','beast_call2','beast_call3','reactor_up','cube_lock',
+    /* 4.44 */ 'scream_m','scream_m2','scream_f','blast','decompress'];
   // 4.43 사용자 : 울음이 한 종류라 덜 무섭다 → 같은 이름을 부르면 여럿 가운데 하나 (바로 전 것은 피해서)
   const VAR={beast_roar:['beast_roar','beast_roar2','beast_roar3'],beast_growl:['beast_growl','beast_growl2','beast_growl3'],beast_call:['beast_call','beast_call2','beast_call3']}, last={};
   const pick=n=>{ const v=VAR[n]; if(!v) return n; const ok=v.filter(k=>buf[k]&&k!==last[n]); return last[n]=ok.length?ok[Math.random()*ok.length|0]:n; };

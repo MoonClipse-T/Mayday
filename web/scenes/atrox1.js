@@ -4,7 +4,7 @@
    ② 함교 문 : 비상 봉쇄 — 선장 레아의 출입증이 필요하다 (어디 있는지는 알려 주지 않는다 · 시신마다 이름표)
    ③ 동면 구역 C 문 : 방향 자물쇠 — 문에 그린 성운 항로도(미로) · 왼쪽 경로 카드(현 위치 → 말머리 → 마귀할멈 → 장미) · 오른쪽 작은 포스터(DARK · EMISSION · REFLECTION · NEBULA)
         → 정답 ↑ → ↑ → ↓ ← (현 위치 → DN → RN → EN, 꺾는 곳 여섯) → 레아 (숨진 지 넉 달) → 옷 속 출입증
-   ④ 함교 키패드에 출입증 → 봉쇄 해제 (4.43 : LIGHT 암호는 기관실 비상 점화 보관함으로 옮겼다 — scenes/reactor.js)
+   ④ 함교 키패드에 출입증 → 봉쇄 해제 (4.44 : LIGHT 암호는 기관실 문 출입 인증 — scenes/reactor.js engDoor)
    ⑤ 함교 → 중앙 컴퓨터 → 미션 (GAME.mission)
    ============================================================ */
 'use strict';
@@ -55,7 +55,7 @@ const ATROX={
     g.fillStyle='#2a2f3a'; g.fillRect(150,y,W-300,104); g.fillStyle='#ff3b30'; g.beginPath(); g.arc(230,y+44,22,Math.PI*.85,Math.PI*.15); g.lineTo(230,y+84); g.closePath(); g.fill(); g.fillStyle='#fff'; g.beginPath(); g.arc(230,y+42,8,0,7); g.fill();
     g.fillStyle='#fff'; g.font=this.font(800,38); g.fillText('현 위치',W/2+40,y+52); y+=116; arrow();
     for(const [im,nm] of [[h,'말머리 성운'],[w,'마귀할멈 성운'],[r,'장미 성운']]){ this.cover(g,im,90,y,W-180,190); g.strokeStyle='#2a2f3a'; g.lineWidth=4; g.strokeRect(90,y,W-180,190); g.fillStyle='#2a2f3a'; g.font=this.font(700,30); g.fillText(nm,W/2,y+218); y+=244; if(nm!=='장미 성운') arrow(); }
-    g.fillStyle='#7a7468'; g.font=this.font(400,16); g.fillText('사진 : 말머리 Gianni Lacroce (CC0) · 마귀할멈 Zdeněk Bardon/ESO (CC BY 4.0)',W/2,H-58); g.fillText('장미 N.A.Sharp/NOIRLab (CC BY 4.0)',W/2,H-34);
+    g.fillStyle='#7a7468'; g.font=this.font(400,16); g.fillText('사진 : 말머리 ESO (CC BY 4.0) · 마귀할멈 NASA/STScI DSS · Noel Carboni (퍼블릭 도메인)',W/2,H-58); g.fillText('장미 N.A.Sharp/NOIRLab (CC BY 4.0)',W/2,H-34);
     return c; },
   // 작은 포스터 : 기호 풀이
   legendCV(){ const W=700, H=520, c=this.cv(W,H), g=c.getContext('2d'); g.fillStyle='#f2efe6'; g.fillRect(0,0,W,H); g.fillStyle='#1c2a44'; g.fillRect(0,0,W,92);
@@ -130,14 +130,14 @@ const ATROX={
         const hasp=new THREE.Mesh(new THREE.BoxGeometry(.24,.06,.03),steel); hasp.position.set(0,.13,.015); g.add(hasp);      // 두 문짝을 잇는 걸쇠
         const lm=new THREE.Mesh(new THREE.PlaneGeometry(.2,.29),new THREE.MeshStandardMaterial({map:lt,transparent:true,alphaTest:.08,roughness:.45,metalness:.3})); lm.position.set(0,0,.04); g.add(lm);
         g.position.set(this.CRYO,1.05,DZF); WORLD.add(g); }
-      this.cluePick=this.pick(LX+.17,1.45,PZ,.34,.85,.55); this.legPick=this.pick(RX-.17,1.55,PZ,.34,.55,.65); this.lockPick=this.pick(this.CRYO,1.05,DZF+.15,.4,.42,.3); }
+      this.cluePick=this.pick(LX+.17,1.45,PZ,.34,.85,.55); this.legPick=this.pick(RX-.17,1.55,PZ,.34,.55,.65); this.lockPick=this.pick(this.CRYO,1.05,DZF+.2,.75,.8,.5); }      /* 4.44 사용자 : 자물쇠 누르는 자리가 작다 → 키운다 */
     // 시신마다 이름표 (레아가 아니다) — 애벌레가 깨어나기 전까지
     (GAME.hosts||[]).forEach((h,i)=>{ const nm=this.CREW[i%this.CREW.length], p=this.pick(h.x,.5,h.z,1.1,1,1.1); interact(p,'살펴본다 · 쓰러진 대원',()=>{ toast('이름표 — '+nm+'. …레아가 아니다.',2600); },{range:2.6,enabled:()=>!LARVA.on}); });
     // 문 그림을 보는 것은 문(복도 쪽)을 눌러서
     const it=INTER.find(i=>i.name==='문 · 동면 구역 C'); if(it){ const fn=it.fn; it.name='살펴본다 · 동면 구역 C 문'; it.fn=()=>f.cryoOpen?fn():this.view('동면 구역 C 문',this.mazeCV(),'문짝 가득 그려진 지도','maze'); }
     interact(this.cluePick,'본다 · 경로 카드',async()=>this.view('경로 카드',await this.clueCV(),'문 왼쪽 벽에 붙은 카드','route'),{range:2.6});
     interact(this.legPick,'본다 · 작은 포스터',()=>this.view('작은 포스터',this.legendCV(),'문 오른쪽 벽','legend'),{range:2.6});
-    interact(this.lockPick,'방향 자물쇠',()=>this.dirLock(),{range:2.4,enabled:()=>!f.cryoOpen});
+    interact(this.lockPick,'방향 자물쇠',()=>this.dirLock(),{range:3,enabled:()=>!f.cryoOpen});
     // 문 상태
     if(f.chip) D.airlock.open(); if(f.cryoOpen) D.cryo.open(); if(f.bridgeOpen) D.bridge.open(); },
   // 크게 보기 (문서 창)
@@ -148,9 +148,18 @@ const ATROX={
 
   /* ---- ③ 방향 자물쇠 ---- */
   async dirLock(){ const f=S.flags; if(f.cryoOpen||this._dl) return; this._dl=true; S.phase='cut'; P.free=false;
-    CLUES.show(['maze','route']); const ok=await dirLock({hd:'동면 구역 C · 방향 자물쇠',answer:this.MAZE});      /* 4.41 : 자릿수를 알려 주지 않는다 · 밀고 걸쇠를 당긴다 */
-    this._dl=false; if(ok){ f.cryoOpen=true; AUDIO.tone(520,.1,'square',.05); AUDIO.tone(780,.14,'square',.05,.12); if(this.lockG) WORLD.remove(this.lockG); await SHIP.doors.cryo.open(); SAVE.at('lea'); }
+    CLUES.toggle(false,true); ['maze','route','legend'].forEach(id=>CLUES.add(id,true)); const ref=this.lockRef(await this.clueCV());
+    const pr=dirLock({hd:'동면 구역 C · 방향 자물쇠',answer:this.MAZE}); ref.hold(); const ok=await pr; ref.close();      /* 4.41 : 자릿수를 알려 주지 않는다 · 밀고 걸쇠를 당긴다 */
+    this._dl=false; if(ok){ f.cryoOpen=true; AUDIO.tone(520,.1,'square',.05); AUDIO.tone(780,.14,'square',.05,.12); if(this.lockG) WORLD.remove(this.lockG); this.shut(); await SHIP.doors.cryo.open(); SAVE.at('lea'); }
     S.phase='play'; P.free=true; },
+
+  /* 4.44 사용자 : 자물쇠를 열면 오른쪽에 성운 지도 크게 · 왼쪽에 경로 카드와 우주 낱말을 위아래로 한 장씩 */
+  lockRef(route){ const e=document.createElement('div'); e.id='dlref'; const u=c=>c.toDataURL('image/jpeg',.88);
+    e.innerHTML='<div class="l"><figure><img src="'+u(route)+'" alt=""><figcaption>경로 카드</figcaption></figure><figure><img src="'+u(this.legendCV())+'" alt=""><figcaption>우주 낱말</figcaption></figure></div><div class="m"></div><div class="r"><figure><img src="'+u(this.mazeCV())+'" alt=""><figcaption>동면 구역 C 문 · 성운 지도</figcaption></figure></div>';
+    document.body.appendChild(e); document.body.classList.add('dlref'); requestAnimationFrame(()=>e.classList.add('on'));
+    return {hold(){ const p=document.getElementById('podlock'); if(p) e.querySelector('.m').appendChild(p); }, close(){ document.body.classList.remove('dlref'); e.classList.remove('on'); setTimeout(()=>e.remove(),300); }}; },
+  // 문이 열리면 펼쳐 둔 카드 · 열린 창을 모두 닫는다
+  shut(){ CLUES.toggle(false,true); const d=document.getElementById('doc'); if(d&&d.classList.contains('on')) d.querySelector('.close').click(); },
 
   /* ---- ③ 레아 : 숨진 지 넉 달 · 옷 속 출입증 ---- */
   async findLea(){ const f=S.flags, lx=24.5, lz=-5.0, le=GAME.leah; goal('선장 레아의 출입증을 찾는다');
@@ -160,15 +169,15 @@ const ATROX={
     S.phase='play'; P.free=true; P.look=false; goal('레아의 옷 안을 살펴본다');
     await new Promise(res=>interact(le.pick,'옷 안을 뒤진다 · 레아',()=>{ if(f.card) return; f.card=true; res(); },{range:3.2,enabled:()=>f.leahFound&&!f.card}));
     S.phase='cut'; P.free=false; await camTo({x:lx+.8,z:lz-.8,yaw:yawTo(lx,lz-1.2),pitch:-.85,eye:1.3},.7);
-    const h=HANDS.make('R','open'), p=new THREE.Vector3(lx+.05,.32,lz-1.15); await HANDS.enter(h,WORLD,p.clone().add(new THREE.Vector3(.2,.15,0)),new THREE.Vector3(0,0,-1),.6); SFX.play('cloth',{vol:.5}); await HANDS.to(h,p,new THREE.Vector3(0,0,-1),.4); HANDS.pose(h,'grip',.2); await sleep(500); SFX.play('cloth',{vol:.4}); await HANDS.exit(h,.5);
+    const h=HANDS.left('open'), p=new THREE.Vector3(lx+.05,.32,lz-1.15); await HANDS.enter(h,WORLD,p.clone().add(HANDS.mx(new THREE.Vector3(.2,.15,0))),new THREE.Vector3(0,0,-1),.6); SFX.play('cloth',{vol:.5}); await HANDS.to(h,p,new THREE.Vector3(0,0,-1),.4); HANDS.pose(h,'grip',.2); await sleep(500); SFX.play('cloth',{vol:.4}); await HANDS.exit(h,.5);
     await camTo({eye:1.66,pitch:-.1},.6);
     await doc('선장 출입증','<img src="'+GAME.cardCV().toDataURL()+'" class="atv card"><p class="dim">레아의 대원복 안주머니. 모서리에 말라붙은 피.</p>','하위헌스 1호 · 동면 구역 C');
     await TALK.say([I('선장 출입증. 이거면 함교 봉쇄를 풀 수 있어.'),I('…미안해요, 선장. 빌려 갈게요.')]);
     this.keyIt&&(this.keyIt.name='출입증을 댄다 · 함교 키패드'); SAVE.at('pass'); S.phase='play'; P.free=true; },
 
-  /* ---- ④ 출입증 → 봉쇄 해제 (4.43 사용자 : 2차 암호는 기관실 보관함으로) ---- */
+  /* ---- ④ 출입증 → 봉쇄 해제 (4.44 : 2차 암호는 기관실 문 출입 인증으로) ---- */
   async pass(){ const f=S.flags, k=this.KEY; S.phase='cut'; P.free=false;
-    await camTo({x:k.x-.1,z:k.z+.8,yaw:yawTo(k.x,k.z),pitch:-.05,eye:1.6},.7); const h=HANDS.make('R','grip'), p=new THREE.Vector3(k.x,k.y-.05,k.z+.06); await HANDS.enter(h,WORLD,p.clone().add(new THREE.Vector3(0,-.08,.2)),new THREE.Vector3(0,1,0),.55); await HANDS.to(h,p,new THREE.Vector3(0,1,0),.3);
+    await camTo({x:k.x-.1,z:k.z+.8,yaw:yawTo(k.x,k.z),pitch:-.05,eye:1.6},.7); const h=HANDS.left('grip'), p=new THREE.Vector3(k.x,k.y-.05,k.z+.06); await HANDS.enter(h,WORLD,p.clone().add(HANDS.mx(new THREE.Vector3(0,-.08,.2))),new THREE.Vector3(0,1,0),.55); await HANDS.to(h,p,new THREE.Vector3(0,1,0),.3);
     SFX.play('swipe'); await sleep(300); await HANDS.exit(h,.4); f.swiped=true; f.bridgeOpen=true; this.keyCV('ok'); AUDIO.tone(520,.1,'square',.05); AUDIO.tone(780,.14,'square',.05,.12);
     await camTo({eye:1.66,pitch:0},.4); await SHIP.doors.bridge.open(); SAVE.at('pass'); await TALK.say([I('…봉쇄 해제. 고마워요, 선장.')]);
     S.phase='play'; P.free=true; return true; },

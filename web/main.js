@@ -10,8 +10,8 @@ const PAGE=n=>(window.PAGES||{1:'index.html',2:'atrox.html'})[n];
 // 4.39 사용자 : 2부만 따로 배포한 사이트에서도 쓰게 — 1부 · 2부 단축키를 나누고 2부도 Ctrl+1 부터
 const DEBUG_KEYS=true, SPOTS_ALL={
   1:[['Digit1',1,'depart','지구 궤도'],['Digit2',1,'jupiter','목성 앞'],['Digit3',1,'seek','웜홀 이후'],['Digit4',1,'holo','로비 홀로그램 — 1호 찾기'],['Digit5',1,'belt','소행성 지대'],['Digit6',1,'site','선체 밖']],
-  2:[['Digit1',2,'cockpit','1호 도킹'],['Digit2',2,'board','1호 에어록 → 동면 구역'],['Digit3',2,'lea','레아를 찾아서'],['Digit4',2,'core','함교 중앙 컴퓨터'],['Digit5',2,'hunt','애벌레 사냥'],
-     ['Digit6',2,'power','뜯긴 배전반'],['Digit7',2,'engine','기관실'],['Digit8',2,'bridge','기관실 → 함교 (성체)'],['Digit9',2,'lure','사흘 뒤 — 미끼'],['Digit0',2,'wormhole','웜홀 속 → 귀환']]},
+  2:[['Digit1',2,'cockpit','1호 도킹'],['Digit2',2,'board','1호 에어록 → 동면 구역'],['Digit3',2,'lea','레아를 찾아서'],['Digit4',2,'core','함교 중앙 컴퓨터'],['Digit5',2,'reactor','원자로 점화'],
+     ['Digit6',2,'route','함교 항로 · 시'],['Digit7',2,'blackout','예비 큐브 → 정전'],['Digit8',2,'battery','성체 추격 · 배터리'],['Digit9',2,'balloon','풍선 · 태양계'],['Digit0',2,'blowout','해치 폭파 → 웜홀']]},
   SPOTS=SPOTS_ALL[GAME.part===1?1:2];
 // 4.22 : Shift 는 달리기 키라 달리며 숫자를 누르면 장면이 넘어갔다 → Ctrl (크롬의 Ctrl+숫자 탭 이동 · Ctrl+0 확대 되돌리기는 막는다 · 계산기 숫자 입력보다 먼저 받는다)
 if(DEBUG_KEYS) addEventListener('keydown',e=>{ if(!e.ctrlKey||e.repeat||e.shiftKey||e.altKey||e.metaKey) return; const k=SPOTS.find(k=>k[0]===e.code); if(!k) return; e.preventDefault(); e.stopPropagation();

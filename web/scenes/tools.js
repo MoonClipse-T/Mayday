@@ -107,7 +107,7 @@ const FXEL=id=>{ let e=document.getElementById(id); if(!e){ e=document.createEle
 // 대사 한 줄 : VEGA · 크리스 독백 · 1호 녹음 (1부 · 2부 같이 쓴다)
 const VG=(t,v)=>({who:'VEGA',ch:'무전 · 구조정',kind:'vega',t,v}), I=t=>({kind:'me',t}), RADIO=t=>({who:'HUY-1',ch:'녹음 · 312일째',kind:'radio',t});
 const STING=(v=1)=>SFX.play('sting',{vol:v,rate:1});      // 4.42 : ElevenLabs 효과음 (파일 없으면 합성음 · audio.js SYN)
-const SCREAM=(v=1)=>SFX.play('scream',{vol:Math.min(1,v*1.4)});
+const SCREAM=(v=1,k='scream')=>SFX.play(k,{vol:Math.min(1,v*1.4)});      /* 4.44 사용자 : CCTV 동료는 성별 · 사람마다 다른 비명 — k : scream_m · scream_m2 · scream_f */
 const GROWL=(v=.06,at)=>SFX.play('beast_growl',{vol:Math.min(1,v*10),at});
 const THUD=(v=.18)=>SFX.play('thud',{vol:Math.min(1,v*5)});
 const SQUELCH=(v=.2)=>SFX.play('squelch',{vol:Math.min(1,v*4)});
