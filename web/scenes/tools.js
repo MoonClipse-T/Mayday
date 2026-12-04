@@ -185,7 +185,9 @@ const ME={hp:3,max:3,crouch:false,dead:false,onDeath:null,
   hurt(n=1){ if(this.dead||S.phase!=='play') return; this.hp=Math.max(0,this.hp-n); FX.flash('#a00000',600); FX.shake(.4,.07); AUDIO.tone(160,.35,'sawtooth',.08,0,-80); AUDIO.noise(.3,.25,0,900); this.show();
     if(this.hp<=0){ this.dead=true; this.onDeath&&this.onDeath(); } },
   heal(){ this.hp=this.max; this.dead=false; this.show(); },
-  show(){ const e=FXEL('hurtfx'); e.style.opacity=[.85,.55,.25,0][this.hp]||0; },
+  show(){ const e=FXEL('hurtfx'); e.style.opacity=[.85,.55,.25,0][this.hp]||0;
+    // 4.43 사용자 : 체력 막대 — 애벌레에 세 번 물리면 죽는다 (성체는 한 번)
+    const b=FXEL('hpbar'); if(!b.innerHTML) b.innerHTML='<span>HP</span>'+'<i></i>'.repeat(this.max); b.classList.toggle('on',!!this.bar); b.dataset.hp=this.hp; b.querySelectorAll('i').forEach((s,i)=>s.classList.toggle('off',i>=this.hp)); },
   // 웅크리기 : 눈높이 · 속도를 낮춘다 (가구 뒤에 숨으면 성체가 못 본다)
   setCrouch(on){ if(this.crouch===on) return; this.crouch=on; P.eye=on?1.0:1.66; P.speed=on?1.1:2.2; const b=$('#crouch'); if(b) b.classList.toggle('on2',on); },
 };

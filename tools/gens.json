@@ -38,7 +38,10 @@
   "vega@173": "1Rc5fmyGitEx7GlSaI5T",
   "daniel@9": "JdN50RZoWhUC2FvkTnS3",
   "maya@5": "qy7o4oQ918fd6j4nzQmC",
-  "elena@6": "xrbnwXnydHuloEOAzL5P"
+  "elena@6": "xrbnwXnydHuloEOAzL5P",
+  "chris@178": "9E3G2baXPRn2kby86Avk",
+  "vega@196": "DS7kh0Xvmsnw8ngk4FH1",
+  "elena@12": "bAQNr9WGM5ogJQlEUbQS"
  },
  "music": {
   "m_brief": "k0ZMa3StmSULxR3i2dvv",
@@ -70,6 +73,14 @@
   "dock": "RPnuTQlxtu1TMLCpiGBi",
   "thruster": "JTclnylDnYRdCeaipaVr",
   "airlock": "zL24uUO4fYkmwnVCEXt1",
-  "heartbeat": "AfvqLdpkafZ3jtPlno1p"
+  "heartbeat": "AfvqLdpkafZ3jtPlno1p",
+  "beast_roar2": "vc0xUsgKsnT1UN7W0UKl",
+  "beast_roar3": "NA4fJLrh602QuFNRmCmg",
+  "beast_growl2": "9hXuOYxLZStTGPvKd3RR",
+  "beast_growl3": "udd9NUSr4VdesssePPCc",
+  "beast_call2": "W7QYMRUrjs8C7A1ZCs9h",
+  "beast_call3": "RPGcEmvFM4GieFN1zYPN",
+  "reactor_up": "uC92d0xeAIhdGFUiHosC",
+  "cube_lock": "SLUf9KyrvhopR1s2Jx3R"
  }
 }

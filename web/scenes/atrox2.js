@@ -6,7 +6,7 @@
    ③ 로그인 : 청 · 백 · 황 · 적 네 색 픽셀 화면 + 힌트 <카펠라 - 베텔게우스 - 시리우스 - 나오스>
       별의 색 = 황 · 적 · 백 · 청 → 그 색 픽셀만 읽으면 H · Y · H · S → 암호 HYHS
    ④ 바탕 화면 : 탐사 일지 · 후보 행성 · 승무원 · 통신 기록 · CCTV 기록(영상 넷 — 1호 안을 진짜로 비춘다 : 사람 · 애벌레 · 성체 모델)
-   ⑤ 영상 넷을 다 보면 VEGA 전환 완료 → 선내 생체 반응 (애벌레 + 성체) → 애벌레 사냥 (part2.js hunt)
+   ⑤ 영상 넷을 다 보면 VEGA 전환 완료 → 선내 생체 반응 다섯 (유충) → 미션 : 기관실 · 원자로 (part2.js mission · scenes/reactor.js)
    ============================================================ */
 'use strict';
 
@@ -118,10 +118,11 @@ const CORE={
     S.phase='play'; P.free=true; goal('중앙 컴퓨터 — 1호에 무슨 일이 있었는지 확인한다'); },
   // ⑤ VEGA 전환 완료 : 목소리가 돌아온다 → 선내 생체 반응
   async vegaOn(){ const f=S.flags; f.vega=true; this.navCV('vega'); AUDIO.tone(660,.1,'sine',.06); AUDIO.tone(990,.16,'sine',.06,.12); await sleep(700);
-    const n=LARVA.left()+1;
+    // 4.43 사용자 : 크고 작은 것 구분 없이 '다섯' — 영상 속 그것(성체)은 원자로 열에 가려 아직 잡히지 않는다 (원자로를 켜면 드러난다 · part2.js reveal)
     await TALK.say([VGC('…크리스. 들립니까.'),I('VEGA!'),VGC('1호 중앙 계통 전환 완료. 이제 이 배 전체가 제 눈이고 귀입니다.'),VGC('영상, 저도 보았습니다. MAYDAY 를 보낸 것은 사람이 아니었습니다.'),I('…우릴 불러들인 거야. 여기로.'),
-      {...VGC('선내 생체 반응을 훑습니다.'),fx:()=>{ for(let i=0;i<5;i++) AUDIO.tone(1200,.05,'sine',.04,i*.35); }},VGC('반응 '+n+'. '+(n-1)+' 개는 작습니다 — 쓰러진 대원들 몸 안입니다.'),VGC('하나는… 아주 큽니다. 위치가 잡히지 않습니다. 덕트 안을 옮겨 다니는 것 같습니다.'),
-      I('작은 것부터. 하나씩 처리한다.'),VGC('시신에 다가가면 깨어날 겁니다. 권총 에너지는 충분합니다.')]);
+      {...VGC('선내 생체 반응을 훑습니다.'),fx:()=>{ for(let i=0;i<5;i++) AUDIO.tone(1200,.05,'sine',.04,i*.35); }},VGC('반응 다섯.'),
+      VGC('영상에서 보셨지요. 그것은 대원들의 가슴에 알을 남겼습니다. 몇은 아직 시신 속에서 자라고, 몇은 이미 빠져나와 덕트를 기어 다닙니다.'),I('…유충.'),
+      VGC('1호를 움직이려면 원자로를 다시 켜야 합니다. 기관실의 비상 노심 큐브를 노심 점화 소켓에 넣으면 됩니다.'),VGC('가는 길에 덮쳐 올 겁니다. 세 번 물리면 버티지 못합니다. 권총 에너지는 충분합니다.'),I('…알았어. 기관실로 간다.')]);
     S.phase='play'; P.free=true; } };
 
 /* ---------------- 색 픽셀 로그인 그림 : 청 · 백 · 황 · 적 ---------------- */
@@ -139,7 +140,9 @@ const PIX={W:64,H:40,
   // 4.41 사용자 : 글자가 한눈에 보이면 안 된다 — 배경과 섞여 '알파벳인가…?' 싶게, 그 색만 골라 볼 때 읽히도록
   //   네 색이 화면 전체에 얼룩덜룩 섞인 위장 무늬 (색마다 크고 작은 구름 + 글자와 같은 굵기의 가짜 획 조각들)
   //   글자 획은 띄엄띄엄 끊기고 세기도 구름과 비슷하다 · 밝기를 고르게 눌러(등휘도) 밝기 차이로는 글자가 떠오르지 않는다 — 색으로만
-  FW:160, FH:100, K:{let:1.15,cut:.7,blob:45,ampB:.38,fake:7,ampF:.85,pow:1.7,flat:.8,lum:.42,bloom:.14,scan:.16,sat:1.2},
+  FW:160, FH:100, // 4.43 사용자 : 카펠라(황) H 가 거의 안 보였다 — 황색 구름을 줄이고(BK) 황색 글자를 세게(LG)
+  BK:{y:.4}, LG:{y:1.9},
+  K:{let:1.15,cut:.7,blob:45,ampB:.38,fake:7,ampF:.85,pow:1.7,flat:.8,lum:.42,bloom:.14,scan:.16,sat:1.2},
   blur(a,W,H,r){ let s=a, t=new Float32Array(W*H); const n=2*r+1;
     for(let k=0;k<3;k++){ const o=new Float32Array(W*H);
       for(let y=0;y<H;y++){ let acc=0; for(let x=-r;x<=r;x++) acc+=s[y*W+Math.min(W-1,Math.max(0,x))]; for(let x=0;x<W;x++){ t[y*W+x]=acc/n; acc+=s[y*W+Math.min(W-1,x+r+1)]-s[y*W+Math.max(0,x-r)]; } }
@@ -158,14 +161,14 @@ const PIX={W:64,H:40,
   field(){ if(this._f) return this._f; const W=this.FW, H=this.FH, R=this.rng(441), F={}, K=this.K, keys=Object.keys(this.COL);
     for(const k of keys) F[k]=new Float32Array(W*H);
     // 위장 구름 : 색마다 크고 작은 얼룩 — 네 색이 어디서나 비슷한 세기로 섞인다
-    for(const k of keys){ const f=F[k]; for(let n=0;n<K.blob;n++){ const cx=R()*W, cy=R()*H, sg=3+R()*R()*16, amp=K.ampB*(.4+R()*.8), q=1/(2*sg*sg), r=Math.ceil(sg*3);
+    for(const k of keys){ const f=F[k]; for(let n=0;n<K.blob;n++){ const cx=R()*W, cy=R()*H, sg=3+R()*R()*16, amp=K.ampB*(this.BK[k]||1)*(.4+R()*.8), q=1/(2*sg*sg), r=Math.ceil(sg*3);
       for(let y=Math.max(0,cy-r|0);y<Math.min(H,cy+r);y++) for(let x=Math.max(0,cx-r|0);x<Math.min(W,cx+r);x++){ const dx=x-cx, dy=y-cy; f[y*W+x]+=amp*Math.exp(-(dx*dx+dy*dy)*q); } } }
     // 가짜 획 조각 : 글자와 같은 굵기의 곧은 · 꺾인 토막 (색마다) → 어디서나 '획 같은 것' 이 보인다
     for(const k of keys){ const segs=[]; for(let n=0;n<K.fake;n++){ const x=2+R()*58, y=3+R()*32, len=5+R()*11, hor=R()<.5; segs.push(hor?[x,y,Math.min(62,x+len),y]:[x,y,x,Math.min(38,y+len)]); if(R()<.35){ const e=segs[segs.length-1]; segs.push(hor?[e[2],e[3],e[2],Math.min(38,e[3]+len*.6)]:[e[2],e[3],Math.min(62,e[2]+len*.6),e[3]]); } }
       const m=this.blur(this.stroke('',[0,0,0,0],segs),W,H,1); for(let i=0;i<W*H;i++) F[k][i]+=m[i]*K.ampF*(.6+.4*R()); }
     // 진짜 글자 : 띄엄띄엄 끊긴 획 (부드러운 잡음으로 군데군데 지운다)
     for(const [c,ch,box] of this.LET){ const m=this.blur(this.stroke(ch,box),W,H,1), cut=new Float32Array(W*H); for(let i=0;i<W*H;i++) cut[i]=R(); const cn=this.blur(cut,W,H,3);
-      for(let i=0;i<W*H;i++){ const keep=Math.min(1,Math.max(0,(cn[i]-.5)*14+.5+K.cut-.5)); F[c][i]+=m[i]*K.let*(.35+.65*keep); } }
+      for(let i=0;i<W*H;i++){ const keep=Math.min(1,Math.max(0,(cn[i]-.5)*14+.5+K.cut-.5)); F[c][i]+=m[i]*K.let*(this.LG[c]||1)*(.35+.65*keep); } }
     return this._f=F; },
   draw(c){ const W=this.FW, H=this.FH, F=this.field(), K=this.K, sm=document.createElement('canvas'); sm.width=W; sm.height=H; const g=sm.getContext('2d'), im=g.createImageData(W,H), D=im.data;
     const C=Object.entries(this.COL).map(([k,hx])=>[F[k],[1,3,5].map(j=>parseInt(hx.slice(j,j+2),16)/255)]);
@@ -186,12 +189,12 @@ const PC={
   ui(){ if(this.el) return this.el; const e=document.createElement('div'); e.id='pc'; e.innerHTML=`
     <div class="mon"><div class="scr">
       <section class="fmt"><p class="os">HELIOS OS 4.2 · HUYGENS-1 CENTRAL</p><div class="fbody"><div class="log"></div><div class="bar"><i></i></div><p class="pct">0 %</p><div class="go"></div></div></section>
-      <section class="login"><div class="lt"><p class="os">HELIOS · 본체 로그인</p><div class="who"><span class="av">LM</span><span><b>레아 문</b><small>선장 · 1호 관리자</small></span></div>
+      <section class="login"><div class="lt"><p class="os">HELIOS · 본체 로그인</p><div class="who"><span class="av">L</span><span><b>레아</b><small>선장 · 1호 관리자</small></span></div>
         <div class="pixwrap"><canvas width="640" height="400"></canvas></div>
         <p class="hint">로그인 힌트 : &lt;카펠라 - 베텔게우스 - 시리우스 - 나오스&gt;</p></div>
         <div class="rt"><p class="lab">암호 · 네 글자</p><div class="slots"><i></i><i></i><i></i><i></i></div><p class="msg"></p><div class="kb"></div><button class="enter">로그인</button></div></section>
       <section class="desk"><div class="icons"></div><div class="win"><p class="wh"><span class="wt"></span><button class="wx" aria-label="창 닫기">✕</button></p><div class="wb"></div></div>
-        <div class="task"><span class="os">HELIOS</span><span class="tt">레아 문 · 선장</span><span class="vg">VEGA 설치 <b>0</b> %<i><u></u></i></span></div><div class="modal"></div></section>
+        <div class="task"><span class="os">HELIOS</span><span class="tt">레아 · 선장</span><span class="vg">VEGA 설치 <b>0</b> %<i><u></u></i></span></div><div class="modal"></div></section>
     </div><button class="off">자리에서 일어난다 ✕</button></div>
     <div class="cctv"><p class="ct"><span class="rec">● REC</span><span class="cam"></span><span class="ts"></span></p><canvas class="noise" width="160" height="90"></canvas><div class="crack"></div><p class="cb"><span class="cf"></span><span class="nosig">NO SIGNAL</span></p></div>`;
     document.body.appendChild(e); this.el=e;
@@ -245,7 +248,7 @@ const PC={
   file(k){ const T=FILES;
     if(k==='cctv'&&!this.seen.log){ toast('탐사 일지부터 — 무슨 일이 있었는지 순서대로',2400); return; }
     this.seen[k]=true; this.el.querySelectorAll('.ic').forEach((b,i)=>{ const kk=this.ICONS[i][0]; b.classList.toggle('seen',!!this.seen[kk]); b.classList.toggle('lock',kk==='cctv'&&!this.seen.log); }); this.meter();
-    if(k==='log') return this.win('탐사 일지 — 하위헌스 1호 · 선장 레아 문',T.log());
+    if(k==='log') return this.win('탐사 일지 — 하위헌스 1호 · 선장 레아',T.log());
     if(k==='planets') return this.win('후보 행성 — HUY-217 계',T.planets(),'wide');
     if(k==='crew') return this.win('승무원 — 하위헌스 1호 (12명)',T.crew());
     if(k==='comms') return this.win('통신 기록 — 송신',T.comms());
@@ -278,9 +281,9 @@ const FILES={
       <g font-size="11" fill="#7c8a95" font-family="IBM Plex Mono"><text x="40" y="172">0.4</text><text x="262" y="172">0.7</text><text x="470" y="172">2.0 μm</text></g></svg>`;
     const ev='<ol class="ev"><li><b>산소(O₂)와 메테인(CH₄)이 함께 있다.</b> 두 기체는 만나면 서로 반응해 사라진다. 그런데도 둘 다 계속 있다면, 무언가가 끊임없이 만들고 있다는 뜻 — 지구에서는 생물이 그 일을 한다.</li><li><b>오존(O₃)과 수증기(H₂O).</b> 산소가 많은 대기 위층에 오존이 생기고, 바다에서 올라온 수증기가 보인다.</li><li><b>레드 에지.</b> 땅에서 반사된 빛이 붉은빛과 적외선 사이(700 nm 근처)에서 갑자기 밝아진다. 지구의 식물 잎(엽록소)이 만드는 모양과 같다.</li><li><b>계절에 따라 숨을 쉰다.</b> 반 바퀴 공전하는 동안 이산화 탄소가 줄었다 늘었다 — 숲이 여름에 빨아들이고 겨울에 내놓는 것처럼.</li></ol>';
     return tb+'<h3>HUY-217 e — 생명 신호</h3>'+sp+'<p class="cap">주황 : 대기를 지나온 빛 (골짜기 = 그 기체가 먹은 빛) · 하늘색 점선 : 땅에서 반사된 빛</p>'+ev; },
-  crew(){ const C=[['레아 문','선장','사망 · 동면 구역 C'],['J. 카터','항법사','생체 신호 없음'],['E. 라르센','부조종사','생체 신호 없음'],['토마스 하스','조종사','생체 신호 없음'],['미하일 소콜로프','기관사','생체 신호 없음'],['박서윤','기관 보조','생체 신호 없음'],['나오미 키무라','의무관','생체 신호 없음'],['이준호','통신사','생체 신호 없음'],['R. 알바레스','지질학자','사망 · 임무 205일'],['린 응우옌','생물학자','실종 · HUY-217 e'],['한도윤','과학관','생체 신호 없음'],['M. 오코예','보안 담당','생체 신호 없음']];
+  crew(){ const C=[['레아','선장','사망 · 동면 구역 C'],['J. 카터','항법사','생체 신호 없음'],['E. 라르센','부조종사','생체 신호 없음'],['토마스 하스','조종사','생체 신호 없음'],['미하일 소콜로프','기관사','생체 신호 없음'],['박서윤','기관 보조','생체 신호 없음'],['나오미 키무라','의무관','생체 신호 없음'],['이준호','통신사','생체 신호 없음'],['R. 알바레스','지질학자','사망 · 임무 205일'],['린 응우옌','생물학자','실종 · HUY-217 e'],['한도윤','과학관','생체 신호 없음'],['M. 오코예','보안 담당','생체 신호 없음']];
     return '<ul class="crew">'+C.map(([n,r,s])=>`<li><b>${n}</b><span>${r}</span><em class="${/실종/.test(s)?'mis':''}">${s}</em></li>`).join('')+'</ul>'; },
-  comms(){ const R=[['임무 199일 18:20','지구 보고 — HUY-217 e 생명 신호','이준호','응답 없음'],['임무 202일 06:41','비상 보고 — 탐사대 습격 · 궤도 이탈','레아 문','응답 없음'],['임무 236일 11:02','구조 요청 — 선내 미확인 생물','레아 문','응답 없음'],
+  comms(){ const R=[['임무 199일 18:20','지구 보고 — HUY-217 e 생명 신호','이준호','응답 없음'],['임무 202일 06:41','비상 보고 — 탐사대 습격 · 궤도 이탈','레아','응답 없음'],['임무 236일 11:02','구조 요청 — 선내 미확인 생물','레아','응답 없음'],
       ['임무 241일 23:58','수동 송신 · 모스 부호 · MAYDAY','—','—'],['임무 242일 ~','자동 반복 · 모스 부호 · MAYDAY (6시간마다)','—','—'],['사흘 전','자동 반복 · 모스 부호 · MAYDAY','—','—']];
     return '<table class="com"><thead><tr><th>시각</th><th>내용</th><th>보낸 사람</th><th>결과</th></tr></thead><tbody>'+R.map(r=>`<tr${r[2]==='—'?' class="x"':''}><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')+'</tbody></table><p class="cap">임무 241일 뒤로 보낸 사람 칸이 비어 있다. 그날 함교에는 아무도 없었다.</p>'; },
   cctv(seen){ return '<div class="vids">'+CCTV.V.map((v,i)=>`<button data-v="${i+1}" class="${seen['v'+(i+1)]?'seen':''}"><span class="th"><span>${v.cam}</span><i>▶</i></span><span class="vt"><b>${i+1}. ${v.title}</b><small>${v.when}</small>${seen['v'+(i+1)]?'<em>봤음</em>':''}</span></button>`).join('')+'</div>'; } };
@@ -293,12 +296,12 @@ const CCTV={k:1,
   enter(){ const e=PC.el.querySelector('.cctv'); this.e=e; this.act=[]; this.k=1; FLICKER.hold=true; LIGHTPOOL.mod=()=>this.k;
     if(GUN.held){ this.gv=GUN.held.visible; GUN.held.visible=false; } this.pr=renderer.getPixelRatio(); renderer.setPixelRatio(Math.max(.4,this.pr*.55)); renderer.domElement.classList.add('cctvc');
     this.fov=camera.fov; this.hid=[]; (GAME.gore||[]).forEach(o=>{ if(o.visible){ o.visible=false; this.hid.push(o); } }); const hr=SHIP.rooms.horror&&SHIP.rooms.horror.root.parent; if(hr&&hr.visible){ hr.visible=false; this.hid.push(hr); }
-    this.torch=STORY.tk; STORY.torch(0); this.shakeA=0; e.querySelector('.nosig').classList.remove('on'); e.querySelector('.crack').classList.remove('on'); this.noiseLoop(); },
+    this.torch=STORY.tk; STORY.torch(0); this.lit=[SHIP.dim,SHIP.hemi&&SHIP.hemi.intensity]; SHIP.dim=.85; if(SHIP.hemi) SHIP.hemi.intensity=.45;      /* 4.43 사용자 : 영상이 너무 어두워 괴물이 뭘 하는지 안 보였다 — 감시 카메라 적외선처럼 밝게 */ this.shakeA=0; e.querySelector('.nosig').classList.remove('on'); e.querySelector('.crack').classList.remove('on'); this.noiseLoop(); },
   exit(){ this.act.forEach(a=>{ if(a.kind==='p') PEOPLE.remove(a.o); else if(a.kind==='b') BEAST.remove(a.o); else if(a.kind==='l'){ const l=a.o; l.state='dead'; l.wrap.parent&&l.wrap.parent.remove(l.wrap); const i=LARVA.list.indexOf(l); if(i>=0) LARVA.list.splice(i,1); const j=GUN.targets.indexOf(a.t); if(j>=0) GUN.targets.splice(j,1); } else if(a.kind==='o') a.o.parent&&a.o.parent.remove(a.o); });
-    this.act=[]; window.camHook=null; SHIP.view=null; camera.fov=this.fov; camera.updateProjectionMatrix(); renderer.setPixelRatio(this.pr); renderer.domElement.classList.remove('cctvc'); if(GUN.held) GUN.held.visible=this.gv!==false;
-    this.hid.forEach(o=>o.visible=true); this.hid=[]; FLICKER.hold=false; LIGHTPOOL.mod=FLICKER.on?l=>FLICKER.mod(l):null; STORY.torch(this.torch||0); this.k=1; this.stopNoise=true; },
+    this.act=[]; this.fill=null; window.camHook=null; SHIP.view=null; camera.fov=this.fov; camera.updateProjectionMatrix(); renderer.setPixelRatio(this.pr); renderer.domElement.classList.remove('cctvc'); if(GUN.held) GUN.held.visible=this.gv!==false;
+    this.hid.forEach(o=>o.visible=true); this.hid=[]; SHIP.dim=this.lit[0]; if(SHIP.hemi) SHIP.hemi.intensity=this.lit[1]; FLICKER.hold=false; LIGHTPOOL.mod=FLICKER.on?l=>FLICKER.mod(l):null; STORY.torch(this.torch||0); this.k=1; this.stopNoise=true; },
   // 카메라 자리 : 천장 구석에서 내려다본다 (조금씩 흔들 수 있다 — shakeA)
-  cam(view,label,ts,[x,y,z],[tx,ty,tz],fov=64){ SHIP.view=view; camera.fov=fov; camera.updateProjectionMatrix(); const q=new THREE.Vector3(tx,ty,tz), j=new THREE.Vector3();
+  cam(view,label,ts,[x,y,z],[tx,ty,tz],fov=64){ SHIP.view=view; camera.fov=fov; camera.updateProjectionMatrix(); if(!this.fill) this.fill=this.thing(new THREE.PointLight(0xdfe8ff,2,14,1.3)); this.fill.position.set(x,y-.4,z);      /* 4.43 : 카메라 옆 보조등 */ const q=new THREE.Vector3(tx,ty,tz), j=new THREE.Vector3();
     window.camHook=()=>{ camera.position.set(x,y,z); camera.lookAt(q); if(this.shakeA>0){ j.set(Math.random()-.5,Math.random()-.5,0).multiplyScalar(this.shakeA); camera.rotateX(j.y*.2); camera.rotateY(j.x*.2); camera.rotateZ(j.x*.3); } if(this.roll) camera.rotateZ(this.roll); };
     const e=this.e; e.querySelector('.cam').textContent=label; const sp=ts.lastIndexOf(' '), d=ts.slice(0,sp), [h,m]=ts.slice(sp+1).split(':').map(Number); this.t0=performance.now(); this.base=h*3600+m*60+Math.floor(Math.random()*40);
     const tk=()=>{ if(!this.e||this.stopNoise) return; const s=this.base+Math.floor((performance.now()-this.t0)/1000), hh=String(Math.floor(s/3600)%24).padStart(2,'0'), mm=String(Math.floor(s/60)%60).padStart(2,'0'), ss=String(s%60).padStart(2,'0'); e.querySelector('.ts').textContent=d+' '+hh+':'+mm+':'+ss; e.querySelector('.cf').textContent=PC.cur||''; };
@@ -314,7 +317,7 @@ const CCTV={k:1,
   // 움직이기 : 시간 동안 f(k)
   over(d,f){ return new Promise(res=>{ let t=0; const fn=dt=>{ t+=dt; const k=Math.min(1,t/d); f(k); if(k>=1){ TICK.splice(TICK.indexOf(fn),1); res(); } }; TICK.push(fn); }); },
   // 불이 한순간 나간다 (그 사이에 무언가가 나타난다)
-  async dip(ms){ this.k=.03; AUDIO.tone(60,.12,'square',.03); await sleep(ms); this.k=1; AUDIO.tone(90,.05,'square',.03); },
+  async dip(ms){ const h=SHIP.hemi, h0=h&&h.intensity; if(h) h.intensity=.03; setTimeout(()=>{ if(h) h.intensity=h0; },ms); this.k=.03; AUDIO.tone(60,.12,'square',.03); await sleep(ms); this.k=1; AUDIO.tone(90,.05,'square',.03); },
 
   /* 1 · 연구실 : 알바레스의 가슴에서 — 애벌레는 환기구로 */
   async v1(){ PC.cur='CAM-07_연구실_205.mp4'; const bd=await loadGLB('bed'), [bx,bz]=freeSpot(34.6,3.2,{r:1,y1:.05,y2:1.4}), bed=bd.clone(true); bed.scale.setScalar(.01); bed.position.set(bx,floorAt(bx,bz),bz); this.thing(bed);

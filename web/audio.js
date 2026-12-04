@@ -8,7 +8,11 @@
 'use strict';
 const SFX=(()=>{ const buf={}, base='web/audio/sfx/';
   const NAMES=['shot','burst','larva_hiss','larva_hurt','larva_die','larva_leap','jumpscare','struggle','thrown','bite','locker_open','locker_close','crawl','breath','gasp','found','beast_roar','beast_growl','beast_step','beast_eat','dock','thruster','airlock','heartbeat','beast_call','vent_rumble',
-    /* 4.42 */ 'thud','scream','sting','squelch','creak','door','beast_near','static','alarm','swipe'];
+    /* 4.42 */ 'thud','scream','sting','squelch','creak','door','beast_near','static','alarm','swipe',
+    /* 4.43 */ 'beast_roar2','beast_roar3','beast_growl2','beast_growl3','beast_call2','beast_call3','reactor_up','cube_lock'];
+  // 4.43 사용자 : 울음이 한 종류라 덜 무섭다 → 같은 이름을 부르면 여럿 가운데 하나 (바로 전 것은 피해서)
+  const VAR={beast_roar:['beast_roar','beast_roar2','beast_roar3'],beast_growl:['beast_growl','beast_growl2','beast_growl3'],beast_call:['beast_call','beast_call2','beast_call3']}, last={};
+  const pick=n=>{ const v=VAR[n]; if(!v) return n; const ok=v.filter(k=>buf[k]&&k!==last[n]); return last[n]=ok.length?ok[Math.random()*ok.length|0]:n; };
   const ALIAS={cloth:'crawl',kneel:'crawl'}, VOL={creak:.55,beast_near:.8,static:.5,alarm:.4,door:.7,shot:.55,larva_hiss:.45,breath:.5,heartbeat:.8,beast_step:.7,crawl:.6,thruster:.35};
   // 합성음 (파일이 없을 때)
   const SYN={shot:()=>{ AUDIO.noise(.12,.35,0,5200,'highpass'); AUDIO.tone(1800,.18,'sawtooth',.06,0,-1500); },burst:()=>{ AUDIO.noise(.5,.3,0,700); AUDIO.tone(900,.4,'sawtooth',.05,0,600); },
@@ -20,7 +24,7 @@ const SFX=(()=>{ const buf={}, base='web/audio/sfx/';
   function preload(){ AUDIO.init(); NAMES.forEach(load); }
   // at : 소리 난 자리 (없으면 머리 안) · vol : 크기 · rate : 빠르기(조금씩 달리)
   // far : 멀어도 들린다 (성체의 울음 — 방향만 왼쪽 오른쪽으로)
-  function play(name,{at=null,vol=1,rate=null,far=false}={}){ name=ALIAS[name]||name; const c=AUDIO.ctx; if(!c) return;
+  function play(name,{at=null,vol=1,rate=null,far=false}={}){ name=pick(ALIAS[name]||name); const c=AUDIO.ctx; if(!c) return;
     const b=buf[name]; if(!b){ if(b===undefined) load(name); if(SYN[name]) SYN[name](vol); return; }
     const s=c.createBufferSource(); s.buffer=b; s.playbackRate.value=rate||(.94+Math.random()*.12); const g=c.createGain(); let v=vol*(VOL[name]||1);
     let node=s; if(at){ const cp=camera.getWorldPosition(new THREE.Vector3()), d=cp.distanceTo(new THREE.Vector3(at.x,at.y||1,at.z)); if(far) v*=clamp(1.15-d/60,.45,1); else { v*=1/(1+Math.max(0,d-1)/3.5); if(d>30) return; }

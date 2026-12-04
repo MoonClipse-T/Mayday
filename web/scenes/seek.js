@@ -123,9 +123,9 @@ const SEEK={
     ui.classList.add('lock'); msg.textContent='방향 고정';
     // 기록 조각 셋
     MORSE.play('MAYDAY',{vol:.05}); await TALK.say([V('방향을 고정했습니다. …크리스. MAYDAY 펄스 사이에 다른 자료가 실려 있습니다.'),V('1호의 옛 기록입니다. 마지막 교신 뒤에 쓰였고, 지구에는 닿지 못했습니다. 조각 셋을 풀었습니다.')]);
-    this.ui(); for(let i=0;i<3;i++){ AUDIO.radio(2.2); await TALK.say([{who:'레아 문',ch:'1호 기록 · 조각 '+(i+1),kind:'radio',t:this.FRAG[i][0]}]); this.frags(i+1); }
+    this.ui(); for(let i=0;i<3;i++){ AUDIO.radio(2.2); await TALK.say([{who:'레아',ch:'1호 기록 · 조각 '+(i+1),kind:'radio',t:this.FRAG[i][0]}]); this.frags(i+1); }
     ui.classList.remove('on'); setTimeout(()=>ui.remove(),600);
-    await TALK.say([C('…레아 문. 마지막 교신 뒤에도 살아 있었다.'),V('1호의 임무는 태양을 닮은 별의 골디락스 존에서 행성을 찾는 것이었습니다.'),V('1호는 기록 속 그 별을 찾아갔습니다. 그 별을 찾으면, 1호를 찾습니다.')]); },
+    await TALK.say([C('…레아. 마지막 교신 뒤에도 살아 있었다.'),V('1호의 임무는 태양을 닮은 별의 골디락스 존에서 행성을 찾는 것이었습니다.'),V('1호는 기록 속 그 별을 찾아갔습니다. 그 별을 찾으면, 1호를 찾습니다.')]); },
 
   /* ---- 화면 판 : 기록 조각(왼쪽) · 장치(오른쪽) · 아래 줄 ---- */
   ui(){ let e=$('#seek'); if(!e){ e=document.createElement('div'); e.id='seek'; e.innerHTML='<div class="rec"><p class="k">1호 기록 조각</p></div><div class="side"></div><div class="bot"></div><div class="chip"></div>'; document.body.appendChild(e); } requestAnimationFrame(()=>e.classList.add('on')); return this.E=e; },

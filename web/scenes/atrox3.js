@@ -143,7 +143,7 @@ const A3={
   // MAYDAY 를 되풀이한다 (R-1 외부 스피커)
   morse(on){ this.mOn=on; if(!on) return; if(this._mf&&TICK.includes(this._mf)) return; let t=0; this._mf=dt=>{ if(!this.mOn){ TICK.splice(TICK.indexOf(this._mf),1); return; } t-=dt; if(t<=0){ const d=Math.hypot(P.x-this.HATCH.x,P.z-this.HATCH.z); t=(MORSE.play('MAYDAY',{vol:clamp(.08-d*.0012,.012,.07)})||3)+2.2; } }; TICK.push(this._mf); },
 
-  async voyage(){ SAVE.at('lure'); const f=S.flags; S.phase='cut'; P.free=false; goal(''); FX.black(0);
+  async voyage(){ SAVE.at('lure'); const f=S.flags; ME.bar=false; ME.show(); S.phase='cut'; P.free=false; goal(''); FX.black(0);
     fade.next='사흘 뒤'; await fade(true,1600); const b=await this.hidden(); HIDE.reset&&HIDE.reset(); ME.heal(); this.morse(false);
     const cs=SHIP.rooms.bridge.spots.captain||{x:0,z:-1}, d=SHIP.doors.bridge; if(d.isOpen) await d.close(); SHIP.lock.bridge=()=>I('…아직. 계획부터.');
     warp(cs.x,cs.z+.1,0); P.eye=1.22; P.pitch=.02; P.look=true; MUSIC.play('derelict',{fade:3});

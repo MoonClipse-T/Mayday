@@ -44,7 +44,7 @@ const clipOf=(clips,re)=>clips.find(c=>re.test(c.name));
    → 얼굴에 달라붙는다(grab : 입이 화면을 가득 채운다 · 피 한 칸 · F 또는 화면 연타로 떼어 낸다) → 바닥에 떨어져 버둥(stun) → 다시 기어 온다
    맞으면 움찔하며 밀려난다(hurt) · 세 발이면 죽는다(die : 터지고 오그라든다) */
 const LARVA=(()=>{ let proto=null; const hosts=[], list=[]; const L={hosts,list,pend:0,on:false,onKill:null,YAW:Math.PI,SIZE:.9,HP:3,grab:null,FACE:{size:2.2,tilt:-.8,y:-.01,z:-.3}};      // 머리(부리)가 모델의 −z
-  L.host=function({x,z,y=0,near=5.5}){ const h={x,z,y,near,done:false}; hosts.push(h); return h; };
+  L.host=function({x,z,y=0,near=5.5,duct=null}){ const h={x,z,y,near,duct,done:false}; hosts.push(h); return h; };      // duct : 시신이 아니라 천장 · 벽 덕트에서 떨어진다 (4.43 — {y, open()})
   L.left=()=>L.pend+hosts.filter(h=>!h.done).length+list.filter(l=>l.state!=='dead').length;
   L.clear=()=>{ if(L.grab) release(L.grab,false); list.forEach(l=>{ l.state='dead'; l.wrap.parent&&l.wrap.parent.remove(l.wrap); }); list.length=0; hosts.length=0; L.pend=0; L.on=false; GUN.targets.length=0; };
   // 살 : 어둡고 젖은 느낌 (밝은 분홍에 격자가 또렷하면 칼집 낸 햄처럼 보인다) — 색을 낮추고 · 결(노멀)을 죽이고 · 빛 반사는 좁게
@@ -59,14 +59,23 @@ const LARVA=(()=>{ let proto=null; const hosts=[], list=[]; const L={hosts,list,
     const m=new THREE.Mesh(new THREE.SphereGeometry(1.2,24,14,0,Math.PI*2,0,Math.PI*.62),new THREE.MeshStandardMaterial({map:t,color:new THREE.Color(.1,.05,.05),roughness:.7,metalness:0,side:THREE.BackSide,envMapIntensity:.1})); m.rotation.x=-Math.PI/2; m.renderOrder=39; m.frustumCulled=false; m.visible=false; camera.add(m); return L._belly=m; }
 
   async function spawn(x,z,y=0){ if(!proto) proto=loadRig('larva',{drop:/^Eyes$/,pose:/Swim_Forward/}).then(wetFlesh); const src=await proto, {wrap,g}=rigClone(src,L.SIZE,'max',L.YAW); WORLD.add(wrap); wrap.position.set(x,y,z); g.traverse(o=>{ if(o.isMesh&&o.material) o.material.envMapIntensity=.25; });
-    const mixer=new THREE.AnimationMixer(g), C=src.userData.animations.map(c=>PEOPLE.inPlace(c)), A={};
+    const mixer=new THREE.AnimationMixer(g), C=src.userData._ip||(src.userData._ip=src.userData.animations.map(c=>PEOPLE.inPlace(c))), A={};      // 4.43 : 제자리 동작은 한 번만
     [['idle',/Idle_1/],['crawl',/Swim_Forward/],['bite',/Attack_Heavy/],['back',/Dash_Back/],['die',/Die/]].forEach(([k,re])=>{ const c=clipOf(C,re); if(c) A[k]=mixer.clipAction(c); });
     const l={wrap,g,mixer,A,cur:null,state:'crawl',cd:1.5,t:0,hp:L.HP,spd:0,kb:new THREE.Vector3(),hiss:1+Math.random()*2}; list.push(l);
     GUN.targets.push({center:()=>wrap.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,l.state==='grab'?0:.22,0)),r:.5,alive:()=>l.state!=='dead',hit:(p,d)=>hit(l,p,d)}); return l; }
+  // 4.43 사용자 : 애벌레가 가슴을 찢고 나올 때마다 렉 — 그때 처음 그려지는 애벌레 · 피 · 녹색 체액 · 얼굴 덮개의 셰이더 · 그림을 배에 들어올 때 미리 올린다
+  L.warm=async function(){ const l=await spawn(P.x,P.z,-40), p=new THREE.Vector3(P.x,-40,P.z); GUN.targets.pop();
+    BLOOD.spray(p,1,0); BLOOD.spray(p,1,0,0xd8ff70); const r=BLOOD.pool(P.x,P.z,1,-40), g=BLOOD.pool(P.x,P.z,1,-40); g.material=g.material.clone(); g.material.color.setRGB(.5,.8,.2);
+    const bl=belly(); bl.visible=true; l.mixer.update(.01); LEVEL.warm(); bl.visible=false; [l.wrap,r,g].forEach(o=>WORLD.remove(o)); list.splice(list.indexOf(l),1); };
   function play(l,k,{once=false,fade=.2,speed=1}={}){ const a=l.A[k]; if(!a) return; a.timeScale=speed; if(l.cur===a&&!once) return; a.reset(); a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,Infinity); a.clampWhenFinished=once; a.play(); if(l.cur&&l.cur!==a) l.cur.crossFadeTo(a,fade,false); l.cur=a; }
   // 시신을 찢고 나온다 : 피 · 살점이 튀며 → 작게 웅크렸다가 몸을 일으킨다
-  async function burst(h){ h.done=true; const p=new THREE.Vector3(h.x,h.y+.3,h.z); SFX.play('burst',{at:p}); BLOOD.spray(p,50,3.4); BLOOD.pool(h.x,h.z,1.2); FX.shake(.25,.03);
+  async function burst(h){ h.done=true; if(h.duct) return fromDuct(h); const p=new THREE.Vector3(h.x,h.y+.3,h.z); SFX.play('burst',{at:p}); BLOOD.spray(p,50,3.4); BLOOD.pool(h.x,h.z,1.2); FX.shake(.25,.03);
     L.pend++; const l=await spawn(h.x,h.z,h.y).finally(()=>L.pend--); l.wrap.rotation.y=Math.atan2(P.x-h.x,P.z-h.z); play(l,'bite',{once:true,fade:0}); l.state='rise'; l.t=.9; l.wrap.scale.setScalar(.2);
+    if(!L.seen){ L.seen=true; L.onFirst&&L.onFirst(l); } return l; }
+  // 4.43 사용자 : 이미 빠져나온 것은 덕트에서 습격한다 — 덜컹거림 · 쉭 소리 → 뚜껑이 떨어지고 → 바닥으로 툭
+  async function fromDuct(h){ const D=h.duct, p=new THREE.Vector3(h.x,D.y,h.z); SFX.play('vent_rumble',{at:p,vol:.9}); AUDIO.noise(.6,.12,0,900); L.pend++;
+    await sleep(500); SFX.play('larva_hiss',{at:p}); await sleep(450); D.open&&D.open(); FX.shake(.15,.02);
+    const l=await spawn(h.x,h.z,D.y-.3).finally(()=>L.pend--); l.wrap.rotation.y=Math.atan2(P.x-h.x,P.z-h.z); l.wrap.rotation.x=.7; play(l,'back',{once:true,fade:0}); l.state='fall'; l.vy=0;
     if(!L.seen){ L.seen=true; L.onFirst&&L.onFirst(l); } return l; }
   // 맞음 : 세 발째에 죽는다 — 그 전엔 움찔 · 밀려남 · 비명 · 녹색 체액
   function hit(l,p,d){ if(l.state==='dead') return; const at=p||l.wrap.getWorldPosition(new THREE.Vector3());
@@ -108,9 +117,10 @@ const LARVA=(()=>{ let proto=null; const hosts=[], list=[]; const L={hosts,list,
       if(Math.hypot(w.x-c.x,w.z-c.z)<9&&far.length){ const open=far.filter(h=>!list.some(o=>o!==l&&o.state!=='dead'&&Math.hypot(o.wrap.position.x-h.x,o.wrap.position.z-h.z)<2)), h=(open.length?open:far).reduce((a,b)=>Math.hypot(a.x-w.x,a.z-w.z)<=Math.hypot(b.x-w.x,b.z-w.z)?a:b), [x,z]=freeSpot(h.x,h.z,{r:.25,y1:.1,y2:.5}); w.x=x; w.z=z; } w.y=floorAt(w.x,w.z); } };
   // 대화가 떠 있는 동안에는 멈춘다 (나는 움직일 수도 쏠 수도 없다 — 4.18)
   L.tick=function(dt){ for(const l of list) l.mixer.update(dt*(l.state==='crawl'?.6+l.spd*.35:1)); if(!L.on||S.phase!=='play'||TALK.on) return;
-    for(const h of hosts){ if(h.done) continue; const d=Math.hypot(P.x-h.x,P.z-h.z); if(d<2.6||d<h.near&&clearShot(new THREE.Vector3(h.x,h.y+1,h.z),camera.position)) burst(h); }
+    for(const h of hosts){ if(h.done) continue; const d=Math.hypot(P.x-h.x,P.z-h.z); if(d<2.6||d<h.near&&(h.duct||clearShot(new THREE.Vector3(h.x,h.y+1,h.z),camera.position))) burst(h); }
     const eye=camera.getWorldPosition(new THREE.Vector3());
     for(const l of list){ if(l.state==='dead') continue; const w=l.wrap.position, dx=P.x-w.x, dz=P.z-w.z, d=Math.hypot(dx,dz); l.t-=dt; l.cd-=dt;
+      if(l.state==='fall'){ l.vy-=dt*14; w.y+=l.vy*dt; const fy=floorAt(w.x,w.z); if(w.y<=fy){ w.y=fy; l.wrap.rotation.x=0; l.state='stun'; l.t=.8; l.cd=1.2; SFX.play('thud',{at:w,vol:.5}); SFX.play('larva_hiss',{at:w}); } continue; }
       if(l.state==='rise'){ l.wrap.scale.setScalar(Math.min(1,l.wrap.scale.x+dt*1.2)); if(l.t<=0){ l.state='crawl'; play(l,'crawl'); } continue; }
       if(l.state==='hurt'||l.state==='stun'){ knock(l,dt,6); w.y=Math.max(floorAt(w.x,w.z),w.y-dt*3.2); if(l.t<=0){ l.state='crawl'; play(l,'crawl',{fade:.3}); } continue; }
       if(l.state==='crawl'){ l.spd=lerp(l.spd,d<1.2?.4:2.2,Math.min(1,dt*2.2)); steer(l.wrap,P.x,P.z,l.spd,dt,{r:.18,y1:.12,y2:.45,turn:5}); w.y=lerp(w.y,floorAt(w.x,w.z),Math.min(1,dt*8));
