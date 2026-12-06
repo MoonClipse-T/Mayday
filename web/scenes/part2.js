@@ -43,12 +43,45 @@ const GAME={part:2, cp:null,
     await this.titleFx();
     document.body.classList.remove('overfade'); FLIGHT.rig.visible=true; return this.dock(); },
   async dock(){ SAVE.at('cockpit'); LOADING.show('1호 정보 받는 중'); await SHIP.preload(); LOADING.hide(); await FLIGHT.run(); await this.ship(); FLIGHT.free(); GUN.held.visible=true; HELMET.on(true); return this.board(); },      // 4.42 사용자 : 날아가는 동안 1호 방을 풀고 셰이더를 데우느라 도킹 고리로 갈 때 끊겼다 → 검은 화면(지난 이야기) 동안 끝낸다
-  // 5.0 사용자 : 2부 제목 — MAYDAY 를 치고 THE ATROX 를 붉게 친 뒤, 그 글자가 피처럼 녹아내리며 뜻(공포)이 떠오른다
+  // 5.0 사용자 : 2부 제목 — MAYDAY 를 치고 THE ATROX 를 붉게 친 뒤, 그 글자에서 피가 흘러내리며 뜻(공포)이 떠오른다
+  //   5.2 사용자 : 녹는 글자는 'AI 같다' → 진짜 피처럼 (bleed) · 뜻과 '공포' 는 오래 (3 → 7.5 초)
   titleFx(){ const e=document.createElement('div'); e.id='atx'; e.innerHTML='<p class="k">2부</p><h1><span class="m"></span><span class="a"></span></h1><p class="mean"><i>atrox</i> — 라틴어 · 끔찍한, 무시무시한</p><p class="fear">공포</p>'; document.body.appendChild(e);
     const type=async(el,t,ms)=>{ for(const ch of t){ const b=document.createElement('b'); b.textContent=ch===' '?' ':ch; el.appendChild(b); AUDIO.tone(1700+Math.random()*300,.02,'square',.02); await sleep(ms); } };
-    return (async()=>{ requestAnimationFrame(()=>e.classList.add('on')); await sleep(700); await type(e.querySelector('.m'),'MAYDAY',110); await sleep(260); await type(e.querySelector('.a'),' THE ATROX',125); await sleep(700);
-      e.querySelectorAll('.a b').forEach((b,i)=>{ b.style.animationDelay=(i*.07)+'s'; if(!b.textContent.trim()) return; for(let j=0;j<2;j++){ const d=document.createElement('u'); d.style.left=(12+Math.random()*70)+'%'; d.style.setProperty('--h',(50+Math.random()*130)+'px'); d.style.animationDelay=(.2+Math.random()*.9)+'s'; b.appendChild(d); } });
-      e.classList.add('melt'); AUDIO.tone(70,2.4,'sawtooth',.05,0,40); AUDIO.noise(2,.05,.3,400); await sleep(2000); e.classList.add('show'); STING(.45); await sleep(3000); e.classList.remove('on'); await sleep(900); e.remove(); })(); },
+    return (async()=>{ requestAnimationFrame(()=>e.classList.add('on')); await sleep(700); await type(e.querySelector('.m'),'MAYDAY',110); await sleep(260); await type(e.querySelector('.a'),' THE ATROX',125); await sleep(600);
+      const stop=this.bleed(e); AUDIO.tone(70,2.4,'sawtooth',.05,0,40); AUDIO.noise(2,.05,.3,400); await sleep(3000);
+      e.classList.add('show'); STING(.45); await sleep(7500); e.classList.remove('on'); await sleep(1000); stop(); e.remove(); })(); },
+  // 피 : 글자 아래 가장자리에 피가 고여 부풀었다가 → 멈칫멈칫 흘러내린다(끈적임 · 끝에 방울) → 몇 줄기는 방울이 떨어진다
+  //   캔버스에 글자 · 줄기 · 방울을 그리고 SVG 필터로 한 덩어리 액체(goo) + 젖은 광택(specular) — 글자 모양은 DOM 글자 자리 그대로
+  bleed(e){ const a=e.querySelector('.a'), bs=[...a.querySelectorAll('b')], r=a.getBoundingClientRect(), dpr=Math.min(2,devicePixelRatio||1), PAD=24, Wd=Math.round(r.width+PAD*2), H=Math.round(r.height+Math.min(330,innerHeight*.45)), rnd=Math.random;
+    if(!document.getElementById('atxBlood')){ const s=document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('width','0'); s.setAttribute('height','0'); s.style.position='absolute';
+      s.innerHTML='<filter id="atxBlood" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="2.3" result="b"/><feColorMatrix in="b" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" result="g"/><feGaussianBlur in="g" stdDeviation="2.2" result="h"/><feSpecularLighting in="h" surfaceScale="5" specularConstant="1.05" specularExponent="30" lighting-color="#ffe2e2" result="s"><feDistantLight azimuth="235" elevation="52"/></feSpecularLighting><feComposite in="s" in2="g" operator="in" result="si"/><feComposite in="g" in2="si" operator="arithmetic" k1="0" k2="1" k3=".42" k4="0"/></filter>';
+      document.body.appendChild(s); }
+    const cv=document.createElement('canvas'); cv.className='blood'; cv.width=Wd*dpr; cv.height=H*dpr; Object.assign(cv.style,{left:(r.left-PAD)+'px',top:r.top+'px',width:Wd+'px',height:H+'px'}); e.appendChild(cv);
+    const g=cv.getContext('2d'); g.scale(dpr,dpr); const cs=getComputedStyle(bs[bs.length-1]), font=cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily; g.font=font;
+    const mm=g.measureText('M'), fs=parseFloat(cs.fontSize), asc=mm.fontBoundingBoxAscent||fs*.8, des=mm.fontBoundingBoxDescent||fs*.2;
+    const gl=bs.filter(b=>b.textContent.trim()).map(b=>{ const q=b.getBoundingClientRect(); return {ch:b.textContent,x:q.left-r.left+PAD,y:q.top-r.top+(q.height-asc-des)/2+asc}; });
+    const ink=(c,col)=>{ c.font=font; c.textBaseline='alphabetic'; c.fillStyle=col; gl.forEach(q=>c.fillText(q.ch,q.x,q.y)); };
+    // 줄기가 나올 자리 : 칸마다 가장 아래 잉크 (글자의 밑 가장자리 — 피는 아래로 모인다)
+    const o=document.createElement('canvas'); o.width=Wd; o.height=H; const oc=o.getContext('2d'); ink(oc,'#fff'); const px=oc.getImageData(0,0,Wd,H).data, edge=[];
+    for(let x=PAD;x<Wd-PAD;x+=2) for(let y=H-1;y>0;y--) if(px[(y*Wd+x)*4+3]>140){ edge.push([x,y]); break; }
+    const yb=Math.max(...edge.map(p=>p[1])), feet=edge.filter(p=>p[1]>=yb-fs*.16), NB=Math.max(9,Math.round(Wd/34)), src=[];      /* 글자 발치에서만 (T 가로대 밑에서 흘리면 덩어리가 진다) · 너비를 고르게 나눠 */
+    for(let i=0;i<NB;i++){ const x0=PAD+(Wd-2*PAD)*i/NB, x1=PAD+(Wd-2*PAD)*(i+1)/NB, c=feet.filter(p=>p[0]>=x0&&p[0]<x1&&src.every(s=>Math.abs(s[0]-p[0])>9)); if(c.length&&rnd()<.85) src.push(c[rnd()*c.length|0]); }
+    const k=Math.max(.8,fs/60), drips=src.map(([x,y],i)=>({x,y0:y-1,r0:(3.6+rnd()*4)*k,t0:.15+rnd()*3.4,sw:0,len:0,v:0,tv:0,nt:0,max:(30+Math.pow(rnd(),1.4)*(H-y-50))*(i%4===0?1:.75),wob:rnd()*6,drop:null,done:false}));
+    const grad=g.createLinearGradient(0,0,0,r.height); grad.addColorStop(0,'#bd0b0b'); grad.addColorStop(1,'#7c0303');
+    let T=0, last=performance.now(), live=true; cv.style.opacity='0'; requestAnimationFrame(()=>{ cv.style.opacity='1'; a.classList.add('wet'); });
+    const step=now=>{ if(!live) return; const dt=Math.min(.05,(now-last)/1000); last=now; T+=dt; g.clearRect(0,0,Wd,H); ink(g,grad); g.fillStyle='#7c0202';
+      for(const d of drips){ if(T<d.t0) continue;
+        if(d.sw<1) d.sw=Math.min(1,d.sw+dt/(.7+d.r0*.12));      // 고여 부푼다
+        else if(!d.done){ d.nt-=dt; if(d.nt<=0){ d.nt=.15+rnd()*.55; d.tv=rnd()<.3?0:(12+rnd()*68)*k*(1-.55*d.len/d.max); }      // 멈칫 · 주르륵 (끈적임)
+          d.v+=(d.tv-d.v)*Math.min(1,dt*4); d.len=Math.min(d.max,d.len+d.v*dt);
+          if(d.len>=d.max){ d.done=true; if(rnd()<.45){ d.drop={y:d.y0+d.r0*.6+d.len,vy:d.v,r:d.r0*.85}; d.len*=.97; } } }
+        const b=d.r0*d.sw, ty=d.y0+b*.6+d.len, wx=y=>d.x+Math.sin(y/(17*k)+d.wob)*.9*k;
+        g.beginPath(); g.ellipse(d.x,d.y0+b*.45,b*1.45,b*1.05,0,0,7); g.fill();      // 밑 가장자리에 고인 피
+        if(d.len>.5){ const w0=d.r0*1.4, w1=d.r0*.85, N=10; g.beginPath(); for(let i=0;i<=N;i++){ const y=d.y0+(ty-d.y0)*i/N, w=w0+(w1-w0)*i/N; g.lineTo(wx(y)-w/2,y); } for(let i=N;i>=0;i--){ const y=d.y0+(ty-d.y0)*i/N, w=w0+(w1-w0)*i/N; g.lineTo(wx(y)+w/2,y); } g.fill();
+          const br=d.r0*(.9+.3*Math.min(1,d.len/(40*k))); g.beginPath(); g.ellipse(wx(ty),ty,br,br*1.12,0,0,7); g.fill(); }      // 끝의 방울
+        const q=d.drop; if(q){ q.vy+=1500*dt; q.y+=q.vy*dt; const st=Math.min(2.2,1+q.vy/900); g.beginPath(); g.ellipse(d.x,q.y,q.r/Math.sqrt(st),q.r*st,0,0,7); g.fill(); if(q.y>H+20){ d.drop=null; AUDIO.tone(700+rnd()*500,.05,'sine',.012,0,-300); } } }
+      requestAnimationFrame(step); };
+    requestAnimationFrame(step); return ()=>{ live=false; }; },
   // 지난 이야기 : 검은 화면에 한 장면씩 (화면을 누르거나 Space 로 건너뛴다)
   recap(list){ const e=document.createElement('div'); e.id='recap'; e.innerHTML='<p class="k">지난 이야기</p><h2></h2><p class="s"></p><button>건너뛰기</button>'; document.body.appendChild(e); requestAnimationFrame(()=>e.classList.add('on'));
     return new Promise(res=>{ let i=-1, tm=0, over=false; const end=()=>{ if(over) return; over=true; clearTimeout(tm); removeEventListener('keydown',kb); e.classList.remove('on'); setTimeout(()=>{ e.remove(); res(); },700); };
