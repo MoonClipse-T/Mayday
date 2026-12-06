@@ -135,7 +135,7 @@ const RX={C:{x:63.3,z:10.35}, PASS:'LIGHT',
   async port(p){ const f=S.flags; if(this._pb) return;
     if(!p.ok){ return toast(p.t+' — 둥근 관 마개가 볼트로 잠겨 있다'+(f.cube?'. 네모난 큐브가 들어갈 자리가 아니다':''),3000); }
     if(!f.burnt){ this._pb=true; try{ await this.burntOut(p); } finally{ this._pb=false; } const r=this._bw; this._bw=null; if(r) r(); return; }
-    if(!f.cube) return toast('노심 점화 소켓 — 비어 있다. 예비 큐브는 연구실 시료 보관함',2800);
+    if(!f.cube) return toast('노심 점화 소켓 — 비어 있다. 예비 큐브는 연구실',2800);
     if(this.threat()) return toast('…뭔가 기어 온다 — 등 뒤부터 처리한다',2600);
     this._pb=true; try{ await this.insert(p); } finally{ this._pb=false; } },
   wait(){ return new Promise(r=>this._go=r); },
@@ -158,7 +158,7 @@ const RX={C:{x:63.3,z:10.35}, PASS:'LIGHT',
     WORLD.attach(o); const a=o.position.clone(), b=eye.clone().addScaledVector(dir,.42).add(V(0,-.06,0)); await over(.6,e=>{ o.position.lerpVectors(a,b,e); o.rotation.y+=.02; HANDS.put(h,o.position.clone().add(V(0,-.05,0)),dir); });
     for(let i=0;i<3;i++) AUDIO.noise(.05,.04,i*.2,3000);
     await TALK.say([I('…까맣게 탔다. 유리가 그을리고, 안의 빛이 꺼졌어.'),VGC('비상 노심 큐브입니다. 다 타 버렸습니다.'),VGC('누군가 원자로를 살리려고 마지막 큐브를 넣었고 — 점화하다 노심이 버티지 못한 겁니다.'),I('그럼 이 배는 끝이야?'),
-      VGC('아닙니다. 1호 기록에 예비 큐브가 하나 남아 있습니다. 연구실 시료 보관함입니다.'),{...VGC('…그리고 크리스. 작은 반응이 다시 잡힙니다. 연구실 쪽입니다.'),fx:()=>{ for(let i=0;i<3;i++) AUDIO.tone(1200,.05,'sine',.04,i*.3); }},I('…남은 것들. 이번에 전부 끝낸다.')]);
+      VGC('아닙니다. 1호 기록에 예비 큐브가 하나 남아 있습니다. 연구실 실험대 위에 두었다고 적혀 있습니다.'),{...VGC('…그리고 크리스. 작은 반응이 다시 잡힙니다. 연구실 쪽입니다.'),fx:()=>{ for(let i=0;i<3;i++) AUDIO.tone(1200,.05,'sine',.04,i*.3); }},I('…남은 것들. 이번에 전부 끝낸다.')]);
     // 내려놓는다 : 소켓 옆 바닥
     const fl=W(V(.42,.06,.45)); await over(.5,e=>{ o.position.lerpVectors(b,fl,e); HANDS.put(h,o.position.clone().add(V(0,.05,0)),dir); }); o.rotation.set(0,.6,0); HANDS.pose(h,'open',.1); THUD(.15); await HANDS.exit(h,.35);
     await over(.4,e=>cov.position.y=1.33-.28*e); AUDIO.noise(.12,.1,0,900);
@@ -180,59 +180,17 @@ const RX={C:{x:63.3,z:10.35}, PASS:'LIGHT',
     try{
     // (1) 덮개 : 무겁다 — 놓으면 도로 미끄러져 내린다
     await this.lift(p,W,D);
-    // (2) 맞추기 : 큐브를 소켓 앞으로 — 끌어 옮기고 · ↺↻ 로 ▲ 를 위로
-    const c=this.cube, L=this.hand; const ghost=this.ghost||(this.ghost=(()=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(.165,.165,.165),new THREE.MeshBasicMaterial({color:0x6dffb0,transparent:true,opacity:.18,depthWrite:false,toneMapped:false,wireframe:false})); return m; })()); ghost.position.set(0,1.05,.235); G.add(ghost);
-    const base=V(0,1.05,.235), off=V(.13+Math.random()*.05,-.12,0), want=off.clone(); let rot=(1+(Math.random()*3|0)), ra=rot*Math.PI/2;      // 돌려 놓은 채 시작
-    if(L){ WORLD.attach(L.g); } G.attach(c); const c0=c.position.clone(), q0=c.quaternion.clone(), q1=new THREE.Quaternion().setFromAxisAngle(V(0,0,1),ra);
-    /* 5.4 사용자 : 밑에서 받치면 팔이 앞면 ▲ 를 가렸다 → 왼쪽 옆면을 엄지를 위로 하고 쥔다 (앞면이 다 보인다) */
-    const palm=()=>{ if(!L) return; const cw=c.getWorldPosition(V(0,0,0)), hp=W(c.position.clone().add(V(-.1,-.02,-.01))); HANDS.put(L,hp,V(0,1,0),HANDS.shoulder('L').sub(hp).addScaledVector(D(V(-1,0,0)),.25)); };
-    await over(.6,e=>{ c.position.lerpVectors(c0,base.clone().add(off),e); c.quaternion.copy(q0).slerp(q1,e); palm(); });
-    const ui=document.createElement('div'); ui.id='wheelui'; ui.innerHTML='<button data-d="1" aria-label="시계 반대 방향">↺</button><button data-d="-1" aria-label="시계 방향">↻</button>'; document.body.appendChild(ui);
-    let tw=0; const turn=d=>{ if(tw>0) return; rot=(rot+d+4)%4; tw=.22; AUDIO.tone(900,.04,'square',.04); }; ui.querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); turn(+b.dataset.d); }));
-    const kd=e=>{ if(e.code==='KeyQ') turn(1); if(e.code==='KeyE') turn(-1); }; addEventListener('keydown',kd);
-    goal(byDevice('큐브를 소켓에 맞춘다 — 끌어 옮기기 · Q/E 로 돌려 ▲ 를 위로','큐브를 소켓에 맞춘다 — 끌어 옮기고 · ↺↻ 로 ▲ 를 위로')); S.phase='play';
-    window.dragHook=(dx,dy)=>{ if(TALK.on) return; const kk=IS_TOUCH?.0011:.0008; want.x+=dx*kk; want.y-=dy*kk; };
-    let ok=0; await until(dt=>{ const K=keys; want.x+=((K.ArrowRight||K.KeyD?1:0)-(K.ArrowLeft||K.KeyA?1:0))*.2*dt; want.y+=((K.ArrowUp||K.KeyW?1:0)-(K.ArrowDown||K.KeyS?1:0))*.2*dt; want.x=clamp(want.x,-.3,.3); want.y=clamp(want.y,-.25,.25);
-      const sw=V(Math.sin(S.t*1.4)*.004,Math.sin(S.t*1.9+1)*.004,0); off.lerp(want,Math.min(1,dt*7)); c.position.copy(base).add(off).add(sw);
-      if(tw>0) tw-=dt; const tgt=rot*Math.PI/2; let dA=tgt-ra; dA=Math.atan2(Math.sin(dA),Math.cos(dA)); ra+=dA*Math.min(1,dt*14); c.quaternion.setFromAxisAngle(V(0,0,1),ra); palm();
-      const near=Math.hypot(off.x,off.y)<.022, up=rot===0&&Math.abs(dA)<.05; ghost.material.color.setHex(near&&up?0x6dffb0:near?0xffd27a:0x6dffb0); ghost.material.opacity=near&&up?.42:.12+.08*Math.sin(S.t*6);
-      ok=near&&up?ok+dt:0; return ok>.4; });
-    ui.remove(); removeEventListener('keydown',kd); window.dragHook=()=>{}; S.phase='cut'; goal(''); G.remove(ghost); AUDIO.tone(660,.08,'sine',.05);
-    { const s=c.position.clone(); await over(.25,e=>{ c.position.lerpVectors(s,base,e); c.quaternion.set(0,0,0,1); palm(); }); }
-    // (3) 밀어 넣기 : 누르고 있으면 조금씩 — 놓으면 조금 밀려 나온다
-    const T=document.createElement('div'); T.id='torq'; T.innerHTML='<p class="k">밀어 넣기</p><div class="t"><u style="display:none"></u><i></i></div><p class="m"></p><button>누르고 있기</button>'; document.body.appendChild(T); const bar=T.querySelector('i'), msg=T.querySelector('.m'), btn=T.querySelector('button'); let press=false;
-    const pd=e=>{ e.preventDefault(); press=true; btn.classList.add('on'); }, pu=()=>{ press=false; btn.classList.remove('on'); }; btn.addEventListener('pointerdown',pd); ['pointerup','pointercancel'].forEach(n=>addEventListener(n,pu));
-    const shove=()=>{ if(!L) return; const cw=c.getWorldPosition(V(0,0,0)), hp=cw.add(D(V(0,-.02,.17))), Z=HANDS.shoulder('L').sub(hp).normalize(), Y=D(V(0,0,1)), X=Y.clone().cross(Z); HANDS.put(L,hp,X,Z); };
-    if(L){ HANDS.pose(L,'open',.2); await over(.3,()=>shove()); }
-    goal(byDevice('큐브를 밀어 넣는다 — [누르고 있기] 또는 스페이스','큐브를 밀어 넣는다 — [누르고 있기]')); T.classList.add('on'); S.phase='play'; let dp=0, nt=0;
-    await until(dt=>{ const on=press||keys.Space; if(on){ dp=Math.min(1,dp+dt*(.42-.22*dp)); nt-=dt; if(nt<=0){ nt=.09; AUDIO.noise(.07,.05,0,600); } } else if(dp<1) dp=Math.max(0,dp-dt*.12);
-      c.position.set((Math.random()-.5)*.002*(on?1:0),1.05,.235-.2*dp); shove(); bar.style.width=dp*100+'%'; return dp>=1; });
-    T.classList.remove('on'); SFX.play('cube_lock',{at:W(V(0,1.05,0)),vol:1}); FX.shake(.25,.03); AUDIO.tone(220,.3,'sine',.06,0,180); this.boost=2; S.phase='cut'; goal('');
+    /* 5.5 사용자 : 플레이가 너무 길다 — 뚜껑만 올리면 손이 큐브를 넣고 바로 점화된다 (맞추기 · 밀어 넣기 · 바퀴 · 점화 막대 없앰) */
+    const c=this.cube, L=this.hand; if(L) WORLD.attach(L.g); G.attach(c); const c0=c.position.clone(), q0=c.quaternion.clone(), q1=new THREE.Quaternion(), base=V(0,1.05,.235);
+    const palm=()=>{ if(!L) return; const hp=W(c.position.clone().add(V(-.1,-.02,-.01))); HANDS.put(L,hp,V(0,1,0),HANDS.shoulder('L').sub(hp).addScaledVector(D(V(-1,0,0)),.25)); };
+    await over(.6,e=>{ c.position.lerpVectors(c0,base,e); c.quaternion.copy(q0).slerp(q1,e); palm(); });
+    await over(.45,e=>{ c.position.set(0,1.05,.235-.2*e*e); palm(); });
+    SFX.play('cube_lock',{at:W(V(0,1.05,0)),vol:1}); FX.shake(.25,.03); AUDIO.tone(220,.3,'sine',.06,0,180); this.boost=2;
     if(L){ await HANDS.exit(L,.45); this.hand=null; }
-    // (4) 잠금 바퀴 : 시계 방향으로 한 바퀴 반
-    const wh=p.wheel, Rh=HANDS.make('R','open'), rim=a=>W(V(.27+Math.cos(a)*.065,1.05+Math.sin(a)*.065,.19)); let phi=Math.PI*.5; await HANDS.enter(Rh,WORLD,rim(phi).add(D(V(0,0,.1))),D(V(0,0,1)),.5); HANDS.pose(Rh,'grip',.15);
-    /* 5.4 사용자 : 손이 바퀴와 함께 360° 돌아 팔까지 비틀렸다 → 바퀴 테의 손잡이를 쥔 손은 방향을 그대로 두고 자리만 원을 따라 돈다 (크랭크 돌리듯) */
-    const gX=D(V(0,1,0)), gZ=()=>HANDS.shoulder('R').sub(rim(phi)).addScaledVector(D(V(0,-1,0)),.15); await HANDS.to(Rh,rim(phi),gX,.25,gZ());
-    const wu=document.createElement('div'); wu.id='wheelui'; wu.innerHTML='<button data-d="-1" aria-label="시계 반대 방향">↺</button><button data-d="1" aria-label="시계 방향">↻</button>'; document.body.appendChild(wu); let hold=0; wu.querySelectorAll('button').forEach(b=>{ b.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); hold=+b.dataset.d; }); ['pointerup','pointerleave','pointercancel'].forEach(n=>b.addEventListener(n,()=>hold=0)); });
-    const el=$('#c'), ctr=()=>{ const n=W(V(.27,1.05,.16)).project(camera); return [(n.x+1)/2*innerWidth,(1-n.y)/2*innerHeight]; }, ang=e=>{ const [x,y]=ctr(); return Math.atan2(e.clientY-y,e.clientX-x); };
-    let last=null, pend=0; const dn=e=>{ if(!TALK.on) last=ang(e); }, mv=e=>{ if(last===null) return; const a=ang(e), d=Math.atan2(Math.sin(a-last),Math.cos(a-last)); last=a; pend=clamp(pend+d,-.9,.9); }, up=()=>last=null;
-    el.addEventListener('pointerdown',dn); addEventListener('pointermove',mv); addEventListener('pointerup',up); addEventListener('pointercancel',up);
-    goal(byDevice('잠금 바퀴를 시계 방향(↻)으로 돌린다 — 둥글게 끌기 또는 D','잠금 바퀴를 시계 방향(↻)으로 — 둥글게 끌어 돌린다')); S.phase='play'; const TT=Math.PI*3; let t=0, warn=0, ck=0;
-    await until(dt=>{ const key=((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0)||hold; if(key) pend=clamp(pend+key*3*dt,-.3,.3); const sp=2.4*dt, st=clamp(pend,-sp,sp); pend-=st; pend*=1-Math.min(1,dt*1.5);
-      let nt=t+st; warn-=dt; if(nt<-.15){ nt=-.15; if(warn<=0){ warn=1.4; AUDIO.noise(.2,.15,0,200); toast('반대쪽이다 — 시계 방향(↻)으로',1400); } } nt=Math.min(nt,TT); const dA=nt-t; t=nt;
-      wh.rotation.z-=dA; phi-=dA; HANDS.put(Rh,rim(phi),gX,gZ()); ck+=Math.abs(dA); if(ck>.45){ ck=0; AUDIO.tone(120,.05,'square',.04); } return t>=TT; });
-    el.removeEventListener('pointerdown',dn); removeEventListener('pointermove',mv); removeEventListener('pointerup',up); removeEventListener('pointercancel',up); wu.remove(); window.dragHook=()=>{};
-    S.phase='cut'; goal(''); AUDIO.noise(.3,.25,0,1500); AUDIO.tone(90,.4,'square',.06); FX.shake(.2,.03); p.led.material=this.mats().amber; await HANDS.exit(Rh,.4);
-    await TALK.say([VGC('큐브 고정 확인. 점화 회로 연결.'),VGC('점화 막대가 초록 칸에 들었을 때 놓으십시오. 너무 세면 노심이 튕겨 냅니다.')]);
-    // (5) 점화 : 누르고 있다가 초록 칸에서 놓는다 — 원자로가 그만큼 밝아진다
+    // 잠금 바퀴가 스스로 돌고 → 점화
     const glow=this.cl2||(this.cl2=new THREE.PointLight(0x58e8ff,0,14,1.4)); glow.position.set(this.C.x,2.4,this.C.z); if(!glow.parent) WORLD.add(glow);
-    T.querySelector('.k').textContent='노심 점화'; T.querySelector('u').style.display=''; btn.textContent='누르고 있기 · 점화'; msg.textContent=''; T.classList.add('on');
-    goal(byDevice('점화 — 누르고 있다가 초록 칸에서 놓는다 (또는 스페이스)','점화 — [누르고 있기], 초록 칸에서 놓는다')); S.phase='play'; let e=0, was=false, done=false; nt=0; press=false;
-    await until(dt=>{ const on=press||keys.Space; if(on){ e+=dt*(.3+.3*e); nt-=dt; if(nt<=0){ nt=.06; AUDIO.tone(60+160*e,.07,'sawtooth',.04); } FX.shake(.002+.004*e,.1); this.boost=2+e*2; msg.textContent='';
-        if(e>=1){ e=.2; AUDIO.noise(.5,.35,0,600); FX.flash('#9ff8ff',300); FX.shake(.4,.05); msg.textContent='과부하 — 노심이 튕겨 냈다. 다시'; press=false; keys.Space=false; was=false; return false; } }
-      else if(was){ if(e>=.72&&e<=.9) done=true; else { msg.textContent=e<.72?'출력이 모자란다':'너무 셌다 — 식혔다가 다시'; e=e>.9?.4:e; } } else e=Math.max(0,e-dt*.15);
-      was=on; glow.intensity=e*3.2; bar.style.width=e*100+'%'; T.classList.toggle('in',e>=.72&&e<=.9); return done; });
-    T.classList.remove('on'); setTimeout(()=>T.remove(),400); ['pointerup','pointercancel'].forEach(n=>removeEventListener(n,pu)); S.phase='cut'; goal('');
+    const wh=p.wheel, w0=wh?wh.rotation.z:0; p.led.material=this.mats().amber; await TALK.say([{...VGC('큐브 고정 확인. 점화합니다.'),auto:1600}]);
+    { let nt=-1; await over(1.6,(e,k)=>{ if(wh) wh.rotation.z=w0-e*Math.PI*3; glow.intensity=e*3.2; this.boost=2+e*2; FX.shake(.002+.004*e,.1); const st=Math.floor(k*22); if(st>nt){ nt=st; AUDIO.tone(60+160*e,.07,'sawtooth',.04); } }); }
     // 점화!
     f.ignited=true; p.led.material=this.mats().green; SFX.play('reactor_up',{vol:1}); AUDIO.tone(55,4,'sawtooth',.08,0,40); FX.flash('#bff8ff',600); FX.shake(1.2,.03);
     await over(2.2,e=>{ glow.intensity=3.2+e*4; this.boost=4-e*2; }); this.lights.forEach(l=>l.intensity=0); GAME.lightsOn(); await over(1.2,e=>glow.intensity=7.2-e*5.2);

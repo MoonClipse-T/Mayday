@@ -6,7 +6,7 @@
    ④ 5.0 사용자 : 미션으로 — ① 기관실 문을 연다 (출입 인증 LIGHT) ② 원자로를 살핀다 → 점화 소켓의 큐브는 이미 다 탔다 → 연구실 시료 보관함의 예비 큐브 (남은 애벌레를 모두 없앤다)
       ③ 예비 큐브를 점화 소켓에 → 점화 — 불이 들어오는 순간 정전 · 성체 등장 (숨기 · VEGA 18 Hz 추적) (scenes/reactor.js · atrox4.js)
       애벌레는 권총 세 발 · 세 번 물리면 그 미션의 처음부터 · 성체는 한 번
-   ⑤ 라운지 배터리 → 함교 홀로 : 항로(레아의 시 · 성운 · 성단 5고개) → 사흘 뒤 웜홀 앞 → 풍선 팽창 · 우리 은하 속 태양 자리 → 식당 산소통 → 에어록 폭파(MAYDAY 미끼 · 생명줄) → 웜홀 (scenes/atrox4.js)
+   ⑤ 라운지 배터리 → 함교 홀로 : 항로(레아의 시 · 성운 · 성단 5고개) → 주름길로 한 번에 웜홀 앞 → 풍선 팽창 · 우리 은하 속 태양 자리 → 식당 산소통 → 에어록 폭파(MAYDAY 미끼 · 생명줄) → 웜홀 (scenes/atrox4.js)
    1부(회의 → 발사 → 웜홀 → 1호를 찾기까지)는 scenes/part1.js (index.html)
    저장 지점 : 미션마다 (GAME.cp) · 제작용 바로 가기 atrox.html?s=cockpit(도킹) · board · lea · pass · core · hunt(미션 1) · engine(다 탄 큐브) · labcube(연구실) · reactor(점화) · blackout · battery · route · balloon · galley · blowout · stalk
    ============================================================ */
@@ -28,7 +28,7 @@ const LEAH_WEAR={grime:[.5,.46,.42],desat:.45,matte:true,blobs:[[.5,.66,.82,.075
   [.03,.56,.5,.06,'b'],[.97,.56,.5,.06,'b'],[.1,.56,.5,.06,'o'],[.9,.56,.5,.06,'o'],[.5,.92,.85,.05,'o'],[.56,.9,.9,.035,'b'],[.5,.8,.5,.09,'o'],[.5,.5,.2,.1,'o']]};
 
 const GAME={part:2, cp:null,
-  stages:['cockpit','board','lea','pass','core','hunt','engine','labcube','reactor','blackout','battery','route','balloon','galley','blowout','wormhole','home','stalk'],
+  stages:['cockpit','board','lea','pass','core','hunt','engine','labcube','reactor','blackout','battery','route','balloon','galley','blowout','isolate','wormhole','home','stalk'],
   // 시작 화면 : 변광성 곁에서 도는 죽은 1호를 밖에서 본다 (도킹 장면을 그대로 쓴다)
   async title(){ await FLIGHT.build(); const c=new THREE.Vector3(), G=FLIGHT.G; FLIGHT.rig.visible=false; const zf=FLIGHT.hb.min.z; let t=0; const lamp=new THREE.SpotLight(0xe8f0ff,1.1,260,.3,.7,1); WORLD.add(lamp,lamp.target);
     TICK.push(dt=>{ if(S.phase!=='title'){ lamp.intensity=0; return; } t+=dt; G.rotation.z+=dt*FLIGHT.W; c.set(62+Math.sin(t*.05)*8,14,zf-34); camera.position.copy(c); camera.lookAt(12,0,zf+58); lamp.position.copy(c); lamp.target.position.set(0,0,zf+30+Math.sin(t*.3)*24); }); },
@@ -94,6 +94,7 @@ const GAME={part:2, cp:null,
     if(key==='wormhole') return A3.wormhole(); if(key==='home') return A3.home();      // 4.36 : 바깥 장면은 배를 싣지 않는다
     if(key==='power') key='engine';      // 4.43 : 배전반 단계는 없어졌다
     if(key==='bridge') key='route'; if(key==='lure') key='galley';      // 4.44 : 예전 단계 이름
+    const iso=key==='isolate'; if(iso) key='blowout';      /* 5.5 : 격리 — 산소통을 달고 우주복을 입은 뒤(생명줄 고리부터) */
     const AT=['board','lea','pass','core','hunt','engine','labcube','reactor','blackout','battery','route','balloon','galley','blowout'], at=key==='stalk'?8:AT.indexOf(key);
     if(at>=1) Object.assign(f,{chip:true,lockSeen:true}); if(at>=2) Object.assign(f,{cryoOpen:true,leahFound:true,card:true}); if(at>=3) Object.assign(f,{swiped:true,bridgeOpen:true});
     if(at>=4) Object.assign(f,{coreIn:true,argo:true,login:true,vega:true}); if(at>=5) Object.assign(f,{engIn:true,engSeen:true});      // 4.34 : 중앙 컴퓨터
@@ -111,7 +112,7 @@ const GAME={part:2, cp:null,
     Object.assign(f,{hunted:true}); LARVA.on=false; LARVA.hosts.forEach(h=>h.done=true);
     if(key==='stalk'){ warp(27,7,Math.PI); return this.sandbox(); }
     // 5.0 : 점화 뒤 (scenes/atrox4.js) — 단계마다 깃발 · 정전 뒤로는 어둠과 손전등
-    const k2=AT.indexOf(key); if(k2>=9) Object.assign(f,{blackout:true,holoDead:true}); if(k2>=10) Object.assign(f,{battery:true,mods:['cube','battery']}); if(k2>=11) Object.assign(f,{routed:true,arrived:true}); if(k2>=12) f.balloon=true; if(k2>=13) f.tank=true;
+    const k2=AT.indexOf(key); if(k2>=9) Object.assign(f,{blackout:true,holoDead:true}); if(k2>=10) Object.assign(f,{battery:true,mods:['cube','battery']}); if(k2>=11) Object.assign(f,{routed:true,arrived:true}); if(k2>=12) f.balloon=true; if(k2>=13) f.tank=true; if(iso){ f.charged=true; HELMET.on(true); }
     if(k2>=9){ f.power=false; f.dark=true; LIGHTS.apply(); $('#torch').classList.add('deep'); GUN.setLamp(true); STORY.torch(1); } else { f.power=true; this.lightsOn(); }
     if(key==='blackout') warp(63.3,4.6,0); else if(key==='battery') warp(57,10.5,Math.PI/2); else if(key==='route'||key==='balloon') warp(0,5,Math.PI); else if(key==='blowout') warp(44,10.5,-Math.PI/2); else warp(-1,2,Math.PI/2);
     return A4.go(); },

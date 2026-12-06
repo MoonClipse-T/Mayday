@@ -73,7 +73,7 @@ const HIDE={in:null,spots:[],seen:false,busy:false,
     g.font='700 64px "IBM Plex Sans KR","Malgun Gothic",sans-serif'; g.textBaseline='middle'; g.fillText('방호복',230,84); g.font='600 34px "IBM Plex Mono",monospace'; g.fillText('HAZMAT · RAD',232,150);
     const t=new THREE.CanvasTexture(cv); t.encoding=THREE.sRGBEncoding; const sg=new THREE.Mesh(new THREE.PlaneGeometry(.9,.45),new THREE.MeshStandardMaterial({map:t,roughness:.6})); sg.position.set(0,1.78,.36); o.add(sg); },
   add(s){ const [a,b,c]=this.SIZE[s.kind], pk=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),PICK); const f=this.front(s,s.kind==='duct'?.25:0); pk.position.set(f.x,(s.kind==='duct'?s.o.position.y:floorAt(s.x,s.z))+b/2+(s.kind==='pod'?.4:0),f.z); pk.rotation.y=s.kind==='pod'?0:s.yaw; WORLD.add(pk); s.pick=pk;
-    s.zone=SHIP.zoneAt(f.x,f.z); s.name=s.kind==='locker'?(this.LOCKNAME[s.zone]||'옷장')+' — 들어가 숨는다':this.NAME[s.kind]; interact(pk,s.name,()=>this.enter(s),{range:2.5,enabled:()=>!this.in&&!this.busy}); this.spots.push(s); },
+    s.zone=SHIP.zoneAt(f.x,f.z); s.name=s.kind==='locker'?(this.LOCKNAME[s.zone]||'옷장')+' — 들어가 숨는다':this.NAME[s.kind]; interact(pk,s.name,()=>this.enter(s),{range:2.5,enabled:()=>!this.in&&!this.busy&&!s.off});      /* 5.5 : s.off — 같은 자리의 다른 일(에어록 우주복 입기)이 먼저 */ this.spots.push(s); },
   // 문 · 뚜껑 : 경첩을 축으로
   // open : true 다 열기 · false 닫기 · 숫자 그만큼 (실험대 문은 틈을 남긴다) · 샤워 부스 문은 옆으로 민다
   doors(s,open,dur=.6){ const my=s.da=(s.da||0)+1; return new Promise(res=>{ let k=0; const lid=!!s.lid, sl=!!s.door, a0=sl?s.door.position.x:lid?-s.lid.rotation.x:s.dr?s.dr.rotation.y:0;
@@ -89,7 +89,7 @@ const HIDE={in:null,spots:[],seen:false,busy:false,
   n:0, at:null, step(id,f){ return id!==this.n?new Promise(()=>{}):f().then(()=>id===this.n?undefined:new Promise(()=>{})); },
   async enter(s){ if(this.in||this.busy) return; this.busy=true; P.free=false; ME.setCrouch(false); const id=++this.n; this.at=s; const cam=(t,d)=>this.step(id,()=>camTo(t,d)), door=(...a)=>this.step(id,()=>this.doors(...a));
     // 들어가는 걸 성체가 봤나 (보는 앞에서 숨으면 들킨다)
-    this.seen=BEAST.list.some(b=>!b.duct&&b.wrap.visible&&BEAST.sees(b));
+    this.seen=BEAST.list.some(b=>!b.duct&&b.wrap.visible&&BEAST.sees(b))||typeof STALK!=='undefined'&&STALK.on&&STALK.state==='attack'&&STALK.lost<2.5;      /* 5.5 : 숨기 직전에 들켰어도 (쫓기다 눈을 피한 지 2.5 초 안) */
     const out=this.front(s,1.05);
     if(s.kind==='locker'){
       await cam({x:out.x,z:out.z,yaw:this.yawFace(s.x,s.z,out),pitch:0,eye:1.66},.5);
