@@ -256,7 +256,13 @@ addEventListener('keydown',e=>{ if(typeof LARVA!=='undefined'&&LARVA.grab&&(e.co
 // rate : 숨 빠르기 (1 = 보통 · 4.26 — 놀라거나 산소가 모자라면 헐떡인다 · BELT.pant)
 // 이어서 하기 (4.26) : 장면이 시작될 때마다 그 장면 이름을 이 기기에 적어 둔다 — 새로 고침해도 그 장면부터 (main.js)
 const SAVE={key:()=>'mayday.cp'+(typeof GAME!=='undefined'?GAME.part:1), at(k){ try{ localStorage.setItem(this.key(),k); }catch(_){} }, get(){ try{ return localStorage.getItem(this.key()); }catch(_){ return null; } }, clear(){ try{ localStorage.removeItem(this.key()); }catch(_){} }};
+/* 5.6 사용자 : 우주복을 입어도 헬멧 느낌이 보이지 않았다 (어두운 1호 안에서 검은 테만으로는 안 보인다)
+   → 빛을 받는 헬멧 테 · 푸른 바이저 유리 · 숨 쉴 때마다 아래쪽에 김이 서렸다 걷힌다 · 왼쪽 위 슈트 압력 (실제 EVA 우주복 29.6 kPa 순수 산소) · 맞으면 유리에 금 (crack)
+   on(k) : 장갑도 같이 (HANDS.suit — 권총 손 · 손전등 손도 흰 장갑으로) */
 const HELMET={is:false,t:0,rate:1,
-  tick(dt){ if(!this.is) return; this.t-=dt*this.rate; if(this.t<=0){ this.t=3.4; SFX.play('breath',{vol:Math.min(1,.5+.16*(this.rate-1))}); } },
-  on(k){ const e=FXEL('helmet'); if(k&&!e.firstChild) e.innerHTML='<div class="rim"></div><div class="glare"></div><div class="hud">EVA 우주복 · 산소 100 %<div class="o2"><i style="width:100%"></i></div></div>';
-    e.classList.toggle('on',!!k); this.is=!!k; this.t=1; this._f=this._f||(dt=>this.tick(dt)); if(k&&!TICK.includes(this._f)) TICK.push(this._f); } };
+  tick(dt){ if(!this.is) return; this.t-=dt*this.rate; if(this.t<=0){ this.t=3.4; SFX.play('breath',{vol:Math.min(1,.5+.16*(this.rate-1))}); const e=FXEL('helmet'); e.classList.add('fog'); clearTimeout(this._fg); this._fg=setTimeout(()=>e.classList.remove('fog'),900); } },
+  on(k){ const e=FXEL('helmet'); if(k&&!e.firstChild) e.innerHTML='<div class="visor"></div><div class="fogb"></div><div class="rim"></div><div class="edge"></div><div class="glare"></div><div class="glare g2"></div><div class="crk"></div><div class="tl">SUIT 29.6 kPa · O₂ 100 % · CO₂ 0.1 %</div><div class="hud">EVA 우주복 · 산소 100 %<div class="o2"><i style="width:100%"></i></div></div>';
+    e.classList.toggle('on',!!k); if(!k) e.classList.remove('cracked'); this.is=!!k; this.t=1; this._f=this._f||(dt=>this.tick(dt)); if(k&&!TICK.includes(this._f)) TICK.push(this._f); this.suit(k); },
+  crack(){ if(this.is) FXEL('helmet').classList.add('cracked'); },
+  suit(k){ if(typeof HANDS==='undefined'||!HANDS.src) return; HANDS.suit=!!k; let a=null; HANDS.src.traverse(o=>{ if(o.isMesh&&o.material.name==='arms') a=o.material; }); const g=HANDS.glove();
+    if(typeof GUN!=='undefined'&&GUN.held) GUN.held.traverse(o=>{ if(o.isMesh&&(o.material===a||o.material===g)) o.material=k?g:a; }); } };

@@ -10,25 +10,25 @@
      실험대 수납장(bench.glb · 연구실) : 무릎을 꿇고 아래 문 둘을 열고 → 기어 들어가 → 문을 거의 닫는다 — 문틈으로 내다본다
      제염 샤워 부스(shower.glb · 연구실) : 서리 유리문을 옆으로 밀고 → 들어가 돌아서 → 닫는다 — 뿌연 유리 너머 그림자만 보인다
      배관 틈(pipes.glb · 기관실 — Sketchfab 배관 묶음) : 옆으로 몸을 비틀어 배관과 벽 사이로 → 배관 사이 틈으로 본다
-     우주복 걸이(suits.glb · 에어록 — Sketchfab Spacesuit) : 걸린 우주복 둘을 헤치고 그 뒤 벽에 붙는다 — 우주복 사이로 본다 (우주복이 흔들린다)
+     우주복함(suitlocker.glb · 에어록 동쪽 벽 — 5.6 blender/22_우주복함.blend · tools/build_suitlocker.py) : 우주복 둘 사이를 헤치고 함 뒤판에 붙는다 — 우주복 사이로 본다 (입고 나면 한 벌만 남는다)
      방호복 보관함(기관실) : 옷장 모양이지만 노란 칠 · 방사능 표지
    규칙 (scenes/stalk.js 의 성체) : 성체가 '보기 전에' 숨으면 못 찾는다 — 앞을 지나가다 사라진다 · 보는 앞에서 숨으면 끌어낸다 (숨 참기는 없앴다 — 숨으면 산다)
    ============================================================ */
 'use strict';
 const HIDE={in:null,spots:[],seen:false,busy:false,
   NAME:{locker:'옷장 — 들어가 숨는다',bed:'침대 — 밑으로 기어 들어가 숨는다',crate:'화물 상자 — 들어가 뚜껑을 닫는다',pod:'동면 캡슐 — 들어가 눕는다',duct:'환기 덕트 — 엎드려 들어가 숨는다',
-    bench:'실험대 수납장 — 기어 들어가 문을 닫는다',shower:'제염 샤워 부스 — 들어가 문을 닫는다',pipes:'배관 틈 — 몸을 비틀어 들어간다',suits:'우주복 걸이 — 우주복 뒤에 숨는다'},
+    bench:'실험대 수납장 — 기어 들어가 문을 닫는다',shower:'제염 샤워 부스 — 들어가 문을 닫는다',pipes:'배관 틈 — 몸을 비틀어 들어간다',suits:'우주복함 — 우주복 사이에 숨는다'},
   LOCKNAME:{engine:'방호복 보관함'},
   // 방마다 (1호 좌표) — 벽에 등을 대고 (BACK : 그 물건의 원점에서 등판까지), 침대 · 상자는 빈 바닥에 (상자도 벽이 가까우면 등을 댄다)
   LOCK:[[58.5,-.6]],                                                  // 기관실 방호복 보관함 (노란 칠 · 방사능 표지)
-  WALLED:[['pipes',56.1,16.8],['bench',44.5,1.4],['shower',32.6,5.2],['suits',51.3,6.4]],      // 기관실 배관 틈 · 연구실 실험대 · 제염 샤워 · 에어록 우주복 걸이 (동면 구역은 캡슐 둘)
-  BACK:{pipes:.6,bench:.44,shower:.6,suits:.6},
+  WALLED:[['pipes',56.1,16.8],['bench',44.5,1.4],['shower',32.6,5.2],['suits',51.3,7.4]],      // 기관실 배관 틈 · 연구실 실험대 · 제염 샤워 · 에어록 우주복 걸이 (동면 구역은 캡슐 둘)
+  BACK:{pipes:.6,bench:.44,shower:.6,suits:.3},
   // 벽 환기 덕트 : 중앙 복도 넷 · 함교 둘 · 라운지 둘 · 기관실 둘
   DUCT:[[6.5,10.9],[21,11.2],[33,9.9],[44.5,11.2],[-4.6,5],[4.6,-.4],[10.8,15],[30.2,19],[61.2,-.6],[60,21.4]],
   BEDS:[[11.2,-5.4],[17.2,-5.4]],                                       // 의무실 침대 (라운지에 병원 침대는 두지 않는다)
   CRATE:[[36.5,1.6],[57,1.6],[69,19.6],[27.5,25.4],[4.6,6.4],[16.5,-1.5]],
   PODS:['L4','R3'],
-  async setup(){ this.spots=[]; this.in=null; this.busy=false; const [lk,bd,cr,du,...room]=await Promise.all(['locker','bed','crate','duct','pipes','bench','shower','suits'].map(loadGLB)), RM={pipes:room[0],bench:room[1],shower:room[2],suits:room[3]};
+  async setup(){ this.spots=[]; this.in=null; this.busy=false; const [lk,bd,cr,du,...room]=await Promise.all(['locker','bed','crate','duct','pipes','bench','shower','suitlocker'].map(loadGLB)), RM={pipes:room[0],bench:room[1],shower:room[2],suits:room[3]};
     for(const [x,z] of this.LOCK){ const w=this.wall(x,z); if(!w||SOLID.hit(w.x+Math.sin(w.yaw)*.9,w.z+Math.cos(w.yaw)*.9,.2,1.6,.3)) continue;      // 문 앞이 비어 있어야 들어간다
       const o=lk.clone(true), dl=o.getObjectByName('door_L'), dr=o.getObjectByName('door_R');
       o.position.set(w.x,floorAt(w.x,w.z),w.z); o.rotation.y=w.yaw; WORLD.add(o); LEVEL.solids.push(o);
@@ -36,7 +36,7 @@ const HIDE={in:null,spots:[],seen:false,busy:false,
       this.add({kind:'locker',o,dl,dr,x:w.x,z:w.z,yaw:w.yaw}); }
     // 방마다의 물건 : 벽에 등을 대고 · 앞(들어가는 쪽)이 비어 있어야
     for(const [kind,x,z] of this.WALLED){ const w=this.wall(x,z,2.2,this.BACK[kind]); if(!w) continue; const ws={x:w.x,z:w.z,yaw:w.yaw}, ent=kind==='pipes'?this.local(ws,1.3,.3):this.front(ws,1.0), mid=this.front(ws,.45);
-      if(SOLID.hit(ent.x,ent.z,.2,1.6,.3)||SOLID.hit(w.x,w.z,.2,1.6,.35)||SOLID.hit(mid.x,mid.z,.2,1.6,.3)) continue;      // 들어가는 자리 · 놓일 자리가 비어 있어야
+      if(SOLID.hit(ent.x,ent.z,.2,1.6,.3)||SOLID.hit(w.x,w.z,.2,1.6,kind==='suits'?.18:.35)||SOLID.hit(mid.x,mid.z,.2,1.6,.3)) continue;      // 들어가는 자리 · 놓일 자리가 비어 있어야
       const o=RM[kind].clone(true); o.traverse(m=>{ if(m.isMesh){ m.material=m.material.clone(); m.material.envMapIntensity=.35; if(/glass/i.test(m.material.name)){ m.material.transparent=true; m.material.depthWrite=false; m.material.opacity=/frost/.test(m.material.name)?.55:.25; } } });
       o.position.set(w.x,floorAt(w.x,w.z),w.z); o.rotation.y=w.yaw; WORLD.add(o); LEVEL.solids.push(o);
       const s={kind,o,x:w.x,z:w.z,yaw:w.yaw}; if(kind==='bench'){ s.dl=o.getObjectByName('door_L'); s.dr=o.getObjectByName('door_R'); } if(kind==='shower') s.door=o.getObjectByName('door');
@@ -61,7 +61,7 @@ const HIDE={in:null,spots:[],seen:false,busy:false,
   // 벽 찾기 : 네 방향으로 max m 안의 가장 가까운 막힌 칸 → 그 벽에 등을 대는 자리 · 방향
   wall(x,z,max=1.6,back=.3,y1=.8,y2=1.6){ let best=null; for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) for(let t=.1;t<max;t+=.05){ if(SOLID.hit(x+dx*t,z+dz*t,y1,y2,.04)){ if(!best||t<best.t) best={t,dx,dz}; break; } }
     if(!best) return null; const px=x+best.dx*(best.t-back), pz=z+best.dz*(best.t-back); return {x:px,z:pz,yaw:Math.atan2(-best.dx,-best.dz)}; },      // 앞(+z)이 벽 반대쪽을 본다
-  SIZE:{locker:[1.3,1.6,.8],bed:[2,1.6,1.2],crate:[1.7,1.1,1.05],pod:[1.2,1.5,2.4],duct:[1.2,1,.6],bench:[1.9,1,.9],shower:[1.25,2,1.2],pipes:[2.1,1.8,1],suits:[2.1,1.8,.95]},
+  SIZE:{locker:[1.3,1.6,.8],bed:[2,1.6,1.2],crate:[1.7,1.1,1.05],pod:[1.2,1.5,2.4],duct:[1.2,1,.6],bench:[1.9,1,.9],shower:[1.25,2,1.2],pipes:[2.1,1.8,1],suits:[1.6,1.8,.7]},
   // 물건 안의 자리 → 세계 좌표 (lx : 오른쪽 · lz : 앞 — 앞 = 물건이 바라보는 쪽, 벽 반대)
   local(s,lx,lz){ const c=Math.cos(s.yaw), n=Math.sin(s.yaw); return {x:s.x+lx*c+lz*n,z:s.z-lx*n+lz*c}; },
   // 기관실 보관함 : 노랗게 칠하고 위에 방사능 표지 · 방호복 글
@@ -141,7 +141,7 @@ const HIDE={in:null,spots:[],seen:false,busy:false,
     } else if(s.kind==='suits'){
       // 우주복 걸이 : 우주복 둘 사이를 헤치고 → 뒤 벽에 등을 붙이고 → 돌아서서 우주복 사이로 본다
       await cam({x:out.x,z:out.z,yaw:this.yawFace(s.x,s.z,out),pitch:0,eye:1.66},.5);
-      SFX.play('cloth'); this.sway(s,.12); const inn=this.front(s,-.3); await cam({x:inn.x,z:inn.z,eye:1.6},1.0);
+      SFX.play('cloth'); this.sway(s,.12); const inn=this.front(s,-.12); await cam({x:inn.x,z:inn.z,eye:1.6},1.0);
       await cam({yaw:s.yaw+Math.PI,pitch:0},.6); this.sway(s,.05);
     } else {
       // 동면 캡슐 : 통로 쪽에 서서 → 올라가 눕는다

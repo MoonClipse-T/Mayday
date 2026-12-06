@@ -256,6 +256,16 @@ body.talking #holoui.on{opacity:.35;pointer-events:none}
 #helmet .hud{position:absolute;left:50%;bottom:calc(var(--pad) + 120px);transform:translateX(-50%);font-family:var(--mono);font-size:13px;letter-spacing:.14em;color:#9fd8ff;text-align:center}
 #helmet .o2{width:220px;height:6px;background:rgba(159,216,255,.2);margin:6px auto 0} #helmet .o2 i{display:block;height:100%;background:#9fd8ff}
 #helmet.low .o2 i{background:#ff5a36} #helmet.low .hud{color:#ff5a36}
+/* 5.6 헬멧 : 빛 받는 테 · 푸른 바이저 · 숨 김 · 압력 · 금 */
+#helmet .visor{position:absolute;inset:0;background:radial-gradient(ellipse 75% 70% at 50% 46%,rgba(120,175,220,0) 52%,rgba(110,165,215,.10) 78%,rgba(150,195,235,.16) 100%)}
+#helmet .edge{position:absolute;inset:1vmax;border-radius:50%;box-shadow:0 0 0 2px rgba(160,185,205,.32),0 0 0 7px rgba(30,40,50,.5),inset 0 0 24px rgba(150,190,230,.14)}
+#helmet .glare.g2{left:auto;right:9%;top:16%;width:6%;height:34%;transform:rotate(18deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(220,235,255,.09),rgba(255,255,255,0))}
+#helmet .fogb{position:absolute;left:22%;right:22%;bottom:-6%;height:34%;border-radius:50%;background:radial-gradient(ellipse at 50% 100%,rgba(225,235,245,.26),rgba(225,235,245,0) 70%);opacity:0;transition:opacity 1.6s ease-out}
+#helmet.fog .fogb{opacity:1;transition:opacity .35s ease-in}
+#helmet .tl{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--pad) + 52px);white-space:nowrap;font-family:var(--mono);font-size:11px;line-height:1.6;letter-spacing:.12em;color:rgba(159,216,255,.75)}
+#helmet .crk{position:absolute;inset:0;opacity:0;transition:opacity .08s;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23dfefff' stroke-opacity='.55' stroke-width='.25'%3E%3Cpath d='M70 30 L62 38 L58 37 L51 46 M62 38 L66 47 L63 55 M70 30 L78 26 L84 18 M70 30 L77 36 L86 37 M58 37 L55 31 L49 28'/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat}
+#helmet.cracked .crk{opacity:1}
+@media (max-width:820px){ #helmet .tl{display:none} }
 #thrust{display:none;left:calc(var(--pad) + 30px);right:auto;bottom:calc(var(--pad) + 46px)} #thrust.on{display:flex}
 /* 4.2 · 구조정 비행 · 도킹 계기 (#flight) — 조종석 유리에 비친 듯한 얇은 선 */
 body.flying #act,body.flying #run,body.flying #jump,body.flying #reticle,body.flying #fire,body.flying #crouch{display:none!important}
@@ -639,7 +649,7 @@ canvas.cctvc{filter:grayscale(.82) contrast(1.15) brightness(1.1) sepia(.1)}
 #track.l0 .lv s:first-child{background:#7fc9ad}
 #track.l1{border-color:rgba(255,170,80,.6);color:#ffe0bf} #track.l1 .lv s:nth-child(-n+2){background:#ffaa50}
 #track.l2{border-color:rgba(255,80,60,.85);color:#fff;background:rgba(60,8,6,.75);animation:stalkp .5s infinite alternate} #track.l2 .lv s{background:#ff5a3c}
-#sepbtn{position:fixed;left:50%;bottom:calc(var(--pad) + 18%);transform:translateX(-50%);z-index:30;display:none;min-width:200px;min-height:64px;padding:0 28px;border:2px solid #ff7a2a;border-radius:8px;background:rgba(40,12,2,.82);color:#ffd8b8;font:700 22px var(--sans);letter-spacing:.06em;cursor:pointer;animation:stalkp .7s infinite alternate}
+#sepbtn{position:fixed;left:50%;bottom:calc(var(--pad) + 170px);transform:translateX(-50%);z-index:30;display:none;min-width:200px;min-height:64px;padding:0 28px;border:2px solid #ff7a2a;border-radius:8px;background:rgba(40,12,2,.82);color:#ffd8b8;font:700 22px var(--sans);letter-spacing:.06em;cursor:pointer;animation:stalkp .7s infinite alternate}
 #sepbtn.on{display:block}
 @media (max-width:1180px){ #track{top:calc(var(--pad) + 172px)} }      /* 좁은 화면 : 목표 상자 · 배 지도 아래로 */
 /* ---------- 4.41 단서 카드 (scenes/clues.js) : 왼쪽 아래 카드 묶음 → 손에 든 카드 · 문제 창은 오른쪽으로 비켜 선다 ---------- */
@@ -763,3 +773,25 @@ body #podlock.engpad,body #podlock.engpad.on{left:0;top:0;right:0;bottom:0;width
 #podlock.engpad .rt{padding-top:0}
 @media (orientation:portrait){ body #podlock.engpad{grid-template-columns:1fr 1fr;grid-template-rows:auto} #podlock.engpad .door figure{grid-row:1;height:auto} #podlock.engpad .door figure:last-child{grid-column:2} #podlock.engpad .lt>*,#podlock.engpad .rt{grid-column:1/-1} #podlock.engpad .door img{max-height:38vh} }
 body:has(#podlock.engpad) #clues{display:none}      /* 단서 묶음이 문짝 포스터 그림을 덮지 않게 */
+/* 5.6 생명줄 당기기 : 두 손 번갈아 · 숙이기 — 태블릿에서는 양 엄지로 (왼쪽 · 오른쪽 아래 큰 단추) */
+#pullui{position:fixed;inset:0;z-index:30;pointer-events:none;opacity:0;transition:opacity .3s} #pullui.on{opacity:1}
+#pullui .m{position:absolute;left:50%;top:22%;transform:translateX(-50%);margin:0;min-height:1.4em;font:700 20px var(--sans);color:#ffe2a0;text-shadow:0 0 8px #000,0 0 2px #000;white-space:nowrap}
+#pullui .m.warn{color:#ffb070;animation:stalkp .35s infinite alternate} #pullui .m.bad{color:#ff7a5a} #pullui .m.good{color:#7dffb4}
+#pullui .t{position:absolute;left:50%;top:calc(22% + 40px);transform:translateX(-50%);width:min(420px,60vw);height:10px;background:rgba(4,10,16,.8);border:1px solid rgba(255,178,58,.6)} #pullui .t i{display:block;height:100%;width:0;background:#ffb23a}
+#pullui button{position:absolute;bottom:calc(var(--pad) + 26px);pointer-events:auto;width:118px;height:118px;border-radius:50%;border:2px solid #ffb23a;background:rgba(40,22,4,.72);color:#fff;font:700 20px var(--sans);touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+#pullui button small{font:500 12px var(--mono);color:rgba(255,226,160,.75);letter-spacing:.06em}
+#pullui button:active{background:rgba(255,178,58,.45)} #pullui .L{left:calc(var(--pad) + 26px)} #pullui .R{right:calc(var(--pad) + 26px)}
+#pullui .D{left:50%;transform:translateX(-50%);width:104px;height:84px;border-radius:14px;border-color:#9fd8ff;background:rgba(4,18,30,.72)} #pullui .D.on{background:rgba(159,216,255,.45)}
+body.pulling #hud .ring,body.pulling #stick,body.pulling #fire,body.pulling #crouch,body.pulling #hideout,body.pulling #clues{display:none!important}
+/* 5.6 디자인 점검 (태블릿 1194 × 834) : 조사 안내 · VEGA 알림이 밝은 벽 위에서 읽히지 않았다 → 어두운 받침 · 글자 크게
+   · 18 Hz 추적기가 HP 막대와 겹쳤다 → HP 아래로 · 추격 경고는 그 아래 · 헬멧 압력 표시는 아래 산소 막대 밑으로 */
+#label{padding:5px 12px;border-radius:6px;background:rgba(4,8,12,.62);font-size:16px;color:#f2f4f6}
+#toast{padding:6px 14px;border-radius:6px;background:rgba(4,8,12,.66);font-size:14px;color:#e6ecf0;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+#toast:empty{display:none}
+#track{top:58px} #stalkfx{top:100px}
+@media (max-width:1180px){ #track{top:calc(var(--pad) + 172px)} #stalkfx{top:calc(var(--pad) + 64px)} }
+#helmet .tl{top:auto;bottom:calc(var(--pad) + 96px)}
+body.pulling #helmet .tl{display:none}
+/* 5.6 접근성 점검 (디벗) : 길게 누르면 뜨는 복사 · 저장 말풍선을 막는다 · 사격 · 웅크림 글자를 원 가운데로 */
+body{-webkit-touch-callout:none}
+#fire,#crouch{align-items:center;justify-content:center}

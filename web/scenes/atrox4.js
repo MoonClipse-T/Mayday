@@ -65,7 +65,7 @@ const SKYOBJ={
 // 레아 선장의 항해 일지 — 한 연이 이정표 하나 (정답은 [0])
 const POEM=[
   ['별빛을 삼키는 검은 장막은 아직 건드리지 마라.','갓 태어난 푸른 별들이 드문드문 모여','길을 밝히고 있으니, 그 푸른 점들을 따라라.'],
-  ['푸른 별들이 태어난 요람이 그 곁에 있다.','아기별의 뜨거운 숨결을 받아','제 몸을 스스로 태우는 붉은 파스텔 구름.'],
+  ['푸른 별들이 태어난 요람이 그 곁에 있다.','아기별의 뜨거운 숨결을 받아','그 빛에 들떠 스스로 빛나는 붉은 파스텔 구름.'],
   ['다음 구름은 제 빛이 없다.','곁에 선 별의 빛을 빌려 입고','새벽 하늘처럼 파랗게 번질 뿐.'],
   ['푸른 안개를 지나면, 늙은 별 수십만이','서로를 놓지 못해 둥글게 뭉쳐 있다.','이 하늘에서 가장 오래된 등불.'],
   ['그리고 마지막 — 처음에 피했던 그 검은 장막으로.','별빛 한 점 새어 나오지 않는 그 구름 뒤에','집으로 가는 문이 숨어 있다.']];
@@ -210,7 +210,7 @@ const A4={
       S.phase='cut'; P.free=false; goal(''); await this.seat(); AUDIO.tone(300,.08,'square',.04); await sleep(300); AUDIO.tone(200,.2,'square',.04);
       await TALK.say([VGC('…홀로 장치가 켜지지 않습니다. 배전이 끊겨 함교에 전기가 오지 않습니다.'),I('그럼 계산은?'),VGC('홀로 장치는 배터리로도 돕니다. 라운지 쪽에 예비 배터리가 있다는 기록이 있습니다.'),I('라운지… 저게 돌아다니는 복도를 지나서.')]);
       f.holoDead=true; await camTo({eye:1.66,pitch:0},.4); S.phase='play'; P.free=true; }
-    const cs=A3.caseAt('battery','라운지',25.3,19.6,'예비 배터리',this.battMesh(),{bare:true,my:.09,r:.25,ry:.7}); goal('라운지 — 예비 배터리를 찾아 가져온다');      // 시신 곁 바닥 — 옮기다 놓친 것
+    const cs=A3.caseAt('battery','라운지',25.3,19.6,'예비 배터리',this.battMesh(),{bare:true,my:.09,r:.25,ry:.7}); goal('라운지 — 예비 배터리를 찾아 가져온다 (왼쪽 위 배 지도의 라운지 · 중앙 복도에서 들어간다)');      // 시신 곁 바닥 — 옮기다 놓친 것
     if(!(f.mods||[]).includes('battery')){ for(;;){ await STORY.wait(cs.pick,'집는다 · 예비 배터리',{range:2.3}); if(this.busy()){ toast('지금은 안 된다 — 저것부터',2200); await sleep(1200); continue; } break; }
       await A3.take(cs); GAME.save(P.x,P.z,P.yaw,async()=>{ if(STALK.on) STALK.reset(20); }); }
     for(;;){ await STORY.at(this.nav(),'꽂는다 · 예비 배터리','함교로 — 홀로 장치에 배터리를 꽂는다 (함교 정면 조종석)',{range:2.6,up:.3}); if(this.busy()){ toast('지금은 안 된다 — 저것부터',2200); await sleep(1200); continue; } break; }
@@ -273,6 +273,7 @@ const A4={
     s.cv.addEventListener('pointerup',e=>{ const d=down; down=null; if(!d||TALK.on) return; if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>8||performance.now()-d.t>600) return; if(stk.length>=want) return;
       const h=s.ray(e).intersectObject(ball)[0]; if(!h) return; const n=ball.worldToLocal(h.point.clone()).normalize();
       if(stk.some(o=>o.n.angleTo(n)<.42)) return s.msg('조금 떨어뜨려 붙이자');
+      if(stk.length===2&&Math.abs(stk[0].n.angleTo(n)-stk[0].n.angleTo(stk[1].n))<.35) return s.msg('우리 은하까지의 거리가 A 와 비슷하다 — 더 가깝게, 또는 더 멀리 붙이자');      /* 5.6 점검 : A · B 거리가 비슷하면 늘어난 거리 차가 0.1 cm 쯤이라 비교가 안 됐다 */
       const i=stk.length, c=A3.cv(128,128), g=c.getContext('2d'); g.fillStyle=i?'#ffd84a':'#4aa8ff'; g.beginPath(); g.arc(64,64,60,0,7); g.fill(); g.fillStyle=i?'#4a3500':'#fff'; g.textAlign='center'; g.font=A3.font(800,i?64:40); g.fillText(i?LB[i]:'우리',64,i?86:78);
       const m=new THREE.Mesh(new THREE.CircleGeometry(.085,28),new THREE.MeshBasicMaterial({map:A3.tex(c),polygonOffset:true,polygonOffsetFactor:-2})); m.position.copy(n).multiplyScalar(1.004); m.quaternion.setFromUnitVectors(V3(0,0,1),n); ball.add(m);
       stk.push({n,m,l:lab(i?LB[i]:'우리 은하')}); m.scale.setScalar(1/R); AUDIO.tone(700,.05,'square',.03); s.msg(''); });
@@ -282,8 +283,8 @@ const A4={
       marks.forEach(([e,a])=>{ const w=a.localToWorld(a.userData.mid.clone()), [x,y]=s.px(w), front=w.clone().sub(B.position).dot(C.position.clone().sub(w))>0; e.style.cssText='left:'+x+'px;top:'+(y+16)+'px;opacity:'+(front?1:.25); }); });
     await until(()=>stk.length>=want); await sleep(500);
     s.aside.querySelector('.todo').innerHTML='② 이 모형에서 무엇이 무엇을 나타낼까?';
-    await SIM.ask(s,'풍선에 붙인 스티커는 실제 우주에서 무엇일까?',v=>v.includes('은하'),'예 : ○○');
-    await SIM.ask(s,'그러면 스티커가 붙은 풍선의 고무막(표면)은 무엇일까?',v=>/우주|공간/.test(v),'예 : ○○');
+    await SIM.ask(s,'풍선에 붙인 스티커는 실제 우주에서 무엇일까?',v=>v.includes('은하')&&!/아니|않|없/.test(v),'예 : ○○');
+    await SIM.ask(s,'그러면 스티커가 붙은 풍선의 고무막(표면)은 무엇일까?',v=>/우주|공간/.test(v)&&!/우주선|아니|않/.test(v),'예 : ○○');
     // 처음 거리 : VEGA 가 줄자로 잰다 (우리 은하 → 나머지)
     const n0=stk[0].n, rest=stk.slice(1).map(o=>({o,a:n0.angleTo(o.n),k:.9+Math.random()*.2})).sort((p,q)=>p.a-q.a);
     if(rest[1]&&rest[1].a*rest[1].k<rest[0].a*rest[0].k) rest[1].k=rest[0].k;      /* 5.5 사용자 : 실제 고무막은 고르게 늘지 않는다 — 스티커마다 조금씩 다르게 (k) */
@@ -298,10 +299,10 @@ const A4={
     await TALK.say([VGC('반지름 20 cm. 다시 재겠습니다.')]); table2(true); await sleep(600);
     await TALK.say([VGC('늘어난 거리를 보십시오. 고무막이 고르지 않아 딱 맞아떨어지지는 않습니다.')]);
     s.aside.querySelector('.todo').innerHTML='④ 표를 보고 답한다.';
-    await SIM.ask(s,'처음에 우리 은하에서 멀리 있던 은하일수록, 멀어진 거리는 어떻게 되었을까?',v=>/더|많|크|커|빠르|빨리/.test(v)&&/멀|많|크|커|길|늘|빠르|빨리/.test(v)&&!/적|작|짧|같|덜|줄|느리|천천/.test(v),'짧게 쓴다');
+    await SIM.ask(s,'처음에 우리 은하에서 멀리 있던 은하일수록, 멀어진 거리는 어떻게 되었을까?',v=>/더|많|크|커|빠르|빨리|증가/.test(v)&&/멀|많|크|커|길|늘|빠르|빨리|증가/.test(v)&&!/적게|적다|적어|작게|작다|작아|짧|똑같|같다|같아|같이|같게|덜|줄|느리|천천|않|아니/.test(v)      /* 5.6 점검 : '같은 비율로 더 많이' · '상대적으로 더' · '더 증가' 를 틀리게 보던 것 */,'짧게 쓴다');
     await TALK.say([VGC('그렇습니다. 멀리 있던 은하일수록 더 많이 멀어집니다. 어느 스티커에서 보아도 마찬가지입니다.'),
       VGC('이제 실제 우주에 적용합니다. 우리 은하의 빛은 4억 3천만 광년을 달려 여기 왔습니다.'),VGC('적색 편이로 보면, 그 빛이 달려오는 동안 우주는 약 3 퍼센트 커졌습니다.'),
-      VGC('빛이 지나온 길도 오는 동안 조금씩 늘어났으니 — 지금 우리 은하까지의 거리는 약 4억 3천 7백만 광년.'),I('…그 새 7백만 광년이 더 멀어졌다.'),VGC('예. 출구 거리를 그만큼 고칩니다. 이제 방향입니다 — 우리 은하 안에서 어디로 나갈지.')]);
+      VGC('3 퍼센트를 그대로 곱하지는 않습니다. 빛이 막 출발했을 때 지나온 길은 그 뒤로 거의 3 퍼센트 다 늘어났지만, 도착 직전에 지나온 길은 거의 늘지 않았습니다 — 평균하면 그 절반쯤.'),VGC('빛이 지나온 길도 오는 동안 조금씩 늘어났으니 — 지금 우리 은하까지의 거리는 약 4억 3천 7백만 광년.'),I('…그 새 7백만 광년이 더 멀어졌다.'),VGC('예. 출구 거리를 그만큼 고칩니다. 이제 방향입니다 — 우리 은하 안에서 어디로 나갈지.')]);
     await s.close(); },
 
   // 우리 은하 : 태양계 자리를 누른다 (중심에서 반지름의 0.45~0.75 · 원반 위)
@@ -338,65 +339,96 @@ const A4={
     await A3.take(cs); f.tank=true; },
 
   /* ---------- ⑤ 에어록 : 산소통 · 우주복 · 생명줄 · 미끼 · 폭파 ---------- */
+  /* 5.6 사용자 : 산소통이 우주복과 겹쳤다 → 우주복함(동쪽 벽 · hide.js)과 떨어진 해치 옆 벽 거치대에 단다 · 거치대는 처음부터 비어 있다 (어디에 달지 보인다) */
+  TANKS:[[51.46,6.03],[51.46,6.3]],
+  rack(){ if(this._rk&&this._rk.parent) return this._rk; const M=RX.mats(), g=new THREE.Group(); WORLD.add(g); RX.box(.03,.62,.6,M.steel,51.655,.95,6.165,g);
+    const strap=new THREE.MeshStandardMaterial({color:0x1a1c1f,roughness:.7});
+    for(const [x,z] of this.TANKS) for(const y of [.72,1.18]){ const s=new THREE.Mesh(new THREE.TorusGeometry(.108,.012,6,20,Math.PI),strap); s.rotation.set(Math.PI/2,0,-Math.PI/2); s.position.set(x,y,z); g.add(s); RX.box(.1,.03,.02,M.steel,x+.1,y,z,g); }
+    { const cv=A3.cv(256,64), x=cv.getContext('2d'); x.fillStyle='#e0a81c'; x.fillRect(0,0,256,64); x.fillStyle='#111'; x.font=A3.font(800,30); x.textBaseline='middle'; x.fillText('O₂ 거치대 · EVA',12,34);
+      const lb=new THREE.Mesh(new THREE.PlaneGeometry(.36,.09),new THREE.MeshStandardMaterial({map:A3.tex(cv),roughness:.6})); lb.rotation.y=-Math.PI/2; lb.position.set(51.635,1.38,6.165); g.add(lb); }
+    return this._rk=g; },
   ring(){ if(this._ring&&this._ring.parent) return this._ring; const h=RX.ray(50.4,1.1,8.0,-1,0), x=h?h.x+.04:49.2, g=new THREE.Group(); g.position.set(x,1.05,8.05); WORLD.add(g);
     const M=RX.mats(); RX.box(.04,.16,.16,M.steel,0,0,0,g); const t=new THREE.Mesh(new THREE.TorusGeometry(.07,.014,8,20),new THREE.MeshStandardMaterial({color:0xffb23a,metalness:.6,roughness:.4})); t.position.x=.08; t.rotation.y=Math.PI/2; g.add(t);
+    // 카라비너 : 걸고 나면 보인다
+    const cb=new THREE.Mesh(new THREE.TorusGeometry(.04,.008,6,16),new THREE.MeshStandardMaterial({color:0xd8dde2,metalness:.8,roughness:.3})); cb.scale.set(1,1.6,1); cb.position.set(.12,-.06,0); cb.visible=false; g.add(cb); g.clip=cb;
     const pick=new THREE.Mesh(new THREE.BoxGeometry(.5,.6,.5),PICK); pick.position.set(x+.2,1.05,8.05); WORLD.add(pick); g.pick=pick; return this._ring=g; },
+  // 생명줄 : 고리 → 내 손(카메라 앞 아래) — 굵은 주황 끈 (5.6 사용자 : 고리에 걸린 게 보이지 않았다 — 가는 선 한 줄은 일인칭에서 안 보인다)
+  rope(){ const m=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,1,8,1,true),new THREE.MeshStandardMaterial({color:0xff9a1f,roughness:.75,emissive:0x331800})); m.frustumCulled=false; WORLD.add(m);
+    const Y=V3(0,1,0); m.set=(p,q)=>{ const d=q.clone().sub(p), L=Math.max(.01,d.length()); m.position.copy(p).addScaledVector(d,.5); m.scale.set(1,L,1); m.quaternion.setFromUnitVectors(Y,d.divideScalar(L)); }; return m; },
+  // 해치 바로 위 천장 환풍구 — 미끼에 끌려 저것이 여기로 내려온다 (5.6 사용자 : 해치 앞으로 걸어오던 것이 어둠 속에서 잘 보이지 않았다)
+  hvent(){ let v=this._hv; if(!v||!v.mesh.parent){ const x=50.4,z=6.6; let y=2.25; for(let h=1.9;h<4;h+=.05) if(SOLID.hit(x,z,h,h+.05,.25)){ y=h; break; }
+      v=this._hv={x,z,y,open:false}; v.mesh=new THREE.Mesh(new THREE.PlaneGeometry(.95,.95),BEAST.grate); v.mesh.rotation.x=Math.PI/2; v.mesh.position.set(x,y-.03,z); WORLD.add(v.mesh); }
+    v.open=false; v.mesh.material=BEAST.grate; return v; },
   async blowout(){ SAVE.at('blowout'); const f=S.flags, H=A3.HATCH; await this.hunt(20); GAME.save(46,10.5,-Math.PI/2,async()=>{ if(STALK.on) STALK.reset(20); });
     if(!SHIP.doors.airlock.isOpen) await SHIP.doors.airlock.open();
-    A3.hatch(); const tk=this.tankMesh(); tk.position.set(H.x+.62,.95,H.z+.16); tk.visible=!!f.charged; WORLD.add(tk); const tk2=this.tankMesh(); tk2.position.set(H.x+.9,.95,H.z+.16); tk2.visible=!!f.charged; WORLD.add(tk2);
-    if(!f.charged){ const hp=new THREE.Mesh(new THREE.BoxGeometry(1.6,2,.8),PICK); hp.position.set(H.x,1.1,H.z+.5); WORLD.add(hp);
-      for(;;){ await STORY.at(hp,'단다 · 산소통 (연결 해치 걸쇠)','에어록으로 — 연결 해치 걸쇠 옆에 산소통을 단다 (복도 동쪽 끝)',{range:2.4,up:.3}); if(this.busy()){ toast('지금은 안 된다 — 저것부터',2200); await sleep(1200); continue; } break; }
-      STALK.stop(); await A3.hidden(); TRACK.fake={t:'멀다',lv:0}; S.phase='cut'; P.free=false; goal(''); await camTo({x:H.x+.6,z:H.z+1.3,yaw:yawTo(H.x+.75,H.z),pitch:-.25,eye:1.5},.8);
-      for(const t of [tk,tk2]){ const h=HANDS.left('pinch'), at=t.position.clone().add(V3(0,.1,0)), dir=at.clone().sub(camera.getWorldPosition(V3(0,0,0))).normalize(); await HANDS.enter(h,WORLD,at.clone().addScaledVector(dir,-.3),dir,.35); t.visible=true; await HANDS.to(h,at,dir,.2); AUDIO.tone(160,.1,'square',.05); AUDIO.noise(.15,.15,0,800); HANDS.pose(h,'open',.1); await HANDS.exit(h,.3); }
+    A3.hatch(); this.rack(); this.hvent(); const tks=this.TANKS.map(([x,z])=>{ const t=this.tankMesh(); t.position.set(x,.95,z); t.visible=!!f.charged; WORLD.add(t); return t; });
+    const wait=async(m,label,g,o)=>{ for(;;){ S.phase='play'; P.free=true; await STORY.at(m,label,g,o); if(this.busy()){ toast('지금은 안 된다 — 저것부터',2200); await sleep(1200); continue; } break; } S.phase='cut'; P.free=false; goal(''); };
+    if(!f.charged){ const hp=new THREE.Mesh(new THREE.BoxGeometry(.7,1.2,.9),PICK); hp.position.set(51.3,1,6.17); WORLD.add(hp);
+      await wait(hp,'단다 · 산소통 (해치 옆 거치대)','에어록으로 — 연결 해치 옆 빈 거치대에 산소통을 단다 (복도 동쪽 끝)',{range:2.4,up:.3});
+      STALK.stop(); await A3.hidden(); TRACK.fake={t:'멀다',lv:0}; await camTo({x:50.5,z:6.95,yaw:yawTo(51.46,6.17),pitch:-.22,eye:1.55},.8);
+      for(const t of tks){ const h=HANDS.left('pinch'), at=t.position.clone().add(V3(0,.1,0)), dir=at.clone().sub(camera.getWorldPosition(V3(0,0,0))).normalize(); await HANDS.enter(h,WORLD,at.clone().addScaledVector(dir,-.3),dir,.35); t.visible=true; await HANDS.to(h,at,dir,.2); AUDIO.tone(160,.1,'square',.05); AUDIO.noise(.15,.15,0,800); HANDS.pose(h,'open',.1); await HANDS.exit(h,.3); }
       f.charged=true;
-      await TALK.say([VGC('산소통 둘, 걸쇠 옆에 고정. 밸브는 제가 원격으로 깨뜨립니다 — 크리스가 신호를 주십시오.'),{...VGC('R-1 을 떼어 냅니다. 자동 조종으로 물러나 웜홀 앞에서 기다리게 합니다.'),fx:()=>{ THUD(.6); FX.shake(.4,.03); AUDIO.noise(1.2,.1,0,500); }},
-        VGC('분리 완료. 연결 해치 너머는 이제 진공입니다.'),I('해치가 날아가면, 여기 있는 건 전부 빨려 나간다.'),VGC('그래서 우주복과 생명줄입니다. 우주복 걸이 — 그리고 안쪽 문 옆 벽의 고리.')]);
+      await TALK.say([VGC('산소통 둘, 해치 옆에 고정. 밸브는 제가 원격으로 깨뜨립니다 — 크리스가 신호를 주십시오.'),{...VGC('R-1 을 떼어 냅니다. 자동 조종으로 물러나 웜홀 앞에서 기다리게 합니다.'),fx:()=>{ THUD(.6); FX.shake(.4,.03); AUDIO.noise(1.2,.1,0,500); }},
+        VGC('분리 완료. 연결 해치 너머는 이제 진공입니다.'),I('해치가 날아가면, 여기 있는 건 전부 빨려 나간다.'),VGC('그래서 우주복과 생명줄입니다. 우주복함 — 그리고 안쪽 문 옆 벽의 고리.')]);
       await camTo({eye:1.66,pitch:0},.4); }
-    // 우주복 · 생명줄
-    const su=HIDE.spots.find(s=>s.kind==='suits'), sp=new THREE.Mesh(new THREE.BoxGeometry(.9,1.6,.9),PICK); sp.position.set(su?su.x:51.3,1,su?su.z:6.4); WORLD.add(sp);
-    if(!HELMET.is){ if(su) su.off=true; S.phase='play'; P.free=true; await STORY.at(sp,'입는다 · 우주복','우주복을 입는다 — 에어록 우주복 걸이',{range:2.2,up:.3}); if(su) su.off=false;      /* 5.5 사용자 : 숨기와 겹쳐 입을 수 없었다 — 입기 전까지 숨기를 끈다 */ S.phase='cut'; P.free=false; goal(''); SFX.play('cloth'); await fade(true,500); HELMET.on(true); await sleep(500); await fade(false,500); }
-    const rg=this.ring(); S.phase='play'; P.free=true; await STORY.at(rg.pick,'건다 · 생명줄 고리','안쪽 문 옆 벽 고리에 생명줄을 건다',{range:2,up:.2});
-    S.phase='cut'; P.free=false; goal(''); AUDIO.tone(1400,.04,'square',.05); AUDIO.tone(900,.06,'square',.05,.06); THUD(.2);
-    const RP={x:rg.position.x+.55,z:8.05}; const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(0,0,0),V3(0,0,0)]),new THREE.LineBasicMaterial({color:0xffb23a})); WORLD.add(line);
-    const tether=()=>{ const a=rg.position.clone().add(V3(.08,0,0)), b=camera.getWorldPosition(V3(0,0,0)).add(V3(0,-.75,0)); line.geometry.setFromPoints([a,b]); }; TICK.push(tether);
-    this.ringSave=()=>GAME.save(RP.x,RP.z,yawTo(H.x,H.z)); this.ringSave();
+    // 5.6 사용자 : 에어록에서는 아무리 있어도 저것이 오지 않았다 (산소통을 단 뒤 추격을 껐다) → 고리에 걸 때까지 다시 찾아온다
+    await this.hunt(22);
+    // 우주복 : 우주복함에서 한 벌을 꺼내 입는다 → 그 칸이 빈다 · 헬멧 · 장갑
+    const su=HIDE.spots.find(s=>s.kind==='suits'), sp=new THREE.Mesh(new THREE.BoxGeometry(.9,1.6,.9),PICK); sp.position.set(su?su.x:51.37,1,su?su.z:7.4); WORLD.add(sp);
+    if(!HELMET.is){ if(su) su.off=true; await wait(sp,'입는다 · 우주복 (EVA-1)','우주복을 입는다 — 에어록 우주복함',{range:2.2,up:.3}); if(su) su.off=false;      /* 5.5 사용자 : 숨기와 겹쳐 입을 수 없었다 — 입기 전까지 숨기를 끈다 */
+      const s0=su&&su.suits&&su.suits[0], c=s0?s0.getWorldPosition(V3(0,0,0)):V3(51.37,1.9,7.0); await camTo({x:c.x-1.05,z:c.z,yaw:yawTo(c.x,c.z),pitch:-.12,eye:1.6},.6);
+      const hs=[HANDS.make('R','grip'),HANDS.make('L','grip')]; await Promise.all(hs.map((h,i)=>HANDS.enter(h,WORLD,c.clone().add(V3(-.12,-.35,i?.18:-.18)),V3(0,1,0),.5))); SFX.play('cloth');
+      await fade(true,500); hs.forEach(h=>HANDS.remove(h)); if(s0) s0.visible=false; SFX.play('cloth'); await sleep(700); SFX.play('cloth'); HELMET.on(true); AUDIO.noise(.9,.12,0,2600); AUDIO.tone(1500,.05,'square',.04,.9); await sleep(700); await fade(false,600);
+      await TALK.say([{...VGC('우주복 밀폐 확인. 내부 압력 29.6 킬로파스칼, 순수 산소.'),auto:2600}]); await camTo({eye:1.66,pitch:0},.3); }
+    if(su&&su.suits&&su.suits[0]) su.suits[0].visible=false; if(HELMET.is) HELMET.suit(true);      // 입은 채 시작(점검 · 이어 하기)해도 한 벌은 비고 · 장갑
+    // 생명줄 : 왼손이 카라비너를 고리에 건다 — 딸깍 · 끈이 보인다
+    const rg=this.ring(); await wait(rg.pick,'건다 · 생명줄 고리','안쪽 문 옆 벽 고리에 생명줄을 건다',{range:2,up:.2});
+    { const R=rg.position, at=R.clone().add(V3(.14,-.04,0)); await camTo({x:R.x+.75,z:R.z+.15,yaw:yawTo(R.x,R.z),pitch:-.5,eye:1.55},.6);
+      const h=HANDS.left('pinch'); await HANDS.enter(h,WORLD,at.clone().add(V3(.25,-.12,.05)),V3(0,0,1),.4); await HANDS.to(h,at,V3(0,0,1),.25);
+      rg.clip.visible=true; AUDIO.tone(1400,.04,'square',.05); AUDIO.tone(900,.06,'square',.05,.06); THUD(.2); HANDS.pose(h,'open',.1); await sleep(250); await HANDS.exit(h,.35); }
+    const line=this.rope(), tip=V3(0,0,0), tether=()=>{ camera.localToWorld(tip.set(0,-.62,-.18)); line.set(rg.position.clone().add(V3(.12,-.1,0)),tip); }; TICK.push(tether);
+    const RP={x:rg.position.x+.55,z:8.05}; this.ringSave=()=>GAME.save(RP.x,RP.z,yawTo(H.x,H.z)); this.ringSave();
     for(;;){ const ok=await this.lure(RP); if(ok) break; await GAME.died(); }
-    await this.blast();
-    TICK.splice(TICK.indexOf(tether),1); WORLD.remove(line); },
-  // 미끼 : MAYDAY → 덕트에서 떨어져 에어록으로 → 해치 앞에서 냄새를 맡는다 (그때 폭파) → 늦으면 나를 본다
-  async lure(RP){ const H=A3.HATCH, b=await A3.hidden(), id=(this.lid=(this.lid||0)+1), live=()=>id===this.lid;
-    warp(RP.x,RP.z,yawTo(H.x,H.z)); P.eye=1.66; S.phase='play'; P.free=false; P.look=true; ME.setCrouch(false);
-    await TALK.say([{...VGC('MAYDAY 송신 — 에어록 스피커.'),fx:()=>A3.morse(true)},VGC('저것이 해치 바로 앞에 왔을 때 신호를 주십시오. 너무 이르면 비켜 갑니다.')]);
-    goal('저것이 연결 해치 바로 앞에 왔을 때 — [폭파]'); TRACK.start(b); TRACK.fake={t:'가까이 오고 있다',lv:1};
+    TICK.splice(TICK.indexOf(tether),1); WORLD.remove(line);
+    await this.blast(rg); },
+  // 미끼 : MAYDAY → 덕트가 울리며 다가온다 → 해치 바로 위 환풍구에서 거꾸로 내려온다 (그때 폭파) → 늦으면 떨어져 덤빈다
+  async lure(RP){ const H=A3.HATCH, b=await A3.hidden(), id=(this.lid=(this.lid||0)+1), live=()=>id===this.lid, V=this.hvent();
+    warp(RP.x,RP.z,yawTo(H.x,H.z)); P.eye=1.66; P.pitch=.34; S.phase='play'; P.free=false; P.look=true; ME.setCrouch(false);
+    await TALK.say([{...VGC('MAYDAY 송신 — 에어록 스피커.'),fx:()=>A3.morse(true)},VGC('저것은 덕트로 옵니다. 해치 바로 위 환풍구 — 몸이 덕트 밖으로 나오는 순간 신호를 주십시오.')]);
+    goal('해치 위 환풍구에서 저것이 내려오는 순간 — [폭파]'); TRACK.start(b); TRACK.fake={t:'가까이 오고 있다',lv:1};
     const btn=FXEL('sepbtn'); btn.textContent='폭파'; btn.classList.add('on'); let pressed=0; const go=()=>{ pressed++; }, kb=e=>{ if(e.code==='Space'||e.code==='Enter'||e.code==='KeyE'){ e.preventDefault(); e.stopPropagation(); go(); } };
     btn.onclick=go; addEventListener('keydown',kb,true); const clean=()=>{ btn.onclick=null; removeEventListener('keydown',kb,true); btn.classList.remove('on'); };
-    let phase='wait'; this.ph=()=>phase; const near=()=>Math.hypot(b.wrap.position.x-H.x,b.wrap.position.z-(H.z+.5));
-    (async()=>{ await sleep(2600); if(!live()) return; phase='drop'; const v=BEAST.VENTS.find(v=>v.x===48)||BEAST.VENTS[BEAST.VENTS.length-2]; if(!await BEAST.dropFrom(b,v,live)) return; TRACK.fake={t:'아주 가깝다',lv:2}; b.mode='prowl'; phase='walk';
-      await BEAST.go(b,50.43,9.6,{speed:1.1,clip:'walk'}); if(!live()) return; await BEAST.go(b,50.5,6.5,{speed:.85,clip:'walk'}); if(!live()) return;
-      phase='sniff'; BEAST.stop(b); const w=b.wrap.position; b.wrap.rotation.y=Math.atan2(H.x-w.x,H.z-w.z); BEAST.rest(b); SFX.play('beast_growl',{at:w,vol:1}); MORSE.play('MAYDAY',{vol:.08}); await sleep(3400); if(!live()) return;
-      phase='turn'; b.wrap.rotation.y=Math.atan2(P.x-w.x,P.z-w.z); BEAST.play(b,'roar',{once:true,fade:.1}); SFX.play('beast_roar',{at:w}); STING(.6); await sleep(1000); if(live()) phase='lunge'; })();
-    let seen=0; await until(()=>{ if(pressed>seen){ seen=pressed; if(phase==='sniff'||phase==='turn'&&near()<1.6) return true; toast('VEGA — 아직 멉니다. 해치 바로 앞에 올 때',1600); } return phase==='lunge'||!live(); });
+    let phase='duct'; this.ph=()=>phase;
+    (async()=>{ for(let i=0;i<5;i++){ await sleep(i?1000+Math.random()*500:1800); if(!live()) return; SFX.play('vent_rumble',{vol:Math.min(1,.35+i*.15),rate:.8+i*.06}); THUD(.08+i*.06); FX.shake(.2,.005+i*.004);
+        if(i>=3) BLOOD.spray(V3(V.x+(Math.random()-.5)*.6,V.y-.05,V.z+(Math.random()-.5)*.6),5,.35,0x8a8a8a); if(i===3) TRACK.fake={t:'바로 위',lv:2}; }
+      await sleep(700); if(!live()) return; MORSE.play('MAYDAY',{vol:.08});
+      const w=b.wrap.position, top=V.y+3.4, hang=V.y+1.95, yaw=Math.atan2(P.x-V.x,P.z-V.z); BEAST.reset(b); b.mode='idle'; b.duct=false; BEAST.openVent(V); THUD(.8); FX.shake(.5,.05);
+      b.wrap.rotation.set(0,yaw,Math.PI); w.set(V.x,top,V.z); b.wrap.visible=true; b.low=true; BEAST.play(b,'crawl',{fade:0}); if(b.A.crawl) b.A.crawl.timeScale=.35; SFX.play('beast_growl',{at:V3(V.x,V.y,V.z),vol:1});      // 발은 덕트 · 머리는 아래
+      await over(.5,e=>{ if(live()) w.y=lerp(top,top-.6,e); }); if(!live()) return; phase='drop';
+      await over(1.8,e=>{ if(live()) w.y=lerp(top-.6,hang,e); }); if(!live()) return;
+      BEAST.play(b,'roar',{once:true,fade:.1}); SFX.play('beast_roar',{at:w}); STING(.6); FX.shake(.5,.04); await over(1.4,e=>{ if(live()) w.y=hang-Math.sin(e*Math.PI)*.15; }); if(!live()) return;
+      phase='land'; b.wrap.rotation.set(0,yaw,0); w.set(V.x,floorAt(V.x,V.z),V.z); THUD(1); FX.shake(.8,.06); BEAST.play(b,'roar',{once:true,fade:.05}); SFX.play('beast_roar',{at:w}); await sleep(650); if(live()) phase='lunge'; })();
+    let seen=0, early=0; await until(()=>{ if(pressed>seen){ seen=pressed; if(phase==='drop') return true; if(phase==='duct') toast(++early>1?'VEGA — 아직 덕트 안입니다. 몸이 나와야 빨려 나갑니다':'VEGA — 아직입니다',1600); } return phase==='lunge'||!live(); });
     clean(); if(phase==='lunge'||!live()){ this.lid++; A3.morse(false); FX.flash('#900000',900); SCREAM(.6); STING(.5); await sleep(400); return false; }
     this.lid++; this.b=b; return true; },
-  // 폭파 → 감압 : 성체가 빨려 나가고 · 나는 생명줄에 매달려 → 당겨서 안쪽 문으로 → VEGA 가 닫는다
-  async blast(){ const H=A3.HATCH, b=this.b, f=S.flags; S.phase='cut'; P.free=false; goal(''); A3.morse(false); TRACK.fake={t:'—',lv:2};
+  // 폭파 → 감압 : 매달린 성체가 환풍구에서 뜯겨 해치 밖으로 → 나는 생명줄에 매달려 → 두 손 번갈아 당겨 안쪽 문으로 → VEGA 가 닫는다
+  async blast(rg){ const H=A3.HATCH, b=this.b, f=S.flags; S.phase='cut'; P.free=false; goal(''); A3.morse(false); TRACK.fake={t:'—',lv:2};
     SFX.play('blast',{vol:1}); FX.flash('#ffffff',500); FX.shake(1.6,.12); THUD(1); AUDIO.noise(2.6,.5,0,380); await sleep(120);
     A3.ht.material.map=this.spaceTex(); A3.ht.material.needsUpdate=true; A3.ht.visible=true; f.blown=true;
     SFX.play('decompress',{vol:1}); const wind=setInterval(()=>AUDIO.noise(.7,.16,0,900),600);
     // 조각들이 해치 쪽으로
     const junk=[]; for(let i=0;i<14;i++){ const m=new THREE.Mesh(new THREE.BoxGeometry(.05+Math.random()*.12,.02+Math.random()*.06,.05+Math.random()*.1),new THREE.MeshStandardMaterial({color:[0x8a929b,0x2c3238,0xe8ece8][i%3],metalness:.6,roughness:.5})); m.position.set(H.x+(Math.random()-.5)*2.4,.2+Math.random()*1.6,H.z+1+Math.random()*2.4); WORLD.add(m); junk.push([m,V3((Math.random()-.5)*2,(Math.random()-.5),-(3+Math.random()*5))]); }
     const fj=dt=>junk.forEach(([m,v])=>{ m.position.addScaledVector(v,dt); m.rotation.x+=dt*6; m.rotation.y+=dt*4; v.z-=dt*6; }); TICK.push(fj);
-    // 성체 : 미끄러져 해치로 → 밖으로 (굴러 떨어지며 작아진다)
+    // 성체 : 환풍구에서 뜯겨 → 뒤집히며 해치로 → 밖으로 (작아진다)
     const w=b.wrap.position, w0=w.clone(); BEAST.stop(b); BEAST.play(b,'roar',{once:true,fade:.05}); SFX.play('beast_roar3',{at:w,vol:1});
-    await lookAt(H.x,1.2,H.z,.35); await over(1.3,(e,k)=>{ w.lerpVectors(w0,V3(H.x,1,H.z-6),k*k); b.wrap.rotation.x+=.12; b.wrap.rotation.z+=.07; b.wrap.scale.setScalar(1-.6*k*k); }); b.wrap.visible=false; b.duct=true; b.wrap.scale.setScalar(1); b.wrap.rotation.set(0,0,0); STALK.stop();
+    await over(.45,e=>{ w.y=w0.y-1.3*e; w.z=w0.z-.25*e; b.wrap.rotation.z=Math.PI*(1-.45*e); }); const w1=w.clone(); lookAt(H.x,1.2,H.z,.35);
+    await over(1.3,(e,k)=>{ w.lerpVectors(w1,V3(H.x,1,H.z-6),k*k); b.wrap.rotation.x+=.12; b.wrap.rotation.z+=.07; b.wrap.scale.setScalar(1-.6*k*k); }); b.wrap.visible=false; b.duct=true; b.wrap.scale.setScalar(1); b.wrap.rotation.set(0,0,0); STALK.stop();
     TRACK.fake={t:'멀어진다',lv:1};
-    // 나도 끌려간다 : 해치 쪽으로 1 m · 생명줄이 팽팽
-    await camTo({x:H.x-.25,z:H.z+1.25,yaw:yawTo(H.x,H.z),pitch:-.05,eye:1.2},.5); FX.shake(3,.05);
+    // 나도 끌려간다 : 해치 쪽으로 · 생명줄이 팽팽
+    await camTo({x:50.15,z:6.75,yaw:yawTo(H.x,H.z),pitch:-.05,eye:1.2},.5); FX.shake(3,.05);
     await TALK.say([{...VGC('감압! 저것이 — 밖으로!'),auto:1300},{...I('…날아간다! 나도 끌려—'),auto:1400}]);
-    // 생명줄을 당긴다 (연타) — 놓으면 도로 끌려간다
-    const A=V3(H.x-.25,0,H.z+1.25), Bp=V3(50.43,0,9.6); goal(byDevice('생명줄을 당긴다 — 연타 (스페이스)','생명줄을 당긴다 — [당긴다] 를 연타'));
-    await HOLDBAR({k:'생명줄 — 안쪽 문까지',btn:'당긴다 (연타)',mash:true,step:IS_TOUCH?.05:.045,decay:.09,fn:(v,on,dt)=>{ const p=A.clone().lerp(Bp,v); P.x=p.x; P.z=p.z; FX.shake(.08,.025+.02*(1-v)); }});
-    goal(''); clearInterval(wind); TICK.splice(TICK.indexOf(fj),1); junk.forEach(([m])=>WORLD.remove(m));
+    await this.pull(rg);
+    clearInterval(wind); TICK.splice(TICK.indexOf(fj),1); junk.forEach(([m])=>WORLD.remove(m));
     await SHIP.doors.airlock.close(); AUDIO.tone(70,.5,'square',.09); THUD(.7); FX.shake(.4,.03); TRACK.fake={t:'—',lv:0};
     await TALK.say([VGC('안쪽 문 밀폐! …크리스.'),I('…살았다.'),{...VGC('18 Hz — 없습니다. 저것은 배 밖입니다.'),fx:()=>{ for(let i=0;i<3;i++) AUDIO.tone(1200,.05,'sine',.04,i*.35); }},I('…잘 가라. 이 우주 한가운데서.')]);
     TRACK.stop(); STALK.stop(); HELMET.on(false); SFX.play('airlock',{vol:.5});
@@ -407,5 +439,46 @@ const A4={
     await STORY.at(seat,'함장석 — 웜홀로','함교로 — 함장석에서 웜홀로 들어간다',{range:2.6});
     S.phase='cut'; P.free=false; goal(''); await camTo({x:cs.x,z:cs.z+.1,yaw:0,pitch:.02,eye:1.22},1); P.look=true;
     await TALK.say([VGC('웜홀 경계. 출구 좌표 — 우리 은하, 태양계. 자동 조종으로 진입합니다.'),{...I('…집에 가자, 1호.'),fx:()=>{ AUDIO.hum(1.6,34); FX.shake(1.5,.03); }}]); },
+  /* 5.6 사용자 : 날아간 뒤 돌아오는 부분을 더 재밌게
+     생명줄을 두 손 번갈아 당긴다 (왼손 · 오른손 — 같은 손을 두 번 쓰면 미끄러진다) · 바람이 계속 해치 쪽으로 끈다
+     안에서 빨려 나오는 잔해(소화기 · 철판 · 공구함)는 숙여 피한다 — 맞으면 도로 밀려난다 (죽지는 않는다)
+     문 앞 3 m 남으면 VEGA 가 안쪽 문 닫기를 센다 — 그 안에 들어가야 한다 (못 들어가면 다시 열고 한 번 더) */
+  async pull(rg){ const A=V3(50.15,0,6.75), B=V3(50.3,0,9.35), RG=rg.position.clone().add(V3(.12,-.1,0));
+    const gv=GUN.held&&GUN.held.visible; if(GUN.held) GUN.held.visible=false;
+    await camTo({yaw:yawTo(B.x,B.z),pitch:-.08,eye:1.3},.5); P.look=true;
+    const rope=this.rope(), hs={L:HANDS.make('L','grip'),R:HANDS.make('R','grip')}, an={L:1,R:1}, X=V3(0,1,0);
+    for(const k in hs){ camera.add(hs[k].g); hs[k].g.traverse(o=>{ if(o.isMesh) o.renderOrder=30; }); }
+    const place=k=>{ const h=hs[k], s=k==='L'?-1:1, t=an[k], z=-.66+.2*Math.min(1,t), y=-.25-.05*Math.sin(Math.min(1,t)*Math.PI); h.g.position.set(s*.12,y,z); h.g.scale.setScalar(.85); h.g.quaternion.copy(HANDS.quat(X,V3(s*.35,-.55,1))); };
+    const ui=document.createElement('div'); ui.id='pullui'; ui.innerHTML='<p class="m"></p><div class="t"><i></i></div><button class="L" aria-label="왼손으로 당긴다">왼손<small>A · ←</small></button><button class="D" aria-label="숙인다">숙인다<small>S · ↓</small></button><button class="R" aria-label="오른손으로 당긴다">오른손<small>D · →</small></button>';
+    document.body.appendChild(ui); document.body.classList.add('pulling'); requestAnimationFrame(()=>ui.classList.add('on')); const msg=ui.querySelector('.m'), bar=ui.querySelector('i'), bD=ui.querySelector('.D');
+    let v=0, won=false, last=null, cool=0, duck=0, J=null, ji=0, door=-1, tries=0, say=(t,c)=>{ msg.textContent=t; msg.className='m'+(c?' '+c:''); };
+    const JUNK=[[.2,'ext'],[.45,'panel'],[.68,'box']];
+    const grab=k=>{ if(TALK.on||cool>0) return; cool=.13; if(k===last){ v=Math.max(0,v-.035); say('미끄러졌다 — 번갈아 · 왼손, 오른손','bad'); AUDIO.tone(220,.08,'sawtooth',.04); return; } last=k; an[k]=0; v=Math.min(1,v+.062); if(v>=1) won=true; AUDIO.noise(.1,.1,0,1600); if(msg.classList.contains('bad')) say(''); };
+    const dk=()=>{ if(!TALK.on) duck=.8; bD.classList.add('on'); };
+    const kd=e=>{ if(e.repeat) return; const c=e.code; if(c==='KeyA'||c==='ArrowLeft') grab('L'); else if(c==='KeyD'||c==='ArrowRight') grab('R'); else if(c==='KeyS'||c==='ArrowDown'||c==='KeyC') dk(); else return; e.preventDefault(); e.stopPropagation(); };
+    const pd=(el,fn)=>el.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); fn(); });
+    pd(ui.querySelector('.L'),()=>grab('L')); pd(ui.querySelector('.R'),()=>grab('R')); pd(bD,dk); addEventListener('keydown',kd,true);
+    // 잔해 : 문 너머 복도에서 → 내 머리 높이로 → 해치 밖으로
+    const mk=t=>{ const g=new THREE.Group(), M=RX.mats(); if(t==='ext'){ const c=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.5,16),new THREE.MeshStandardMaterial({color:0xb3121b,roughness:.4,metalness:.2})); g.add(c); const n=new THREE.Mesh(new THREE.CylinderGeometry(.02,.03,.1,8),M.steel); n.position.y=.3; g.add(n); }
+        else if(t==='panel'){ g.add(new THREE.Mesh(new THREE.BoxGeometry(.6,.025,.45),M.steel)); } else { const c=new THREE.Mesh(new THREE.BoxGeometry(.42,.2,.2),new THREE.MeshStandardMaterial({color:0xe0701c,roughness:.5})); g.add(c); }
+        g.traverse(o=>{ if(o.isMesh) o.frustumCulled=false; }); g.position.set(50.35,1.35,12.2); WORLD.add(g); return {g,t:0,warn:.75,hit:false}; };
+    try{
+      await until(dt=>{ if(TALK.on) return false; cool-=dt; duck-=dt; if(duck<=0) bD.classList.remove('on');
+        for(const k in an) if(an[k]<1) an[k]=Math.min(1,an[k]+dt/.22); place('L'); place('R');
+        if(!won) v=Math.max(0,v-dt*(.05+.03*(1-v))); const p=A.clone().lerp(B,v); P.x=p.x; P.z=p.z; P.eye+=((duck>0?.9:1.3)-P.eye)*Math.min(1,dt*14); FX.shake(.06,.012+.015*(1-v));
+        const hm=V3(0,-.26,-.6); camera.localToWorld(hm); rope.set(RG,hm); bar.style.width=v*100+'%';
+        // 잔해
+        if(!J&&ji<JUNK.length&&v>=JUNK[ji][0]){ J=mk(JUNK[ji][1]); ji++; say('앞에서 뭔가 날아온다 — 숙여!','warn'); AUDIO.tone(880,.08,'square',.05); AUDIO.tone(880,.08,'square',.05,.16); }
+        if(J){ J.t+=dt; const g=J.g; if(J.t<J.warn){ g.position.z=12.2; AUDIO.noise(.05,.03,0,1200); } else { g.position.z-=dt*6.5; g.position.x+=(P.x-g.position.x)*Math.min(1,dt*3); g.rotation.x+=dt*7; g.rotation.y+=dt*5; }
+          if(!J.hit&&g.position.z<=P.z+.15){ J.hit=true; if(duck>0){ AUDIO.noise(.35,.12,0,2400); say('피했다','good'); } else { THUD(.9); FX.flash('#ff2a2a',260); FX.shake(1.2,.06); AUDIO.tone(140,.25,'square',.07); v=Math.max(0,v-.17); HELMET.crack(); say('맞았다 — 밀려난다','bad'); } }
+          if(g.position.z<4){ WORLD.remove(g); J=null; } }
+        // 안쪽 문 닫기
+        if(door<0&&v>=.72){ door=4.5; AUDIO.tone(1200,.06,'square',.05); }
+        if(door>=0){ door-=dt; if(!J) say('VEGA — 안쪽 문 닫습니다 · '+Math.max(0,door).toFixed(1)+' 초','warn');
+          if(door<=0&&v<1){ tries++; door=-1; v=Math.min(v,.6); say('VEGA — 다시 엽니다! 한 번 더','bad'); AUDIO.tone(300,.2,'square',.05); } }
+        return won; });
+    } finally { removeEventListener('keydown',kd,true); document.body.classList.remove('pulling'); ui.classList.remove('on'); setTimeout(()=>ui.remove(),400); for(const k in hs) HANDS.remove(hs[k]); WORLD.remove(rope); if(J) WORLD.remove(J.g);
+      if(GUN.held) GUN.held.visible=gv!==false; P.eye=1.66; }
+    rg.clip.visible=true; },
   spaceTex(){ const c=A3.cv(256,320), g=c.getContext('2d'); g.fillStyle='#000'; g.fillRect(0,0,256,320); for(let i=0;i<260;i++){ const a=Math.random(); g.fillStyle='rgba(255,255,255,'+(.3+a*.7)+')'; g.fillRect(Math.random()*256,Math.random()*320,a>.9?2:1,a>.9?2:1); }
     const r=g.createRadialGradient(60,250,0,60,250,140); r.addColorStop(0,'rgba(120,150,255,.25)'); r.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=r; g.fillRect(0,0,256,320); return A3.tex(c); } };
