@@ -1,6 +1,6 @@
 /* ============================================================
    2부 기관실 (4.43 사용자) — 1호 원자로를 다시 켠다
-   ⓪ 4.44 사용자 : 기관실 문은 처음부터 잠겨 있다 — 출입 인증 암호(LIGHT) · 문 위에 인증 창 · 복도 양쪽 벽에 포스터 둘 (engDoor)
+   ⓪ 4.44 사용자 : 기관실 문은 처음부터 잠겨 있다 — 출입 인증 암호(LIGHT) · 문 위에 인증 창 · 문짝에 포스터 둘 (engDoor · 5.1)
    ① 5.0 사용자 : 기관실에 들어가 원자로를 살피면 — 점화 소켓 안의 비상 노심 큐브는 이미 다 타 버렸다 (burnt) → 예비 큐브는 연구실 시료 보관함 (scenes/atrox4.js labCube)
    ② 연구실에서 예비 큐브를 왼손에 들고 돌아와 → 점화 소켓 : 덮개를 밀어 올린다(위로 끌기) → 큐브를 맞춘다(끌어 옮기기 · ↺↻ 로 ▲ 를 위로) → 밀어 넣는다(누르고 있기) → 잠금 바퀴(둥글게 끌기) → 점화(초록 칸에서 놓기)
    ③ 점화 — 불이 들어오는 순간 정전 (성체가 배전선을 끊는다 · A4.blackout)
@@ -67,25 +67,22 @@ const RX={C:{x:63.3,z:10.35}, PASS:'LIGHT',
   threat(r=13){ if(LARVA.grab||LARVA.pend>0) return true; return LARVA.list.some(l=>l.state!=='dead'&&l.state!=='video'&&l.wrap.parent===WORLD&&Math.hypot(l.wrap.position.x-P.x,l.wrap.position.z-P.z)<r); },
 
   /* ---------- ⓪ 기관실 문 : 출입 인증 (4.44 사용자 — 퀴즈는 기관실 문 자체를 여는 열쇠) ----------
-     복도 동쪽 끝 : 문 위 인증 창 · 복도 양쪽 벽 포스터(M51 · 솜브레로) · 문 왼쪽 키패드 → 문(또는 키패드)을 누르면 암호 창 */
+     복도 동쪽 끝 : 문 위 인증 창 · 문짝 포스터(왼쪽 M51 · 오른쪽 솜브레로) · 문 왼쪽 키패드 → 문(또는 키패드)을 누르면 암호 창 */
   engDoor(){ const f=S.flags, M=this.mats(), V=this.V, W0=54.8, ZC=10.35;
     const wall=(x,y,z,dx,dz,d)=>{ const h=this.ray(x,y,z,dx,dz); return h?(dx?h.x:h.z):d; };
     // 문 위 인증 창 (위가 둥근 복도 천장 — 작게)
     const wx=wall(53.5,2.3,ZC,1,0,54.82)-.012; this.box(.04,.4,.84,M.steel,wx+.005,2.3,ZC+.05,WORLD); const wm=this.glow(ATROX.winCV(),.78,.33); wm.position.set(wx-.02,2.3,ZC+.05); wm.rotation.y=-Math.PI/2; WORLD.add(wm);
-    // 포스터 : 벽이 둥글어 판을 받침 상자에 붙인다 (북 · 남)
-    /* 5.0 사용자 : 두 포스터는 한눈에 같이 보여야 한다 → 둘 다 문 왼쪽(북쪽) 벽에 나란히 (키패드 · 인증 창과 한 무리) */
-    const poster=async(k,PX)=>{ const dz=-1, z0=Math.max(wall(PX,1.5,10.5,0,dz,8.985),wall(PX,1.95,10.5,0,dz,8.985)), zf=z0+.05; this.box(.6,.88,Math.max(.04,zf-z0+.04),M.dark,PX,1.72,(z0+zf)/2,WORLD);
-      const m=new THREE.Mesh(new THREE.PlaneGeometry(.55,.82),new THREE.MeshStandardMaterial({map:this.tex(await ATROX.posterCV(k)),roughness:.8})); m.position.set(PX,1.72,zf+.025); WORLD.add(m); return zf; };
+    // 포스터 : 5.1 사용자 — 옆 벽이 아니라 동면 C 의 성운 지도처럼 **문짝에** (왼쪽 문짝 M51 · 오른쪽 문짝 솜브레로) → 문 하나에 단서가 한눈에
+    const poster=async(k,leaf)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(.46,.69),new THREE.MeshStandardMaterial({map:this.tex(await ATROX.posterCV(k)),roughness:.8})); m.position.set(-Math.sign(leaf.position.x)*.175,1.45,-.046);      /* 복도 문틀(왼쪽 z 9.9 부터 보임)에 가려지지 않게 이음매 쪽으로 */ m.rotation.y=Math.PI; leaf.add(m); };
+    { const d=SHIP.doors.engine, lv=d?d.children.filter(o=>o.isGroup&&Math.abs(Math.abs(o.position.x)-1.7/4)<.01):[];      /* 문짝 그룹 x +0.425 = 복도에서 보아 왼쪽 */
+      lv.forEach(l=>poster(l.position.x>0?'a':'b',l)); }
     // 키패드 : 문 왼쪽(북쪽) 벽
     const kc=this.cv(256,320), kx=kc.getContext('2d'), kd=on=>{ kx.fillStyle='#04070a'; kx.fillRect(0,0,256,320); kx.strokeStyle=on?'#58d68d':'#ff4a3a'; kx.lineWidth=6; kx.strokeRect(4,4,248,312); kx.fillStyle=on?'#58d68d':'#ff6a5a'; kx.textAlign='center'; kx.font=this.font(800,28); kx.fillText(on?'UNLOCKED':'LOCKED',128,60); kx.font=this.font(600,20); kx.fillText('기관실 출입 인증',128,96);
       if(!on) for(let i=0;i<5;i++){ kx.strokeStyle='#ff6a5a'; kx.lineWidth=3; kx.strokeRect(24+i*43,130,36,46); } kx.fillStyle='#9aa6b1'; kx.font=this.font(500,17); kx.fillText(on?'인증 완료':'영문 다섯 글자',128,on?140:220); if(this.kpm) this.kpm.material.map.needsUpdate=true; };
     kd(!!f.engOpen); const kpx=wall(53.5,1.35,9.3,1,0,54.9)-.012; this.box(.03,.31,.25,M.steel,kpx+.006,1.35,9.3,WORLD); const km=this.kpm=this.glow(kc,.22,.275); km.position.set(kpx-.01,1.35,9.3); km.rotation.y=-Math.PI/2; WORLD.add(km); this.kpd=kd;
     const pk=(x,y,z,w,h,d)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),PICK); m.position.set(x,y,z); WORLD.add(m); return m; };
-    CLUES.reg('posterA','포스터 · M51','기관실 문 왼쪽 벽',()=>ATROX.posterCV('a')); CLUES.reg('posterB','포스터 · 솜브레로','기관실 문 왼쪽 벽',()=>ATROX.posterCV('b'));
+    CLUES.reg('posterA','포스터 · M51','기관실 문 왼쪽 문짝',()=>ATROX.posterCV('a')); CLUES.reg('posterB','포스터 · 솜브레로','기관실 문 오른쪽 문짝',()=>ATROX.posterCV('b'));
     const early=()=>{ if(f.vega) return false; toast('…지금은 이 문보다 함교가 먼저다',2000); return true; };      /* 5.0 사용자 : 순서가 아닐 때는 문제를 열 수 없다 */ CLUES.reg('win','출입 인증 창','기관실 문 위 화면',()=>ATROX.winCV());
-    const XA=53.3, XB=54.0; Promise.all([poster('a',XA),poster('b',XB)]).then(([za,zb])=>{
-      interact(pk(XA,1.72,za+.2,.62,1,.35),'본다 · 포스터 (M51)',async()=>{ if(!early()) ATROX.view('포스터',await ATROX.posterCV('a'),'기관실 문 왼쪽 벽','posterA'); },{range:2.8});
-      interact(pk(XB,1.72,zb+.2,.62,1,.35),'본다 · 포스터 (솜브레로)',async()=>{ if(!early()) ATROX.view('포스터',await ATROX.posterCV('b'),'기관실 문 왼쪽 벽','posterB'); },{range:2.8}); });
     interact(pk(wx-.2,2.3,ZC+.05,.35,.5,1),'본다 · 출입 인증 창',()=>{ if(!early()) ATROX.view('출입 인증 창',ATROX.winCV(),'기관실 문 위 화면','win'); },{range:3.4});
     interact(pk(kpx-.15,1.35,9.3,.3,.45,.4),'출입 인증 · 기관실 키패드',()=>this.code(),{range:2.6,enabled:()=>!f.engOpen});
     // 문(복도 쪽)을 눌러도 암호 창
@@ -93,8 +90,10 @@ const RX={C:{x:63.3,z:10.35}, PASS:'LIGHT',
     const it=INTER.find(i=>i.name==='문 · 기관실'); if(it){ const fn=it.fn; it.fn=()=>f.engOpen?fn():this.code(); } },
 
   async code(){ const f=S.flags; if(this._cd||f.engOpen) return; if(!f.vega) return toast('…지금은 이 문보다 함교가 먼저다',2000); if(this.threat()) return toast('…뭔가 기어 온다 — 등 뒤부터 처리한다',2600); this._cd=true; S.phase='cut'; P.free=false;
-    await CLUES.add('win',true); CLUES.show(['posterA','posterB']);
-    const ok=await codePad({hd:'기관실 · 출입 인증 암호',html:'<img src="'+ATROX.winCV().toDataURL()+'" class="atv win"><p class="note">영문 다섯 글자</p>',answer:this.PASS});
+    await CLUES.add('win',true); await CLUES.add('posterA',true); await CLUES.add('posterB',true); CLUES.toggle(false,true);
+    /* 5.1 : 문짝의 포스터 둘 · 문 위 인증 창을 암호 창 안에 함께 (동면 C 자물쇠 옆 성운 지도처럼) */
+    const u=c=>c.toDataURL('image/jpeg',.88), [pa,pb]=await Promise.all([ATROX.posterCV('a'),ATROX.posterCV('b')]);
+    const ok=await codePad({cls:'engpad',hd:'기관실 · 출입 인증 암호',html:'<img src="'+ATROX.winCV().toDataURL()+'" class="atv win"><div class="door"><figure><img src="'+u(pa)+'" alt=""><figcaption>왼쪽 문짝 · M51</figcaption></figure><figure><img src="'+u(pb)+'" alt=""><figcaption>오른쪽 문짝 · 솜브레로</figcaption></figure></div><p class="note">영문 다섯 글자</p>',answer:this.PASS});
     this._cd=false; if(ok){ f.engOpen=true; this.kpd(true); AUDIO.tone(520,.1,'square',.05); AUDIO.tone(780,.14,'square',.05,.12); ATROX.shut(); await SHIP.doors.engine.open(); }
     S.phase='play'; P.free=true; },
   // 들고 다닌다 : 화면 왼쪽 아래 (카메라에 붙인 왼손 · 손바닥 위)

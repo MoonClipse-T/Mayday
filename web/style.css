@@ -751,3 +751,10 @@ body.dlref #clues{display:none}
 #atx .mean i{color:#d41414;font-style:normal;font-family:var(--mono);font-size:17px}
 #atx .fear{margin:12px 0 0;font-size:clamp(42px,6.4vw,80px);font-weight:700;color:#c40c0c;letter-spacing:.32em;text-indent:.32em;opacity:0;transform:scale(1.18);filter:blur(6px);transition:opacity 1.4s .4s,transform 2.6s .4s,filter 1.6s .4s;text-shadow:0 0 34px rgba(220,0,0,.55)}
 #atx.show .mean{opacity:1} #atx.show .fear{opacity:1;transform:none;filter:none}
+/* 5.1 : 기관실 암호 창 — 문짝 포스터 둘을 인증 창 아래 나란히 */
+#podlock.engpad .door{display:flex;gap:10px;justify-content:center;margin:0 0 8px}
+#podlock.engpad .door figure{margin:0;flex:1 1 0;max-width:200px;text-align:center}
+#podlock.engpad .door img{display:block;width:100%;max-height:min(36vh,300px);object-fit:contain;border-radius:3px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
+#podlock.engpad .door figcaption{font-size:12px;color:var(--mute);margin-top:4px}
+#podlock.engpad img.atv.win{max-width:360px}
+body:has(#podlock.engpad) #clues{display:none}      /* 단서 묶음이 문짝 포스터 그림을 덮지 않게 */

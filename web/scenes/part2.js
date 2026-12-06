@@ -176,7 +176,7 @@ const GAME={part:2, cp:null,
     if(!f.engIn){ SAVE.at('hunt'); this.save(4.2,10.5,-Math.PI/2); goal('미션 1 · 기관실 문을 연다 — 복도 동쪽 끝');
       if(!f.larvaTold){ f.larvaTold=true; S.phase='cut'; P.free=false; await TALK.say([VGC('크리스, 하나 알려 드립니다. 애벌레는 권총 세 발이면 죽습니다.'),VGC('시신 곁이나 덕트 밑을 지날 때 — 깨어나면 쏘십시오. 세 번 물리면 버티지 못합니다.')]); S.phase='play'; P.free=true; }
       /* 4.44 사용자 : 기관실 문은 처음부터 잠겨 있다 — 출입 인증 암호(LIGHT)가 열쇠 (scenes/reactor.js engDoor) */
-      await until(()=>f.engOpen||(P.x>52.3&&S.phase==='play'&&!TALK.on)); if(!f.engOpen&&!f.engLock){ f.engLock=true; S.phase='cut'; P.free=false; await TALK.say([I('…잠겨 있다. 기관실 출입 인증 — 영문 다섯 글자.'),I('문 위에 화면, 옆 벽에 포스터 둘. …누가 일부러 붙여 둔 거야.')]); S.phase='play'; P.free=true; goal('미션 1 · 기관실 출입 인증 암호를 알아낸다 — 문 위 화면 · 왼쪽 벽 포스터'); }
+      await until(()=>f.engOpen||(P.x>52.3&&S.phase==='play'&&!TALK.on)); if(!f.engOpen&&!f.engLock){ f.engLock=true; S.phase='cut'; P.free=false; await TALK.say([I('…잠겨 있다. 기관실 출입 인증 — 영문 다섯 글자.'),I('문 위에 화면, 문짝마다 포스터. …누가 일부러 붙여 둔 거야.')]); S.phase='play'; P.free=true; goal('미션 1 · 기관실 출입 인증 암호를 알아낸다 — 문 위 화면 · 문짝 포스터 둘'); }
       await until(()=>SHIP.zoneAt(P.x,P.z)==='engine'&&S.phase==='play'); f.engIn=true; }
     if(!f.burnt){ SAVE.at('engine'); this.save(56.3,10.5,-Math.PI/2);
       if(!f.engSeen){ f.engSeen=true; S.phase='cut'; P.free=false; goal(''); await TALK.say([I('…기관실. 원자로가 죽어 있다.'),VGC('원자로 받침 둘레에 장치가 셋 있습니다. 노심 점화 소켓부터 확인하십시오.')]); S.phase='play'; P.free=true; }
