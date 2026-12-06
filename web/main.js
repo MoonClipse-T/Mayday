@@ -10,8 +10,8 @@ const PAGE=n=>(window.PAGES||{1:'index.html',2:'atrox.html'})[n];
 // 4.39 사용자 : 2부만 따로 배포한 사이트에서도 쓰게 — 1부 · 2부 단축키를 나누고 2부도 Ctrl+1 부터
 const DEBUG_KEYS=true, SPOTS_ALL={
   1:[['Digit1',1,'depart','지구 궤도'],['Digit2',1,'jupiter','목성 앞'],['Digit3',1,'seek','웜홀 이후'],['Digit4',1,'holo','로비 홀로그램 — 1호 찾기'],['Digit5',1,'belt','소행성 지대'],['Digit6',1,'site','선체 밖']],
-  2:[['Digit1',2,'cockpit','1호 도킹'],['Digit2',2,'board','1호 에어록 → 동면 구역'],['Digit3',2,'lea','레아를 찾아서'],['Digit4',2,'core','함교 중앙 컴퓨터'],['Digit5',2,'reactor','원자로 점화'],
-     ['Digit6',2,'route','함교 항로 · 시'],['Digit7',2,'blackout','예비 큐브 → 정전'],['Digit8',2,'battery','성체 추격 · 배터리'],['Digit9',2,'balloon','풍선 · 태양계'],['Digit0',2,'blowout','해치 폭파 → 웜홀']]},
+  2:[['Digit1',2,'cockpit','1호 도킹'],['Digit2',2,'board','1호 에어록 → 동면 구역'],['Digit3',2,'lea','레아를 찾아서'],['Digit4',2,'hunt','미션 1 · 기관실 문'],['Digit5',2,'engine','기관실 · 다 탄 큐브'],
+     ['Digit6',2,'labcube','연구실 예비 큐브'],['Digit7',2,'reactor','점화 → 정전'],['Digit8',2,'battery','성체 추격 · 배터리'],['Digit9',2,'route','함교 항로 · 시'],['Digit0',2,'balloon','사흘 뒤 · 풍선 · 태양계']]},
   SPOTS=SPOTS_ALL[GAME.part===1?1:2];
 // 4.22 : Shift 는 달리기 키라 달리며 숫자를 누르면 장면이 넘어갔다 → Ctrl (크롬의 Ctrl+숫자 탭 이동 · Ctrl+0 확대 되돌리기는 막는다 · 계산기 숫자 입력보다 먼저 받는다)
 if(DEBUG_KEYS) addEventListener('keydown',e=>{ if(!e.ctrlKey||e.repeat||e.shiftKey||e.altKey||e.metaKey) return; const k=SPOTS.find(k=>k[0]===e.code); if(!k) return; e.preventDefault(); e.stopPropagation();
@@ -23,7 +23,7 @@ if(DEBUG_KEYS) addEventListener('keydown',e=>{ if(!e.ctrlKey||e.repeat||e.shiftK
   requestAnimationFrame(frame);
   const jump=(location.search.match(/[?&]s=(\w+)/)||[])[1], OTHER=ONE?['cockpit','board','lea','pass','core','survivor','hunt','power','engine','bridge','stalk','lure','wormhole','home']:['meeting','launch','depart','jupiter','seek','holo','warp','belt','crash','eva','site','found','end'];
   if(OTHER.includes(jump)) return location.replace(PAGE(ONE?2:1)+location.search);
-  const btn=$('#start'), go1=btn.dataset.go||'시작', NAME={meeting:'NASA 회의',launch:'발사',depart:'지구 궤도',jupiter:'목성 앞',seek:'웜홀 이후',holo:'로비 홀로그램',warp:'도약',belt:'소행성 지대',crash:'충돌 뒤',eva:'나갈 채비',site:'선체 밖',found:'1호 발견',end:'1부 끝',cockpit:'1호 도킹',board:'1호 에어록',lea:'레아를 찾아서',pass:'함교 2차 암호',core:'함교 중앙 컴퓨터',survivor:'동면 구역 C',hunt:'애벌레 사냥',power:'뜯긴 배전반',engine:'기관실',bridge:'함교',lure:'사흘 뒤 — 미끼',wormhole:'웜홀 속',home:'귀환'};
+  const btn=$('#start'), go1=btn.dataset.go||'시작', NAME={meeting:'NASA 회의',launch:'발사',depart:'지구 궤도',jupiter:'목성 앞',seek:'웜홀 이후',holo:'로비 홀로그램',warp:'도약',belt:'소행성 지대',crash:'충돌 뒤',eva:'나갈 채비',site:'선체 밖',found:'1호 발견',end:'1부 끝',cockpit:'1호 도킹',board:'1호 에어록',lea:'레아를 찾아서',pass:'함교 봉쇄 해제',core:'함교 중앙 컴퓨터',survivor:'동면 구역 C',hunt:'애벌레 사냥',power:'뜯긴 배전반',engine:'기관실 · 다 탄 큐브',labcube:'연구실 예비 큐브',reactor:'원자로 점화',blackout:'정전',battery:'라운지 배터리',route:'함교 항로',balloon:'풍선 우주',galley:'식당 산소통',blowout:'에어록 폭파',bridge:'함교',lure:'사흘 뒤 — 미끼',wormhole:'웜홀 속',home:'귀환'};
   const cp=SAVE.get(), ok=cp&&GAME.stages.includes(cp); let auto=false; try{ auto=sessionStorage.getItem('mayday.auto')==='1'; sessionStorage.removeItem('mayday.auto'); }catch(_){}
   CLUES.restore();      /* 4.41 : 챙긴 단서 카드도 이어서 */
   const resume=k=>{ $('#title').classList.add('off'); document.body.classList.remove('at-title'); AUDIO.init(); S.phase='cut'; return GAME.jump(k); };

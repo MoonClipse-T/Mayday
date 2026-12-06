@@ -1,10 +1,11 @@
 /* ============================================================
    2부 뒷부분 (4.44 사용자) — 원자로를 살린 뒤 집으로
-   ① 함교 항법석 : 레아 선장의 항해 일지(시) → 성운 · 성단 후보 셋 가운데 고르면 그리로 날아간다 · 다섯 번 맞히면 웜홀
+   5.0 사용자 : 기관실 — 점화 소켓의 큐브는 이미 다 탔다 → 연구실 예비 큐브 (남은 애벌레를 모두 없앤다 · labCube)
+   ① 예비 큐브로 점화 → 불이 들어오는 순간 정전 · 성체가 냉각 덕트에서 → 숨는다 (VEGA 18 Hz · blackout)
+   ② 함교 홀로 장치에 전기가 없다 → 라운지 예비 배터리 (battery)
+   ③ 함교 항법석 : 레아 선장의 항해 일지(시) → 성운 · 성단 후보 셋 가운데 고르면 그리로 날아간다 · 다섯 번 맞히면 웜홀 (route)
       정답 : 산개 성단 → 방출 성운 → 반사 성운 → 구상 성단 → 암흑 성운(그 뒤에 웜홀) — 틀리면 '다시 풀어 보자' 만 (실마리 없음)
-   ② 사흘 뒤 웜홀 앞 : 우리 은하까지의 거리가 올 때 쓴 값과 다르다(팽창) · 비상 큐브가 다 탔다 → 연구실 예비 큐브 (남은 애벌레를 모두 없앤다)
-   ③ 원자로에 예비 큐브 → 정전 · 성체가 냉각 덕트에서 → 숨는다 (VEGA 18 Hz)
-   ④ 함교 홀로 장치에 전기가 없다 → 라운지 예비 배터리 → 풍선 우주(스티커 · 단답 · 바람 · VEGA 의 측정) → 우리 은하에서 태양계 자리 → 목적지
+   ④ 사흘 뒤 웜홀 앞 : 우리 은하까지의 거리가 올 때 쓴 값과 다르다(팽창) → 풍선 우주(스티커 · 단답 · 바람 · VEGA 의 측정) → 우리 은하에서 태양계 자리 → 목적지
    ⑤ 식당 주방 고압 산소통 → 에어록 연결 해치 · 우주복 · 생명줄 · MAYDAY 미끼 → 폭파 → 감압으로 성체가 날아간다 → 생명줄을 당겨 안쪽 문 → 함장석 → 웜홀
    과학 : 4억 3천만 광년 = 빛이 지나온 거리(적색 편이 z ≈ 0.031 · 그 동안 우주가 약 3 % 커졌다) → 지금 거리 ≈ 4억 3천 7백만 광년
    ============================================================ */
@@ -82,32 +83,28 @@ function HOLDBAR({k,btn,rate=.45,decay=.12,mash=false,step=.07,fn}){ const T=doc
 const A4={
   // 원자로가 켜진 다음부터 끝까지 (멈춘 자리부터 — S.flags)
   async go(){ const f=S.flags;
-    if(!f.routed) await this.route();
-    if(!f.arrived) await this.arrive();
-    if(!f.spare) await this.labCube();
     if(!f.blackout) await this.blackout();
     if(!f.battery) await this.battery();
+    if(!f.routed) await this.route();
+    if(!f.arrived) await this.arrive();
     if(!f.balloon) await this.holo();
     if(!f.tank) await this.galley();
     await this.blowout();
     return A3.wormhole(); },
-  // 원자로 재점화 직후
-  async powered(){ const f=S.flags; S.phase='cut'; P.free=false; goal(''); LARVA.on=false; f.power=true;
-    await TALK.say([VGC('원자로 재점화! 출력 12 퍼센트… 30 퍼센트… 1호 전력 복구.'),I('…됐다.'),
-      VGC('크리스, 이제 1호를 움직일 수 있습니다. 함교로 — 항법석에서 웜홀로 돌아가는 항로를 잡아야 합니다.'),I('여기는 처음 보는 하늘이야. 길은 알아?'),
-      VGC('1호 항법 기록은 ARGO 가 지웠습니다. 다만 레아 선장의 개인 항해 일지가 남아 있습니다.'),I('…레아가 남긴 길. 가 보자.')]);
-    MUSIC.play('derelict',{fade:3}); return this.go(); },
+  // 함교에 숨는다 : 성체는 덕트로 · 문을 잠근다 (항로 · 계산하는 동안)
+  lockBridge(){ if(STALK.on) STALK.stop(); const b=STALK.b||GAME.beast; if(b&&!b.duct){ BEAST.stop(b); b.wrap.visible=false; b.duct=true; } TRACK.start(b); TRACK.fake={t:'함교 문 밖',lv:1};
+    const d=SHIP.doors.bridge; if(d.isOpen) d.close(); SHIP.lock.bridge=()=>'계산이 끝날 때까지는 안 됩니다.'; },
   nav(){ if(this._nav&&this._nav.parent) return this._nav; const U=CORE.UNIT, m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),PICK); m.position.set(U.x,1,U.z); WORLD.add(m); return this._nav=m; },
   async seat(){ const U=CORE.UNIT, Sx=CORE.SEAT; await camTo({x:Sx.x,z:Sx.z,yaw:yawTo(U.x,U.z),pitch:-.12,eye:1.25},1); },
 
   /* ---------- ① 항로 : 시를 따라 성운 · 성단을 고른다 ---------- */
-  async route(){ SAVE.at('route'); const f=S.flags; S.phase='play'; P.free=true; ME.bar=false; ME.show();
-    const d=SHIP.doors.bridge; if(!d.isOpen) await d.open();
-    await STORY.at(this.nav(),'앉는다 · 항법석','함교로 — 항법석(왼쪽 벽)에서 웜홀 항로를 잡는다',{range:2.6,up:.3});
-    S.phase='cut'; P.free=false; goal(''); await this.seat(); P.look=true;
-    await TALK.say([VGC('웜홀은 여기서 멉니다. 사이에 성단과 성운이 겹겹이 있어 직접 보이지 않습니다.'),VGC('레아 선장은 지나온 길을 시로 적어 두었습니다. 이정표를 하나씩 — 일지가 말하는 곳을 고르십시오.')]);
+  async route(){ SAVE.at('route'); const f=S.flags; S.phase='cut'; P.free=false; goal(''); ME.bar=true; ME.show();
+    this.lockBridge(); await this.seat(); P.look=true;
+    await TALK.say([VGC('전원 연결. 홀로 장치 켜집니다. 함교 문도 잠갔습니다 — 여기 있는 동안은 버팁니다.'),VGC('불은 꺼졌지만 원자로는 돌고 있습니다. 엔진은 원자로에서 바로 힘을 받습니다 — 1호를 움직일 수 있습니다.'),
+      I('여기는 처음 보는 하늘이야. 길은 알아?'),VGC('1호 항법 기록은 ARGO 가 지웠습니다. 다만 레아 선장의 개인 항해 일지가 남아 있습니다.'),
+      VGC('웜홀은 여기서 멉니다. 사이에 성단과 성운이 겹겹이 있어 직접 보이지 않습니다.'),VGC('레아 선장은 지나온 길을 시로 적어 두었습니다. 이정표를 하나씩 — 일지가 말하는 곳을 고르십시오.')]);
     await this.routeSim(); f.routed=true;
-    await TALK.say([VGC('항로 입력 완료. 산개 성단, 방출 성운, 반사 성운, 구상 성단 — 그리고 암흑 성운 뒤의 웜홀.'),I('…고마워요, 레아 선장.'),VGC('웜홀 입구까지 사흘입니다.'),I('사흘. …집이 가까워진다.')]);
+    await TALK.say([VGC('항로 입력 완료. 산개 성단, 방출 성운, 반사 성운, 구상 성단 — 그리고 암흑 성운 뒤의 웜홀.'),I('…고마워요, 레아 선장.'),VGC('웜홀 입구까지 사흘입니다. 함교 문은 계속 잠가 두겠습니다.'),I('사흘. …저것과 한 배에서.')]);
     P.look=false; },
   async routeSim(){ const s=SIM.open('route'), C=s.cam, NUM=['하나','둘','셋','넷','다섯']; s.hd('1호 항법 · 웜홀까지의 길 — 일지가 말하는 곳을 누른다'); s.sc.background=new THREE.Color(0x010206);
     s.aside.innerHTML='<p class="k">선장 레아의 항해 일지 · 마지막 장</p><h3>웜홀로 돌아가는 길</h3>'+POEM.map((st,i)=>'<div class="st" data-i="'+i+'"><b>'+NUM[i]+'</b>'+st.map(l=>'<span>'+l+'</span>').join('')+'</div>').join('');
@@ -142,47 +139,32 @@ const A4={
     s.msg('웜홀'); await sleep(1400); s.msg(''); await fly(w.position.clone().add(V3(0,0,12)),w.position.clone(),2); off(); },
 
   /* ---------- ② 사흘 뒤 · 웜홀 앞 ---------- */
-  async arrive(){ SAVE.at('labcube'); const f=S.flags, cs=SHIP.rooms.bridge.spots.captain||{x:0,z:-1}; S.phase='cut'; P.free=false; goal('');
+  async arrive(){ SAVE.at('balloon'); const f=S.flags, cs=SHIP.rooms.bridge.spots.captain||{x:0,z:-1}; S.phase='cut'; P.free=false; goal('');
     fade.next='사흘 뒤'; await fade(true,1400); warp(cs.x,cs.z+.1,0); P.eye=1.22; P.pitch=.02; P.look=true; ME.heal();
     stamp('하위헌스 1호 · 함교','웜홀 앞 30만 km'); await card('사흘 뒤','웜홀 앞 · 30만 km','하위헌스 1호 · 함교',3200); await fade(false,1400);
     await TALK.say([VGC('크리스. 웜홀 입구가 보입니다. 30만 km 앞.'),I('…레아 선장이 남긴 길, 맞았네.'),
       VGC('웜홀 너머 출구를 맞추려고 우리 은하까지의 거리를 다시 계산했습니다.'),VGC('그런데 이상합니다. 우리 은하까지의 거리가 — 올 때 쓴 값과 다릅니다.'),I('다르다니? 길을 잃은 거야?'),
       VGC('아닙니다. 올 때 쓴 4억 3천만 광년은, 우리 은하의 빛이 여기까지 달려온 거리입니다.'),VGC('빛이 달려오는 그 긴 시간 동안에도 우주는 팽창했습니다. 지금 우리 은하는 그보다 더 멀리 있습니다.'),I('얼마나 더?'),
-      VGC('정확한 값은 계산해 봐야 합니다. 모형값으로 추정해야 합니다 — 1호 연구실의 우주 팽창 모형, 풍선입니다.'),
-      {...VGC('…그 전에. 원자로 출력 6 퍼센트.'),fx:()=>SFX.play('alarm',{vol:.5})},VGC('비상 큐브가 다 탔습니다. 여기까지 오는 데 전부 썼습니다. 이대로는 웜홀을 건너지 못합니다.'),I('예비는?'),
-      VGC('연구실 시료 보관함에 하나. …그리고 크리스, 작은 반응이 다시 잡힙니다. 연구실 쪽입니다.'),I('…남은 것들이 깨어났다. 이번에 전부 끝낸다.')]);
+      VGC('정확한 값은 계산해 봐야 합니다. 모형값으로 추정해야 합니다 — 1호 연구실의 우주 팽창 모형, 풍선입니다.')]);
     P.look=false; await camTo({eye:1.66,pitch:0},.6); f.arrived=true; },
   /* ---------- 연구실 예비 큐브 · 남은 애벌레 ---------- */
-  async labCube(){ SAVE.at('labcube'); const f=S.flags; S.phase='play'; P.free=true; ME.bar=true; ME.show(); MUSIC.play('hunt',{fade:2});
-    const d=SHIP.doors.bridge; if(!d.isOpen) await d.open(); GAME.save(P.x,P.z,P.yaw);
+  async labCube(){ SAVE.at('labcube'); const f=S.flags; S.phase='play'; P.free=true; ME.bar=true; ME.show(); MUSIC.play('hunt',{fade:2}); GAME.save(P.x,P.z,P.yaw);
     LARVA.hosts.forEach(h=>h.done=true); LARVA.on=true; LARVA.onKill=null; const H=GAME.hosts||[];      // 지난 미션에서 깨우지 못한 것은 치우고 · 이번 길에 셋
     [[H[5],4.6],[H[2],4.2],[H[4],4.4]].forEach(([h,n])=>h&&LARVA.host({x:h.x,z:h.z,near:n}));
     const cs=A3.caseAt('cube','연구실',42.5,3.2,'예비 노심 큐브',this.cubeIn());
-    goal('연구실 시료 보관함 — 예비 노심 큐브를 꺼낸다 (중앙 복도 · 연구실)');
+    goal('미션 2 · 연구실 시료 보관함에서 예비 노심 큐브를 꺼낸다 (중앙 복도 · 연구실)');
     for(;;){ await STORY.wait(cs.pick,'꺼낸다 · 예비 노심 큐브',{range:2.3}); if(RX.threat()){ toast('…뭔가 기어 온다 — 등 뒤부터 처리한다',2600); await sleep(900); continue; } break; }
-    await A3.take(cs); f.spare=true; GAME.save(P.x,P.z,P.yaw);
+    await A3.take(cs); f.spare=true; f.cube=true; RX.cube=RX.cubeMesh(); RX.hold(); GAME.save(P.x,P.z,P.yaw);
     const show=()=>goal('작은 반응 '+LARVA.left()+' — 남은 애벌레를 모두 없앤다'); if(LARVA.left()>0){ show(); LARVA.onKill=()=>show(); await until(()=>LARVA.left()===0&&S.phase==='play'); }
     LARVA.on=false; LARVA.onKill=null; S.phase='cut'; P.free=false; goal('');
-    await TALK.say([{...VGC('작은 반응… 0. 1호 안의 애벌레는 이제 없습니다.'),fx:()=>{ for(let i=0;i<3;i++) AUDIO.tone(1200,.05,'sine',.04,i*.3); }},I('…끝났다. 작은 것들은.'),VGC('원자로로 가십시오. 예비 큐브를 점화 소켓에.')]);
+    await TALK.say([{...VGC('작은 반응… 0. 1호 안의 애벌레는 이제 없습니다.'),fx:()=>{ for(let i=0;i<3;i++) AUDIO.tone(1200,.05,'sine',.04,i*.3); }},I('…끝났다. 작은 것들은.'),VGC('원자로로 가십시오. 예비 큐브를 노심 점화 소켓에 넣고 점화합니다.')]);
     S.phase='play'; P.free=true; },
   cubeIn(){ const c=RX.cubeMesh(); c.scale.setScalar(1.2); return c; },
 
   /* ---------- ③ 예비 큐브 → 정전 → 성체 ---------- */
-  async blackout(){ SAVE.at('blackout'); const f=S.flags, p=RX.ports.find(p=>p.ok); S.phase='play'; P.free=true; LARVA.on=false; GAME.save(56.3,10.5,-Math.PI/2);
-    const G=p.g, W=v=>G.localToWorld(v.clone()); G.updateMatrixWorld(true); const pick=new THREE.Mesh(new THREE.BoxGeometry(.8,.9,.5),PICK); pick.position.copy(W(V3(0,1.1,.25))); WORLD.add(pick);
-    await STORY.at(pick,'바꾼다 · 노심 큐브','기관실로 — 예비 큐브를 원자로 점화 소켓에 (원자로 받침 둘레)',{range:2.4,up:.3});
-    S.phase='cut'; P.free=false; goal(''); const gv=GUN.held&&GUN.held.visible; if(GUN.held) GUN.held.visible=false;
-    const cp=W(V3(0,0,.95)); await camTo({x:cp.x,z:cp.z,yaw:Math.atan2(p.dir.x,p.dir.z),pitch:-.3,eye:1.5},.8);
-    await TALK.say([VGC('다 탄 큐브를 빼고 새것을 넣으십시오. 바꾸는 동안 출력이 잠깐 떨어집니다.')]);
-    // 다 탄 큐브를 뺀다
-    const old=RX.cube, eye=()=>camera.getWorldPosition(V3(0,0,0)); RX.boost=.15; if(old&&old.parent===G){ const h=HANDS.left('open'), op=W(V3(0,1.05,.02)), dir=op.clone().sub(eye()).normalize();
-      await HANDS.enter(h,WORLD,op.clone().addScaledVector(dir,-.3),dir,.45); await HANDS.to(h,op,dir,.25); HANDS.pose(h,'pinch',.12); AUDIO.tone(140,.12,'square',.05);
-      await over(.5,(e,k)=>{ old.position.z=.02+.45*k; HANDS.put(h,W(old.position),dir); }); G.remove(old); await HANDS.exit(h,.35); }
-    // 새 큐브를 밀어 넣는다
-    const c=RX.cubeMesh(); G.add(c); c.position.set(0,1.05,.42); RX.cube=c; RX.boost=1; AUDIO.tone(660,.08,'sine',.05);
-    await HOLDBAR({k:'예비 큐브 — 밀어 넣기',btn:byDevice('누르고 있기 (또는 스페이스)','누르고 있기'),rate:.5,decay:.1,fn:v=>{ c.position.z=.42-.4*v; }});
-    SFX.play('cube_lock',{at:W(V3(0,1.05,0)),vol:1}); FX.shake(.25,.03); RX.boost=2.5;
-    await TALK.say([{...VGC('큐브 고정. 출력 오릅니—'),auto:1500}]);
+  async blackout(){ SAVE.at('blackout'); const f=S.flags; S.phase='cut'; P.free=false; goal(''); LARVA.on=false; f.power=true; GAME.save(56.3,10.5,-Math.PI/2); const gv=GUN.held&&GUN.held.visible;
+    if(typeof GAME.lightsOn==='function'&&!f.dark) GAME.lightsOn(); RX.boost=2.5;
+    await TALK.say([{...VGC('원자로 재점화! 출력 12 퍼센트… 30 퍼센트…'),auto:2300},{...I('…됐다.'),auto:1200},{...VGC('1호 전력 복구 — 배전 시작합니—'),auto:1500}]);
     // 정전 : 등이 떨다 → 꺼진다
     if(typeof FLICKER!=='undefined'){ FLICKER.start(); FLICKER.hold=false; } let k=0; const crazy=dt=>{ k+=dt; FLICKER.g=Math.random()<.5?Math.random()*.25:.5+Math.random()*.5; if(k>1.6) FLICKER.g*=Math.max(0,1-(k-1.6)*1.8); }; TICK.push(crazy);
     THUD(.7); FX.shake(.6,.04); AUDIO.noise(1.4,.14,0,300); for(let i=0;i<6;i++) AUDIO.tone(60+i*12,.12,'square',.03,i*.25); await sleep(2200); TICK.splice(TICK.indexOf(crazy),1);
@@ -229,9 +211,8 @@ const A4={
 
   /* ---------- 함교 : 풍선 우주 → 우리 은하 · 태양계 ---------- */
   async holo(){ SAVE.at('balloon'); const f=S.flags; S.phase='cut'; P.free=false; goal(''); ME.bar=true; ME.show();
-    if(STALK.on) STALK.stop(); const b=STALK.b||GAME.beast; if(b&&!b.duct){ BEAST.stop(b); b.wrap.visible=false; b.duct=true; } TRACK.start(b); TRACK.fake={t:'함교 문 밖',lv:1};
-    const d=SHIP.doors.bridge; if(d.isOpen) await d.close(); SHIP.lock.bridge=()=>'계산이 끝날 때까지는 안 됩니다.'; await this.seat(); P.look=true;
-    await TALK.say([VGC('전원 연결. 홀로 장치 켜집니다. 함교 문도 잠갔습니다 — 계산하는 동안은 버팁니다.'),VGC('연구실 팽창 모형을 불러옵니다. 풍선 우주입니다.')]);
+    this.lockBridge(); await this.seat(); P.look=true;
+    await TALK.say([VGC('연구실 팽창 모형을 불러옵니다. 풍선 우주입니다.')]);
     await this.balloon(); await this.galaxy();
     await TALK.say([VGC('목적지 설정 완료. 우리 은하까지 약 4억 3천 7백만 광년. 은하 중심에서 약 3만 광년 — 태양계.'),I('…집 주소를 찾았다.'),
       {...VGC('…크리스. 18 Hz 가 함교 문 앞입니다.'),fx:()=>{ THUD(.6); GROWL(.12); FX.shake(.3,.04); }},I('저걸 태우고 웜홀에 들어갈 순 없어. 지구까지 데려가게 돼.'),VGC('동의합니다. 내보내야 합니다 — 배 밖으로.'),

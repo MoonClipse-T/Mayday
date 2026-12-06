@@ -18,13 +18,16 @@ const ROUTE={DOOR:{bridge:[[0,7.4],[0,10.5]],deck:[[14,7.4],[14,10.5]],cryo:[[27
     while(p.length>1){ const [a0,a1]=p; if(Math.hypot(ax-a0[0],az-a0[1])<1.2||Math.hypot(ax-a1[0],az-a1[1])<Math.hypot(a0[0]-a1[0],a0[1]-a1[1])) p.shift(); else break; }
     return p.map(a=>a.slice()); } };
 // 한 걸음 : o(위치 · 방향 rotation.y)를 (tx,tz) 쪽으로 · 앞이 막히면 덜 꺾는 쪽으로 비켜 돈다 → 남은 거리
-function steer(o,tx,tz,speed,dt,{r=.3,y1=.4,y2=1.6,turn=6}={}){ const w=o.position, dx=tx-w.x, dz=tz-w.z, d=Math.hypot(dx,dz); if(d<.05) return d;
+function steer(o,tx,tz,speed,dt,{r=.3,y1=.4,y2=1.6,turn=6,head=false}={}){ const w=o.position, dx=tx-w.x, dz=tz-w.z, d=Math.hypot(dx,dz); if(d<.05) return d;
   const s=Math.min(d,speed*dt), y=w.y, look=Math.max(s,.25), ok=a=>!SOLID.hit(w.x+Math.sin(a)*look,w.z+Math.cos(a)*look,y+y1,y+y2,r);
   let ang=Math.atan2(dx,dz);
   if(!SOLID.hit(w.x,w.z,y+y1,y+y2,r)&&!ok(ang)){ const O=[.6,1.2,1.8,2.4]; if(!o.userData.side){ const n=sd=>O.findIndex(k=>ok(ang+sd*k))>>>0; o.userData.side=n(1)<=n(-1)?1:-1; }
     const k=O.find(k=>ok(ang+o.userData.side*k)); if(k!==undefined) ang+=o.userData.side*k; else { o.userData.side=-o.userData.side; return d; } }
   else if(ok(ang)) o.userData.side=0;
-  w.x+=Math.sin(ang)*s; w.z+=Math.cos(ang)*s; let df=ang-o.rotation.y; df=Math.atan2(Math.sin(df),Math.cos(df)); o.rotation.y+=df*Math.min(1,dt*turn); return d-s; }
+  let df=ang-o.rotation.y; df=Math.atan2(Math.sin(df),Math.cos(df)); o.rotation.y+=df*Math.min(1,dt*turn);
+  /* 5.0 사용자 : 애벌레가 복도에서 옆으로 미끄러지듯(스케이트) 움직였다 — 몸이 향한 쪽과 가는 쪽이 달랐다 → head : 먼저 돌고, 몸이 향한 쪽으로만 나아간다 */
+  if(head){ const a=o.rotation.y, off=Math.abs(Math.atan2(Math.sin(ang-a),Math.cos(ang-a))), ss=s*Math.max(0,Math.cos(off))**2; if(ss>0&&!SOLID.hit(w.x+Math.sin(a)*Math.max(ss,.2),w.z+Math.cos(a)*Math.max(ss,.2),y+y1,y+y2,r)){ w.x+=Math.sin(a)*ss; w.z+=Math.cos(a)*ss; return d-ss; } return d; }
+  w.x+=Math.sin(ang)*s; w.z+=Math.cos(ang)*s; return d-s; }
 
 // 뼈대 모델 불러오기 : 쉬는 자세의 뼈 자리로 크기를 잰다 (Sketchfab FBX 는 마디마다 배율이 제각각이라 살 상자로는 틀린다)
 //   drop : 모델 속 크기가 엉뚱한 살을 뺀다 (Lurker 의 눈 메시는 몸보다 60 배 크게 들어 있다)
@@ -82,7 +85,7 @@ const LARVA=(()=>{ let proto=null; const hosts=[], list=[]; const L={hosts,list,
     BLOOD.spray(at,18,2.2,0xd8ff70); l.hp--; GUN.marker&&GUN.marker(l.hp<=0);
     if(l.state==='grab'){ release(l,true); if(l.hp>0) return; }
     if(l.hp<=0) return die(l,at,d);
-    SFX.play('larva_hurt',{at}); l.state='hurt'; l.t=.5; l.spd=0; l.wrap.rotation.x=l.wrap.rotation.z=0; if(d) l.kb.set(d.x,0,d.z).normalize().multiplyScalar(2.6); play(l,'back',{once:true,fade:.05,speed:1.6}); }
+    SFX.play('larva_hurt',{at}); l.state='hurt'; l.t=.5; l.spd=0; l.wrap.rotation.x=l.wrap.rotation.z=0; if(d) l.kb.set(d.x,0,d.z).normalize().multiplyScalar(1.3); play(l,'back',{once:true,fade:.05,speed:1.6}); }
   function die(l,p,d){ l.state='dead'; play(l,'die',{once:true,fade:.05}); SFX.play('larva_die',{at:p});
     BLOOD.spray(p,40,3,0xd8ff70); const g=BLOOD.pool(l.wrap.position.x,l.wrap.position.z,.9); g.material=g.material.clone(); g.material.color.setRGB(.5,.8,.2);
     if(d) l.kb.set(d.x,0,d.z).normalize().multiplyScalar(1.8);
@@ -123,7 +126,7 @@ const LARVA=(()=>{ let proto=null; const hosts=[], list=[]; const L={hosts,list,
       if(l.state==='fall'){ l.vy-=dt*14; w.y+=l.vy*dt; const fy=floorAt(w.x,w.z); if(w.y<=fy){ w.y=fy; l.wrap.rotation.x=0; l.state='stun'; l.t=.8; l.cd=1.2; SFX.play('thud',{at:w,vol:.5}); SFX.play('larva_hiss',{at:w}); } continue; }
       if(l.state==='rise'){ l.wrap.scale.setScalar(Math.min(1,l.wrap.scale.x+dt*1.2)); if(l.t<=0){ l.state='crawl'; play(l,'crawl'); } continue; }
       if(l.state==='hurt'||l.state==='stun'){ knock(l,dt,6); w.y=Math.max(floorAt(w.x,w.z),w.y-dt*3.2); if(l.t<=0){ l.state='crawl'; play(l,'crawl',{fade:.3}); } continue; }
-      if(l.state==='crawl'){ l.spd=lerp(l.spd,d<1.2?.4:2.2,Math.min(1,dt*2.2)); steer(l.wrap,P.x,P.z,l.spd,dt,{r:.18,y1:.12,y2:.45,turn:5}); w.y=lerp(w.y,floorAt(w.x,w.z),Math.min(1,dt*8));
+      if(l.state==='crawl'){ l.spd=lerp(l.spd,d<1.2?.4:2.2,Math.min(1,dt*2.2)); steer(l.wrap,P.x,P.z,l.spd,dt,{r:.18,y1:.12,y2:.45,turn:6,head:true}); w.y=lerp(w.y,floorAt(w.x,w.z),Math.min(1,dt*8));
         l.hiss-=dt; if(l.hiss<=0){ l.hiss=1.8+Math.random()*2.5; if(d<14) SFX.play('larva_hiss',{at:w}); }
         if(d<3.4&&l.cd<=0&&!L.grab&&!list.some(o=>o.state==='leap')&&!ME.dead&&!HIDE.in&&!HIDE.busy&&clearShot(new THREE.Vector3(w.x,.6,w.z),eye)) leap(l); continue; }
       if(l.state==='leap'){ l.lt+=dt; const k=Math.min(1,l.lt/.45), tgt=eye.clone().add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(.4)); w.lerpVectors(l.p0,tgt,k*k); w.y+=Math.sin(k*Math.PI)*.45-.25*k;

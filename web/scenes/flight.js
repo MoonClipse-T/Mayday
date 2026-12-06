@@ -55,8 +55,10 @@ const FLIGHT={W:.6,                // 1호 자전 (rad/s ≈ 34°/s · 10초에 
     this.helm=false; this.stage=2; this.autoOn();
     await TALK.say([VG('도킹 고리 앞 60 m. 도킹 절차를 시작합니다.'),VG('R-1 의 도킹 해치는 뒤쪽입니다. 제가 배를 돌려 뒤를 1호에 대겠습니다.'),VG('해치 방의 후방 도킹 조종대로 가 주십시오. 거기서 뒤 카메라를 보며 모십니다.')]);
     await R1.stand(this.head); this.turn();
-    await R1.task('aft','해치 방(맨 뒤) — 후방 도킹 조종대로');
-    if(!this.turned.done){ goal('배를 돌리는 중…'); await this.turned; }
+    /* 5.0 사용자 : 배가 도는 동안엔 조종대가 잡히지 않아 헷갈렸다 → 도는 동안은 기다리라고 말해 주고, 다 돌면 다시 살피라고 */
+    toast('VEGA · 배를 돌리는 중입니다 — 다 돌 때까지 잠시 기다렸다가 조종대를 살피십시오',4200);
+    await R1.task('aft','해치 방(맨 뒤) — 후방 도킹 조종대로 (배가 다 돌면 조종대를 살핀다)');
+    if(!this.turned.done){ goal('배를 돌리는 중… 잠시 기다린다'); toast('VEGA · 아직 돌고 있습니다. 잠시만 — 다 돌면 바로 연결합니다',3000); await this.turned; }
     S.phase='cut'; P.free=false; goal(''); await camTo({x:.62,z:-10.62,yaw:-Math.PI/2,pitch:-.12,eye:1.5},.8);
     AUDIO.tone(660,.1,'square',.04); AUDIO.noise(.4,.08,0,2400); this.aftcam=true; document.body.classList.add('aftcam'); this.ui(true); this.helm=true; S.phase='play';
     // ② 회전 맞추기 : 눈으로 보고 맞춘다 — 같아지면 1호가 멈춰 보인다
@@ -74,7 +76,7 @@ const FLIGHT={W:.6,                // 1호 자전 (rad/s ≈ 34°/s · 10초에 
     this.lamp.position.set(0,this.HY+1,this.nose+.4); this.lamp.target.position.set(0,this.HY,this.nose+40); },
   // 배 돌리기 : 조종하는 몸(rig)은 그대로 1호를 보고, R-1 만 반 바퀴 — 끝나면 외부 해치가 앞(1호 쪽)
   turn(){ const g=R1.g; let k=0, th=0; this.turned=new Promise(res=>{ const f=dt=>{ k=Math.min(1,k+dt/9); g.rotation.y=Math.PI*k*k*(3-2*k); th-=dt; if(k<1&&th<=0){ th=.7; SFX.play('thruster',{vol:.5}); }
-      if(k>=1){ TICK.splice(TICK.indexOf(f),1); this.turned.done=true; toast('배 돌리기 완료 — 외부 해치가 1호 쪽',2200); res(); } }; TICK.push(f); }); },
+      if(k>=1){ TICK.splice(TICK.indexOf(f),1); this.turned.done=true; toast('배 돌리기 완료 — 외부 해치가 1호 쪽 · 이제 후방 도킹 조종대를 살핀다',3200); if(R1._wait.aft) goal('해치 방(맨 뒤) — 후방 도킹 조종대를 살핀다'); res(); } }; TICK.push(f); }); },
   // 도킹 기준점 : 보통은 조종하는 몸의 자리 · 도킹 절차에 들어가면 외부 해치 한가운데 (기수 쪽으로 NOSE m · 바닥에서 HY m)
   dockPt(){ const p=this.rig.getWorldPosition(new THREE.Vector3()); if(this.nose) p.add(new THREE.Vector3(0,this.HY,this.nose).applyQuaternion(this.rig.getWorldQuaternion(new THREE.Quaternion()))); return p; },
 
@@ -149,8 +151,8 @@ const FLIGHT={W:.6,                // 1호 자전 (rad/s ≈ 34°/s · 10초에 
       const pr=this.portRel();
       if(!this.auto){
         // ① 접근 : 내가 몬다 — 1호 가까이에선 저절로 속도를 줄인다 (지나쳐 버리지 않게) · 대화 중 · [정지] 는 멈춘다
-        this.v.addScaledVector(fw,thr*(thr>0?5:3)*dt).addScaledVector(rt,lat*1.8*dt).addScaledVector(up,ver*1.8*dt);
-        const sp=this.v.length(), vmax=pr.rel.length()<180?Math.max(3,pr.rel.length()*.06):32; if(sp>vmax) this.v.multiplyScalar(1-Math.min(1,dt*1.2));
+        this.v.addScaledVector(fw,thr*(thr>0?10:5)*dt).addScaledVector(rt,lat*1.8*dt).addScaledVector(up,ver*1.8*dt);
+        const sp=this.v.length(), vmax=pr.rel.length()<180?Math.max(3,pr.rel.length()*.12):64; if(sp>vmax) this.v.multiplyScalar(1-Math.min(1,dt*2));
         if(!ctl||on('brake')) this.v.multiplyScalar(1-Math.min(1,dt*(ctl?1.8:1.5)));
         if(ctl){ this.av.y+=((K.ArrowLeft?1:0)-(K.ArrowRight?1:0))*1.4*dt; this.av.x+=((K.ArrowUp?1:0)-(K.ArrowDown?1:0))*1.4*dt; this.av.z+=rIn*.3*dt; }
         // 기수(위아래 · 좌우)는 손을 떼면 멈춘다 (자세 유지 장치)
@@ -186,7 +188,7 @@ const FLIGHT={W:.6,                // 1호 자전 (rad/s ≈ 34°/s · 10초에 
           const e=at.sub(this.dockPt()), L=e.length(); this.settled=L<.06; if(L<.004||(m==='spin'&&L<.06)) rig.position.add(e); else rig.position.addScaledVector(e,Math.min(1,dt*(this.sync?1.6:.8),5*dt/L));
         }
       }
-      if(this.v.length()>32) this.v.setLength(32);
+      if(this.v.length()>64) this.v.setLength(64);
       rig.position.addScaledVector(this.v,dt);
       this.collide();
       if(m==='dock') this.dockCheck(); else if(!this.auto&&this.onNear&&(pr.d<70&&pr.d>0&&pr.lat<30||pr.rel.length()<80)){ const r=this.onNear; this.onNear=null; r(); }

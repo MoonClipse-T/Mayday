@@ -3,12 +3,12 @@
    시작 화면 = 노란 변광성 곁에서 도는 죽은 1호 → [1호로 간다] → 지난 이야기 → 제목 → ① 1호 앞 640 m 에서 직접 몰아 도킹 · 우주복 · 1호의 문 (scenes/flight.js · 4.16 에 1부에서 옮김) → 1호를 불러온다 → 에어록
    ② 1호 : 암흑 · 손전등 · 찢긴 시신 · 피 · 첫 목표 = 1호 선장 레아 찾기 (4.24 — 에어록 바닥의 선장 신분증 → 칩의 출입 기록) → ③ 동면 구역 C 의 생명 신호 = 넉 달 전에 숨진 레아의 몸 안 (생존자는 없다 — 4.23) → 가슴에서 애벌레 → 첫 사격
    ⑥ 함교 : 통신 기록 — MAYDAY 의 마지막 송신은 사흘 전. 그 신호를 보낸 것은 사람이 아니었다
-   ④ 4.43 사용자 : 미션으로 — ① 기관실 문을 연다 (4.44 : 출입 인증 LIGHT) ② 비상 점화 보관함에서 노심 큐브를 꺼낸다 ③ 큐브를 원자로 점화 소켓에 (scenes/reactor.js)
-      그 사이 애벌레 다섯 (시신 셋 · 덕트 둘) 이 습격한다 — 세 번 물리면 그 미션의 처음부터 · 성체는 한 번
-   ⑤ 4.44 : 원자로가 켜지면 → 함교 항로(레아의 시 · 성운 · 성단 5고개) → 웜홀 앞 → 비상 큐브가 다 탔다 → 연구실 예비 큐브(남은 애벌레 셋)
-      → 바꿔 끼우는 순간 정전 · 성체 등장(숨기 · 18 Hz 추적) → 라운지 배터리 → 함교 홀로(풍선 팽창 · 우리 은하 속 태양 자리) → 식당 산소통 → 에어록 폭파(MAYDAY 미끼 · 생명줄) → 웜홀 (scenes/atrox4.js)
+   ④ 5.0 사용자 : 미션으로 — ① 기관실 문을 연다 (출입 인증 LIGHT) ② 원자로를 살핀다 → 점화 소켓의 큐브는 이미 다 탔다 → 연구실 시료 보관함의 예비 큐브 (남은 애벌레를 모두 없앤다)
+      ③ 예비 큐브를 점화 소켓에 → 점화 — 불이 들어오는 순간 정전 · 성체 등장 (숨기 · VEGA 18 Hz 추적) (scenes/reactor.js · atrox4.js)
+      애벌레는 권총 세 발 · 세 번 물리면 그 미션의 처음부터 · 성체는 한 번
+   ⑤ 라운지 배터리 → 함교 홀로 : 항로(레아의 시 · 성운 · 성단 5고개) → 사흘 뒤 웜홀 앞 → 풍선 팽창 · 우리 은하 속 태양 자리 → 식당 산소통 → 에어록 폭파(MAYDAY 미끼 · 생명줄) → 웜홀 (scenes/atrox4.js)
    1부(회의 → 발사 → 웜홀 → 1호를 찾기까지)는 scenes/part1.js (index.html)
-   저장 지점 : 미션마다 (GAME.cp) · 제작용 바로 가기 atrox.html?s=cockpit(도킹) · board · lea · pass · core · hunt(미션 1) · engine(미션 2) · reactor(미션 3) · bridge · stalk
+   저장 지점 : 미션마다 (GAME.cp) · 제작용 바로 가기 atrox.html?s=cockpit(도킹) · board · lea · pass · core · hunt(미션 1) · engine(다 탄 큐브) · labcube(연구실) · reactor(점화) · blackout · battery · route · balloon · galley · blowout · stalk
    ============================================================ */
 'use strict';
 // 시신 : 자리 · 모델(a 벽에 기대 앉은 방호복 — 등이 모델의 −z · b · c 대원복 차림으로 쓰러진 몸) · 방향 · 애벌레(1 복도 · 2 기관실 — 4.43 : 다섯 가운데 셋만 시신에)
@@ -28,7 +28,7 @@ const LEAH_WEAR={grime:[.5,.46,.42],desat:.45,matte:true,blobs:[[.5,.66,.82,.075
   [.03,.56,.5,.06,'b'],[.97,.56,.5,.06,'b'],[.1,.56,.5,.06,'o'],[.9,.56,.5,.06,'o'],[.5,.92,.85,.05,'o'],[.56,.9,.9,.035,'b'],[.5,.8,.5,.09,'o'],[.5,.5,.2,.1,'o']]};
 
 const GAME={part:2, cp:null,
-  stages:['cockpit','board','lea','pass','core','hunt','engine','reactor','route','labcube','blackout','battery','balloon','galley','blowout','wormhole','home','stalk'],
+  stages:['cockpit','board','lea','pass','core','hunt','engine','labcube','reactor','blackout','battery','route','balloon','galley','blowout','wormhole','home','stalk'],
   // 시작 화면 : 변광성 곁에서 도는 죽은 1호를 밖에서 본다 (도킹 장면을 그대로 쓴다)
   async title(){ await FLIGHT.build(); const c=new THREE.Vector3(), G=FLIGHT.G; FLIGHT.rig.visible=false; const zf=FLIGHT.hb.min.z; let t=0; const lamp=new THREE.SpotLight(0xe8f0ff,1.1,260,.3,.7,1); WORLD.add(lamp,lamp.target);
     TICK.push(dt=>{ if(S.phase!=='title'){ lamp.intensity=0; return; } t+=dt; G.rotation.z+=dt*FLIGHT.W; c.set(62+Math.sin(t*.05)*8,14,zf-34); camera.position.copy(c); camera.lookAt(12,0,zf+58); lamp.position.copy(c); lamp.target.position.set(0,0,zf+30+Math.sin(t*.3)*24); }); },
@@ -40,9 +40,15 @@ const GAME={part:2, cp:null,
       ['넉 달의 동면, 목성','별의 시차로 웜홀까지의 거리를 재고 — 시공간에 뚫린 구멍을 건넜다'],
       ['외부 은하 NGC 3500','변광성의 밝기로 거리를 재어 100 pc 를 뛰었다. 소행성대에 부딪혀 우주 유영으로 배를 고치고'],
       ['변광성 S-09 곁 · 640 m','마침내 1호를 찾았다. 불빛도 대답도 없이 — 홀로 돌고 있다']]);
-    await card('2부','Mayday_The Atrox','',4200);
+    await this.titleFx();
     document.body.classList.remove('overfade'); FLIGHT.rig.visible=true; return this.dock(); },
   async dock(){ SAVE.at('cockpit'); LOADING.show('1호 정보 받는 중'); await SHIP.preload(); LOADING.hide(); await FLIGHT.run(); await this.ship(); FLIGHT.free(); GUN.held.visible=true; HELMET.on(true); return this.board(); },      // 4.42 사용자 : 날아가는 동안 1호 방을 풀고 셰이더를 데우느라 도킹 고리로 갈 때 끊겼다 → 검은 화면(지난 이야기) 동안 끝낸다
+  // 5.0 사용자 : 2부 제목 — MAYDAY 를 치고 THE ATROX 를 붉게 친 뒤, 그 글자가 피처럼 녹아내리며 뜻(공포)이 떠오른다
+  titleFx(){ const e=document.createElement('div'); e.id='atx'; e.innerHTML='<p class="k">2부</p><h1><span class="m"></span><span class="a"></span></h1><p class="mean"><i>atrox</i> — 라틴어 · 끔찍한, 무시무시한</p><p class="fear">공포</p>'; document.body.appendChild(e);
+    const type=async(el,t,ms)=>{ for(const ch of t){ const b=document.createElement('b'); b.textContent=ch===' '?' ':ch; el.appendChild(b); AUDIO.tone(1700+Math.random()*300,.02,'square',.02); await sleep(ms); } };
+    return (async()=>{ requestAnimationFrame(()=>e.classList.add('on')); await sleep(700); await type(e.querySelector('.m'),'MAYDAY',110); await sleep(260); await type(e.querySelector('.a'),' THE ATROX',125); await sleep(700);
+      e.querySelectorAll('.a b').forEach((b,i)=>{ b.style.animationDelay=(i*.07)+'s'; if(!b.textContent.trim()) return; for(let j=0;j<2;j++){ const d=document.createElement('u'); d.style.left=(12+Math.random()*70)+'%'; d.style.setProperty('--h',(50+Math.random()*130)+'px'); d.style.animationDelay=(.2+Math.random()*.9)+'s'; b.appendChild(d); } });
+      e.classList.add('melt'); AUDIO.tone(70,2.4,'sawtooth',.05,0,40); AUDIO.noise(2,.05,.3,400); await sleep(2000); e.classList.add('show'); STING(.45); await sleep(3000); e.classList.remove('on'); await sleep(900); e.remove(); })(); },
   // 지난 이야기 : 검은 화면에 한 장면씩 (화면을 누르거나 Space 로 건너뛴다)
   recap(list){ const e=document.createElement('div'); e.id='recap'; e.innerHTML='<p class="k">지난 이야기</p><h2></h2><p class="s"></p><button>건너뛰기</button>'; document.body.appendChild(e); requestAnimationFrame(()=>e.classList.add('on'));
     return new Promise(res=>{ let i=-1, tm=0, over=false; const end=()=>{ if(over) return; over=true; clearTimeout(tm); removeEventListener('keydown',kb); e.classList.remove('on'); setTimeout(()=>{ e.remove(); res(); },700); };
@@ -55,10 +61,10 @@ const GAME={part:2, cp:null,
     if(key==='wormhole') return A3.wormhole(); if(key==='home') return A3.home();      // 4.36 : 바깥 장면은 배를 싣지 않는다
     if(key==='power') key='engine';      // 4.43 : 배전반 단계는 없어졌다
     if(key==='bridge') key='route'; if(key==='lure') key='galley';      // 4.44 : 예전 단계 이름
-    const AT=['board','lea','pass','core','hunt','engine','reactor','route','labcube','blackout','battery','balloon','galley','blowout'], at=key==='stalk'?7:AT.indexOf(key);
+    const AT=['board','lea','pass','core','hunt','engine','labcube','reactor','blackout','battery','route','balloon','galley','blowout'], at=key==='stalk'?8:AT.indexOf(key);
     if(at>=1) Object.assign(f,{chip:true,lockSeen:true}); if(at>=2) Object.assign(f,{cryoOpen:true,leahFound:true,card:true}); if(at>=3) Object.assign(f,{swiped:true,bridgeOpen:true});
     if(at>=4) Object.assign(f,{coreIn:true,argo:true,login:true,vega:true}); if(at>=5) Object.assign(f,{engIn:true,engSeen:true});      // 4.34 : 중앙 컴퓨터
-    if(at>=5) f.engOpen=true; if(at>=6) Object.assign(f,{cabOpen:true,cube:true}); if(at>=7) Object.assign(f,{ignited:true,power:true});      // 4.43 : 보관함 · 큐브 · 점화
+    if(at>=5) f.engOpen=true; if(at>=6) f.burnt=true; if(at>=7) Object.assign(f,{spare:true,cube:true,mods:['cube']}); if(at>=8) f.ignited=true;      // 5.0 : 다 탄 큐브 · 연구실 예비 큐브 · 점화
     await this.ship();
     if(key==='board') return this.board();
     fade(false,1200);
@@ -67,13 +73,14 @@ const GAME={part:2, cp:null,
     if(key==='core'){ warp(0,6.4,0); S.phase='play'; P.free=true; return this.bridgeIn(); }
     if(key==='hunt'){ warp(4.2,10.5,-Math.PI/2); return this.mission(); }
     if(key==='engine'){ warp(56.3,10.5,-Math.PI/2); return this.mission(); }
-    if(key==='reactor'){ warp(63.3,19.6,0); return this.mission(); }
+    if(key==='labcube'){ warp(57.5,10.5,Math.PI/2); return this.mission(); }
+    if(key==='reactor'){ warp(56.3,10.5,-Math.PI/2); return this.mission(); }
     Object.assign(f,{hunted:true}); LARVA.on=false; LARVA.hosts.forEach(h=>h.done=true);
     if(key==='stalk'){ warp(27,7,Math.PI); return this.sandbox(); }
-    // 4.44 : 원자로 뒤 (scenes/atrox4.js) — 단계마다 깃발
-    const k2=AT.indexOf(key); if(k2>=8) Object.assign(f,{routed:true,arrived:true}); if(k2>=9) Object.assign(f,{spare:true}); if(k2>=10) Object.assign(f,{blackout:true,holoDead:true}); if(k2>=11) Object.assign(f,{battery:true,mods:['battery']}); if(k2>=12) f.balloon=true; if(k2>=13) f.tank=true;
-    f.power=true; this.lightsOn();
-    if(key==='route') warp(0,5,Math.PI); else if(key==='labcube') warp(-1,2,Math.PI/2); else if(key==='blackout') warp(56.3,10.5,-Math.PI/2); else if(key==='battery') warp(57,10.5,Math.PI/2); else if(key==='blowout') warp(44,10.5,-Math.PI/2); else warp(-1,2,Math.PI/2);
+    // 5.0 : 점화 뒤 (scenes/atrox4.js) — 단계마다 깃발 · 정전 뒤로는 어둠과 손전등
+    const k2=AT.indexOf(key); if(k2>=9) Object.assign(f,{blackout:true,holoDead:true}); if(k2>=10) Object.assign(f,{battery:true,mods:['cube','battery']}); if(k2>=11) Object.assign(f,{routed:true,arrived:true}); if(k2>=12) f.balloon=true; if(k2>=13) f.tank=true;
+    if(k2>=9){ f.power=false; f.dark=true; LIGHTS.apply(); $('#torch').classList.add('deep'); GUN.setLamp(true); STORY.torch(1); } else { f.power=true; this.lightsOn(); }
+    if(key==='blackout') warp(63.3,4.6,0); else if(key==='battery') warp(57,10.5,Math.PI/2); else if(key==='route'||key==='balloon') warp(0,5,Math.PI); else if(key==='blowout') warp(44,10.5,-Math.PI/2); else warp(-1,2,Math.PI/2);
     return A4.go(); },
 
   // 전력 복구 : 방 불빛 · 빛 띠 · 화면이 돌아온다 (손전등은 그대로 · 조금 약하게)
@@ -84,7 +91,7 @@ const GAME={part:2, cp:null,
   /* ---- 1호 불러오기 (어둠 · 시신 · 피) ---- */
   async ship({music=true}={}){ const f=S.flags; await SCENES.ship.enter(); if(music) MUSIC.play(f.engIn||f.hunted?'hunt':'derelict',{fade:3}); STORY.show('h1',true); ME.bar=true;      // 4.43 : 체력 막대
     // 4.34 : 불은 LIGHTS.apply (scenes/atrox2.js) — 비상등이 고장 난 건물처럼 깜빡이는 배(권총만) → 성체가 배전을 끊는다(손전등) → 원자로
-    Object.entries(SHIP.doors).forEach(([k,d])=>{ if(!['airlock','bridge','cryo'].includes(k)) d.open(); });      // 전력이 없어 문은 열린 채 — 4.33 : 에어록(VEGA 칩) · 함교(비상 봉쇄) · 동면 구역 C(방향 자물쇠)만 닫혀 있다 (scenes/atrox1.js)
+    Object.entries(SHIP.doors).forEach(([k,d])=>{ if(!['airlock','bridge','cryo','engine'].includes(k)) d.open(); });      /* 5.0 사용자 : 기관실 문도 처음엔 닫혀 있다 (출입 인증 LIGHT — scenes/reactor.js) */      // 전력이 없어 문은 열린 채 — 4.33 : 에어록(VEGA 칩) · 함교(비상 봉쇄) · 동면 구역 C(방향 자물쇠)만 닫혀 있다 (scenes/atrox1.js)
     // 시신 · 피 (gore) : CCTV 영상(지난 일)을 볼 때는 감춘다 (scenes/atrox2.js CCTV)
     let w0=new Set(WORLD.children); STALK.stop(); STALK.b=null; await this.bodies(); this.gore=WORLD.children.filter(o=>!w0.has(o));
     BEAST.vents(); STALK.vents(); await HIDE.setup(); TICK.push(dt=>HIDE.tick(dt)); await GUN.hold(); ME.heal(); ME.onDeath=()=>this.died(); DREAD.on(); LIGHTS.apply();
@@ -113,10 +120,10 @@ const GAME={part:2, cp:null,
       { let best=0, ang=0; for(let i=0;i<12;i++){ const a=i/12*6.283+ry; let t=.6; while(t<5.5&&!SOLID.hit(x+Math.sin(a)*t,z+Math.cos(a)*t,.05,.6,.2)) t+=.25; if(t>best){ best=t; ang=a; } } if(best>1.4) BLOOD.trail(x+Math.sin(ang)*.3,z+Math.cos(ang)*.3,ang,Math.min(best-.3,3.2+Math.random()*1.6),.5+Math.random()*.25); }
       BLOOD.scraps(x,z,8,RAGS[k]);
       this.hosts.push({x,z}); if(lv) this.lbod.push({x,z,near:k==='a'?4.5:5.2,lv}); } },
-  // 4.43 : 애벌레 다섯 — 복도 시신 둘 · 복도 덕트 하나(x 30) · 기관실 시신 하나 · 큐브를 꺼내면 보관함 옆 환기구에서 하나 (지난 미션의 것은 다시 두지 않는다)
+  // 애벌레 — 복도 시신 둘 · 복도 덕트 하나(x 30) · 기관실 시신 하나 (5.0 : 연구실 쪽 셋은 예비 큐브를 찾으러 갈 때 — A4.labCube)
   larvae(){ const f=S.flags; if(this._lv) return; this._lv=true;
     if(!f.engIn){ this.lbod.filter(b=>b.lv===1).forEach(b=>LARVA.host(b)); const v=BEAST.VENTS.find(v=>v.x===30); LARVA.host({x:v.x,z:v.z,near:3.4,duct:{y:v.y,open:()=>BEAST.openVent(v)}}); }
-    if(!f.cube) this.lbod.filter(b=>b.lv===2).forEach(b=>LARVA.host(b)); },
+    if(!f.burnt) this.lbod.filter(b=>b.lv===2).forEach(b=>LARVA.host(b)); },
   // 죽으면 : 마지막 저장 지점부터 — 몸(눈높이 · 걸음) · 손전등 · 숨기 · 애벌레 · 성체를 모두 처음 상태로 (4.18)
   async died(){ if(this.dying) return; this.dying=true; S.phase='cut'; P.free=false; HIDE.n++; camAnim=null; SCREAM(.5); await fade(true,1400);
     const c=this.cp||{x:50.43,z:7,yaw:Math.PI}; HIDE.reset(); ME.setCrouch(false); P.eye=1.66; P.speed=2.2; P.look=false; P.jump=false; FX.black(0); GUN.aimT=0; LARVA.back(c); FXEL('grabfx').classList.remove('on'); GUN.face(false);
@@ -137,7 +144,7 @@ const GAME={part:2, cp:null,
     f.cut=!f.vega;      // 4.42 : 여기서부터 중앙 컴퓨터에 칩을 꽂을 때까지 VEGA 는 말이 없다 (문 단말이 대신 — scenes/ship.js)
     return this.explore(); },
   // 4.33 사용자 : 2부 앞부분은 습격 없이 — 각 구역의 처참한 모습을 보며 1호에 무슨 일이 있었는지 알아 간다 (scenes/atrox1.js)
-  //   함교 비상 봉쇄 → 선장 레아의 출입증 (어디 있는지는 알려 주지 않는다) → 동면 구역 C 방향 자물쇠 → 레아 → 출입증 → 함교 2차 암호 → 함교 → (중간 지점) 애벌레
+  //   함교 비상 봉쇄 → 선장 레아의 출입증 (어디 있는지는 알려 주지 않는다) → 동면 구역 C 방향 자물쇠 → 레아 → 출입증 → 함교 봉쇄 해제 → 함교 → (중간 지점) 애벌레
   async explore(){ const f=S.flags; S.phase='play'; P.free=true; this.save(P.x,P.z,P.yaw);
     STORY.once(45,9.7,3.2,()=>TALK.say([I('…사람이다. 아니, 사람이었던 것.')]));      // 4.42 사용자 : 들어와서 혼잣말은 이 한 줄만
     await ATROX.bridgeLock(); if(!f.card) await ATROX.findLea(); await ATROX.bridgeOpen(); return this.bridgeIn(); },
@@ -147,17 +154,7 @@ const GAME={part:2, cp:null,
     // 4.34 : 중앙 컴퓨터에 VEGA 칩 → ARGO 포맷 → 색 픽셀 로그인(HYHS) → 1호의 기록 · CCTV 영상 넷 → VEGA 전환 완료 (scenes/atrox2.js)
     if(!f.vega) await CORE.run();
     return this.mission(); },
-  // 선장 출입증 그림 (에어록 바닥 카드 · 레아의 옷 속 카드)
-  cardCV(){ const cv=document.createElement('canvas'); cv.width=512; cv.height=322; const g=cv.getContext('2d');
-    g.fillStyle='#e9ecef'; g.fillRect(0,0,512,322); g.fillStyle='#1c2a44'; g.fillRect(0,0,512,74); g.fillStyle='#ff6a2a'; g.fillRect(0,74,512,6);
-    g.fillStyle='#fff'; g.font='700 30px sans-serif'; g.fillText('HUYGENS-1',24,47); g.font='500 17px sans-serif'; g.fillText('NASA · 승무원 출입증',300,47);
-    g.fillStyle='#b9c0c8'; g.fillRect(24,100,136,170); g.fillStyle='#7d8691'; g.beginPath(); g.arc(92,160,34,0,7); g.fill(); g.fillRect(48,206,88,64);
-    g.fillStyle='#1c2a44'; g.font='700 40px sans-serif'; g.fillText('레아',184,140); g.font='500 20px sans-serif'; g.fillStyle='#55606c'; g.fillText("LEAH",186,170);
-    g.fillStyle='#c8382a'; g.font='700 26px sans-serif'; g.fillText('선장 · CAPTAIN',184,214); g.fillStyle='#1c2a44'; g.font='500 18px sans-serif'; g.fillText('출입 등급 A · 함교',184,250);
-    g.fillStyle='#c9a227'; g.fillRect(420,240,58,44);
-    for(let i=0;i<14;i++){ g.fillStyle='rgba('+(80+Math.random()*40|0)+',8,6,'+(.25+Math.random()*.4)+')'; g.beginPath(); g.ellipse(330+Math.random()*170,180+Math.random()*130,6+Math.random()*24,4+Math.random()*12,Math.random()*3,0,7); g.fill(); }
-    return cv; },
-
+  // 선장 출입증 : web/assets/card_leah.jpg (5.0 사용자 : 그린 카드가 너무 AI 같았다 → 실사 사진 · ElevenLabs gpt-image-2)
   // 레아의 몸 : 대원복(Tripo) 을 칠해 찢고 더럽힌다 · 바닥에 누워 (발이 남 · 머리가 북쪽 벽)
   async leahBody(lx,lz){ const le=await PEOPLE.spawn({kind:'maya',name:'레아',role:'1호 선장',pose:'lie',at:{x:lx,z:lz,yaw:0}}); le.watch=false; le.solid=false; le.sleep=true;
     le.wrap.rotation.set(-Math.PI/2,0,0); le.wrap.position.y=.1; le.wrap.updateMatrixWorld(true); le.wear=WEAR.paint(le.g,LEAH_WEAR); BLOOD.scraps(lx,lz-.9,7,[[.2,.21,.23],[.12,.13,.15]],1); return le; },
@@ -173,20 +170,21 @@ const GAME={part:2, cp:null,
     LARVA.hosts.push({x:chest.x,z:chest.z,done:true}); await sleep(900); return l; },
   leahDead(){ const lx=24.5, lz=-5.0; this.leahBody(lx,lz).then(le=>{ le.wear.add([[.5,.68,.9,.11,'w'],[.5,.6,.85,.13,'b']]); le.wrap.rotation.x=-Math.PI/2+.12; }); BLOOD.pool(lx,lz-1,2.2); S.flags.leahFound=true; },
 
-  /* ---- ④ 4.43 미션 : 기관실로 → 보관함에서 노심 큐브 → 원자로 점화 소켓 (scenes/reactor.js) ---- */
-  //   애벌레를 세며 없애는 사냥은 없앴다 — 미션을 하는 길에 시신 곁 · 덕트 밑에서 덮친다 · 죽으면 그 미션의 처음부터
+  /* ---- ④ 미션 (5.0 사용자) : 기관실 문 → 원자로를 살피면 큐브가 다 탔다 → 연구실 예비 큐브 (남은 애벌레) → 점화 소켓 → 정전 (scenes/reactor.js · atrox4.js) ---- */
+  //   애벌레는 미션을 하는 길에 시신 곁 · 덕트 밑에서 덮친다 · 죽으면 그 미션의 처음부터
   async mission(){ const f=S.flags; S.phase='play'; P.free=true; ME.bar=true; ME.show(); LARVA.on=true; LARVA.onKill=null; MUSIC.play('hunt',{fade:2}); this.larvae();
-    if(!f.engIn){ SAVE.at('hunt'); this.save(4.2,10.5,-Math.PI/2); goal('미션 1 · 기관실 문을 연다 — 복도 동쪽 끝'); toast('시신 곁 · 덕트 밑을 지날 때 — 깨어나면 쏴라',3200);
+    if(!f.engIn){ SAVE.at('hunt'); this.save(4.2,10.5,-Math.PI/2); goal('미션 1 · 기관실 문을 연다 — 복도 동쪽 끝');
+      if(!f.larvaTold){ f.larvaTold=true; S.phase='cut'; P.free=false; await TALK.say([VGC('크리스, 하나 알려 드립니다. 애벌레는 권총 세 발이면 죽습니다.'),VGC('시신 곁이나 덕트 밑을 지날 때 — 깨어나면 쏘십시오. 세 번 물리면 버티지 못합니다.')]); S.phase='play'; P.free=true; }
       /* 4.44 사용자 : 기관실 문은 처음부터 잠겨 있다 — 출입 인증 암호(LIGHT)가 열쇠 (scenes/reactor.js engDoor) */
-      await until(()=>f.engOpen||(P.x>52.3&&S.phase==='play'&&!TALK.on)); if(!f.engOpen&&!f.engLock){ f.engLock=true; S.phase='cut'; P.free=false; await TALK.say([I('…잠겨 있다. 기관실 출입 인증 — 영문 다섯 글자.'),I('문 위에 화면, 양쪽 벽에 포스터. …누가 일부러 붙여 둔 거야.')]); S.phase='play'; P.free=true; goal('미션 1 · 기관실 출입 인증 암호를 알아낸다 — 문 위 화면 · 양쪽 포스터'); }
+      await until(()=>f.engOpen||(P.x>52.3&&S.phase==='play'&&!TALK.on)); if(!f.engOpen&&!f.engLock){ f.engLock=true; S.phase='cut'; P.free=false; await TALK.say([I('…잠겨 있다. 기관실 출입 인증 — 영문 다섯 글자.'),I('문 위에 화면, 옆 벽에 포스터 둘. …누가 일부러 붙여 둔 거야.')]); S.phase='play'; P.free=true; goal('미션 1 · 기관실 출입 인증 암호를 알아낸다 — 문 위 화면 · 왼쪽 벽 포스터'); }
       await until(()=>SHIP.zoneAt(P.x,P.z)==='engine'&&S.phase==='play'); f.engIn=true; }
-    if(!f.cube){ SAVE.at('engine'); this.save(56.3,10.5,-Math.PI/2);
-      if(!f.engSeen){ f.engSeen=true; S.phase='cut'; P.free=false; goal(''); await TALK.say([I('…기관실. 원자로가 죽어 있다.'),VGC('비상 점화 보관함은 기관실 안쪽 벽에 있습니다. 원자로를 돌아 북쪽입니다.')]); S.phase='play'; P.free=true; }
-      goal('미션 2 · 비상 점화 보관함을 열고 노심 큐브를 꺼낸다 — 기관실 안쪽(북쪽) 벽'); await RX.getCube(); }
-    SAVE.at('reactor'); this.save(63.3,19.6,0);
-    if(!this._d5){ this._d5=true; const v=RX.vent; sleep(1800).then(()=>LARVA.host({x:v.x,z:v.z,near:99,duct:{y:v.y,open:()=>{ v.m.material=BEAST.hole; SFX.play('locker_open',{at:v,vol:1}); AUDIO.noise(.25,.3,0,2400); }}})); }      // 다섯 번째 : 보관함 옆 환기구
-    goal('미션 3 · 노심 큐브를 원자로 점화 소켓에 넣는다 — 원자로 받침 둘레의 장치를 살핀다'); await RX.ignite();
-    LARVA.on=false; f.power=true; return A4.powered(); },      // 4.44 : 함교 항로 → 웜홀 앞 → … (scenes/atrox4.js)
+    if(!f.burnt){ SAVE.at('engine'); this.save(56.3,10.5,-Math.PI/2);
+      if(!f.engSeen){ f.engSeen=true; S.phase='cut'; P.free=false; goal(''); await TALK.say([I('…기관실. 원자로가 죽어 있다.'),VGC('원자로 받침 둘레에 장치가 셋 있습니다. 노심 점화 소켓부터 확인하십시오.')]); S.phase='play'; P.free=true; }
+      goal('미션 2 · 원자로를 살핀다 — 원자로 받침 둘레의 노심 점화 소켓'); await RX.burnt(); }
+    if(!f.spare) await A4.labCube();
+    SAVE.at('reactor'); this.save(56.3,10.5,-Math.PI/2); LARVA.on=false;
+    goal('미션 3 · 예비 큐브를 노심 점화 소켓에 넣고 점화한다 — 기관실 원자로'); await RX.ignite();
+    return A4.go(); },      // 점화 → 정전 → … (scenes/atrox4.js)
 };
 // 입김 : 작은 흰 안개가 퍼지며 사라진다
 function breath(p){ const t=BREATH_TEX(); const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,opacity:.0})); sp.position.copy(p); sp.scale.setScalar(.15); WORLD.add(sp);

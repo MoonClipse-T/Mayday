@@ -269,7 +269,7 @@ const FILES={
     ['임무 202일','7분 동안 교신이 끊겼다. 다시 들린 것은 하스의 비명. 동굴 안에서 무언가가 알바레스를 덮쳤다 — 얼굴에 달라붙어 있다가, 떨어져 어둠 속으로 사라졌다고 한다. 셋이 알바레스를 메고 뛰었다. 응우옌은 돌아오지 못했다. 착륙선을 그대로 띄웠고, 우리는 궤도를 떠났다.'],
     ['임무 203일','알바레스가 깨어났다. 목에 가는 상처뿐, 열도 없다. 키무라는 검사가 모두 정상이라고 했다. 연구실 침대에서 지켜보기로 한다. …다행이다. 정말 다행이다.'],
     ['임무 205일','이 뒤의 일은 글로 쓸 수가 없다. 연구실 CCTV 를 보라.'],
-    ['임무 238일','남은 사람 셋. 함교를 비상 봉쇄했다. 2차 암호는 우리가 끝까지 붙들 단어로 정했다. 동면 구역 C 로 간다.']];
+    ['임무 238일','남은 사람 셋. 함교 비상 봉쇄 프로토콜을 걸었다. 이제 함교는 내 선장 출입증 없이는 누구도 열지 못한다. 동면 구역 C 로 간다.']];
     return '<div class="log">'+E.map(([d,t])=>`<article><p class="d">${d}</p><p>${t}</p></article>`).join('')+'</div>'; },
   planets(){ const R=[['b','0.6','3.1 일','약 430 °C','너무 뜨겁다 · 대기 없음','x'],['c','1.9','11.4 일','약 380 °C','두꺼운 CO₂ 대기 · 온실 효과','x'],['d','2.6','27.9 일','약 −60 °C','수소 대기 · 작은 가스 행성','x'],['e','1.3','41.6 일','약 15 °C','생명 가능 지대 · 바다','o'],['f','0.9','96 일','약 −80 °C','얼음 행성','x']];
     const tb='<table><thead><tr><th>행성</th><th>반지름<small>지구 = 1</small></th><th>공전 주기</th><th>표면 온도<small>추정</small></th><th>판단</th></tr></thead><tbody>'+R.map(r=>`<tr class="${r[5]}"><td>HUY-217 <b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td></tr>`).join('')+'</tbody></table>';
@@ -356,7 +356,7 @@ const CCTV={k:1,
     this.cam('deck','CAM-02 · 식당','임무 214일 21:40',[18.4,3.0,6.9],[14.4,.9,.8],62);
     await sleep(2600); SFX.play('beast_growl',{at:b.wrap.position,vol:.5}); await sleep(1400); a.wrap.rotation.y=Math.PI*.8; await sleep(1100);
     await this.dip(650); b.wrap.visible=true; b.wrap.rotation.y=Math.atan2(14.3-15.6,1.2+.4); AUDIO.tone(1400,.4,'sawtooth',.05,0,-900); a.mood='scared'; await sleep(900);
-    BEAST.play(b,'swipe',{once:true,fade:.08}); SFX.play('beast_roar',{at:b.wrap.position,vol:.8}); await this.over(.35,k=>b.wrap.position.set(15.6+(14.6-15.6)*k,0,-.4+(.7+.4)*k)); a.mood='struggle'; SCREAM(.6,'scream_m');
+    BEAST.play(b,'swipe',{once:true,fade:.08}); SFX.play('beast_roar',{at:b.wrap.position,vol:.8}); await this.over(.35,k=>b.wrap.position.set(15.6+(14.6-15.6)*k,0,-.4+(.7+.4)*k)); a.mood='struggle';      /* 5.0 사용자 : CCTV 에서 사람 비명은 모두 뺀다 — 괴물 소리만 */
     await sleep(500); await this.dip(200); await sleep(200);
     await this.noise(500); BEAST.remove(b); PEOPLE.remove(a);
     PC.cur='CAM-05_복도_226.mp4';
@@ -364,7 +364,7 @@ const CCTV={k:1,
     this.cam('hall','CAM-05 · 중앙 복도','임무 226일 02:17',[47.5,2.3,11.3],[34,.9,10.4],58);
     PEOPLE.walk(r,[[44.5,10.5]],3.4); BEAST.go(c,43.2,10.5,{speed:4.6,clip:'run'}); await sleep(600); SFX.play('beast_roar',{at:c.wrap.position,vol:.6});
     { const t0=S.t; await until(()=>c.wrap.position.x>r.wrap.position.x-1.4||r.wrap.position.x>43.8||S.t-t0>8); }
-    BEAST.stop(c); BEAST.play(c,'swipe',{once:true,fade:.06}); r.path=null; r.mood='struggle'; SCREAM(.65,'scream_m2'); this.shakeA=.04; await sleep(380); await this.dip(260); this.shakeA=0;
+    BEAST.stop(c); BEAST.play(c,'swipe',{once:true,fade:.06}); r.path=null; r.mood='struggle'; this.shakeA=.04; await sleep(380); await this.dip(260); this.shakeA=0;
     r.wrap.visible=false; c.wrap.rotation.y=Math.atan2(46.6-c.wrap.position.x,10.9-c.wrap.position.z); BEAST.play(c,'roar',{once:true}); await sleep(1600); },
 
   /* 3 · 동면 구역 C : 레아 */
@@ -376,7 +376,7 @@ const CCTV={k:1,
     await sleep(1200); THUD(.15); await sleep(900);
     // 그 뒤 천장에서
     b.wrap.visible=true; b.wrap.rotation.y=0; BEAST.play(b,'jump',{once:true,fade:0}); SFX.play('beast_growl',{at:b.wrap.position,vol:.9}); await this.over(.45,k=>b.wrap.position.y=2.8*(1-k*k)); FX.shake(.2,.02);
-    await sleep(500); le.mood='scared'; le.wrap.rotation.y=Math.PI; SCREAM(.7,'scream_f'); await sleep(300);
+    await sleep(500); le.mood='scared'; le.wrap.rotation.y=Math.PI; SFX.play('beast_growl',{at:b.wrap.position,vol:.8}); await sleep(300);
     BEAST.play(b,'swipe',{once:true,fade:.06}); SFX.play('beast_roar',{at:b.wrap.position}); await this.over(.3,k=>b.wrap.position.z=-6.6+1.2*k); le.mood='struggle'; this.shakeA=.03; await sleep(600);
     await this.dip(400); le.wrap.visible=false; this.shakeA=0; b.wrap.rotation.y=Math.PI*.15; BEAST.play(b,'eat'); await sleep(2400); },
 

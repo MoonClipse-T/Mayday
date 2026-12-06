@@ -313,9 +313,12 @@ const LEVEL={key:null,root:null,spawn:{x:0,z:0,yaw:0},spots:{},items:{},lights:[
       await new Promise(r=>{ let d=0; const f=()=>{ if(!d){ d=1; setTimeout(r,20); } }; requestAnimationFrame(f); setTimeout(f,100); }); }
     rt.dispose(); return list.length; },
   // 그림 · 모양을 그래픽 메모리에 미리 올린다 (검은 화면 뒤에서) — 처음 보일 때 멈칫하지 않게
-  warm(){ const rt=warmRT(64,64), off=[]; WORLD.traverse(o=>{ if(o.isMesh&&o.frustumCulled){ o.frustumCulled=false; off.push(o); } });
+  //   4.45 : 숨긴 방 · 소품도 잠깐 켜서 함께 데운다 (예전엔 보이는 것만 → 함교 첫 입장 · 고개 돌릴 때 셰이더를 새로 만들어 0.2~0.4 초 멈칫). 빛은 그대로 (빛 개수가 바뀌면 셰이더가 달라진다)
+  warm(){ const rt=warmRT(64,64), off=[], hid=[], lit=new Set(), dim=[]; scene.traverseVisible(o=>{ if(o.isLight) lit.add(o); });
+    WORLD.traverse(o=>{ if(!o.visible&&!o.isLight){ o.visible=true; hid.push(o); } if(o.isMesh&&o.frustumCulled){ o.frustumCulled=false; off.push(o); } });
+    WORLD.traverse(o=>{ if(o.isLight&&o.visible&&!lit.has(o)){ o.visible=false; dim.push(o); } });      /* 숨긴 방 안의 빛은 그대로 꺼 둔다 */
     const prev=renderer.getRenderTarget(); renderer.setRenderTarget(rt); try{ renderer.compile(scene,camera); renderer.render(scene,camera); }catch(e){ console.warn(e); }
-    renderer.setRenderTarget(prev); off.forEach(o=>o.frustumCulled=true); rt.dispose(); },
+    renderer.setRenderTarget(prev); off.forEach(o=>o.frustumCulled=true); hid.forEach(o=>o.visible=false); dim.forEach(o=>o.visible=true); rt.dispose(); },
 };
 /* 방마다 같은 선체 키트가 따로 들어 있다 → 같은 이름의 키트 재질은 하나만 쓴다 (그림을 그래픽 메모리에 한 번만 올린다) */
 const MATS={}, SHARED_MAT=/^(wall_albedo|base_ram_albedo|base_door|podlaha_albedo|Text_hangar|M_)/;

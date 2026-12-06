@@ -58,9 +58,14 @@ const ATROX={
     g.fillStyle='#7a7468'; g.font=this.font(400,16); g.fillText('사진 : 말머리 ESO (CC BY 4.0) · 마귀할멈 NASA/STScI DSS · Noel Carboni (퍼블릭 도메인)',W/2,H-58); g.fillText('장미 N.A.Sharp/NOIRLab (CC BY 4.0)',W/2,H-34);
     return c; },
   // 작은 포스터 : 기호 풀이
-  legendCV(){ const W=700, H=520, c=this.cv(W,H), g=c.getContext('2d'); g.fillStyle='#f2efe6'; g.fillRect(0,0,W,H); g.fillStyle='#1c2a44'; g.fillRect(0,0,W,92);
+  legendCV(tall){ if(tall) return this.legendTall(); const W=700, H=520, c=this.cv(W,H), g=c.getContext('2d'); g.fillStyle='#f2efe6'; g.fillRect(0,0,W,H); g.fillStyle='#1c2a44'; g.fillRect(0,0,W,92);
     g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle'; g.font=this.font(800,40); g.fillText('우주 낱말 · SPACE WORDS',W/2,48);
     const L=[['암흑','DARK'],['방출','EMISSION'],['반사','REFLECTION'],['성운','NEBULA']]; L.forEach(([a,b],i)=>{ const y=150+i*96; g.fillStyle='#1c2a44'; g.font=this.font(800,46); g.textAlign='right'; g.fillText(a,250,y); g.fillStyle='#c8382a'; g.textAlign='center'; g.fillText('=',300,y); g.fillStyle='#1c2a44'; g.textAlign='left'; g.font=this.font(800,46); g.fillText(b,345,y); });
+    return c; },
+  // 같은 낱말 카드를 세로로 (자물쇠 옆에 경로 카드와 나란히 놓을 때)
+  legendTall(){ const W=600, H=1110, c=this.cv(W,H), g=c.getContext('2d'); g.fillStyle='#f2efe6'; g.fillRect(0,0,W,H); g.fillStyle='#1c2a44'; g.fillRect(0,0,W,150);
+    g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle'; g.font=this.font(800,46); g.fillText('우주 낱말',W/2,56); g.font=this.font(700,30); g.fillText('SPACE WORDS',W/2,108);
+    [['암흑','DARK'],['방출','EMISSION'],['반사','REFLECTION'],['성운','NEBULA']].forEach(([a,b],i)=>{ const y=250+i*225; g.fillStyle='#1c2a44'; g.font=this.font(800,64); g.fillText(a,W/2,y); g.fillStyle='#c8382a'; g.font=this.font(800,40); g.fillText('=',W/2,y+62); g.fillStyle='#1c2a44'; g.font=this.font(800,52); g.fillText(b,W/2,y+120); if(i<3){ g.fillStyle='#d6cfbf'; g.fillRect(90,y+168,W-180,3); } });
     return c; },
   // 방향 자물쇠 (문 옆 벽)
   lockCV(){ const W=256, H=384, c=this.cv(W,H), g=c.getContext('2d'); g.fillStyle='#2b3138'; g.fillRect(0,0,W,H); g.strokeStyle='#59636d'; g.lineWidth=8; g.strokeRect(6,6,W-12,H-12);
@@ -92,7 +97,7 @@ const ATROX={
     let x=96; g.lineWidth=6; g.strokeStyle='#000'; for(const [t,col] of sub){ g.strokeText(t,x,H-70); g.fillStyle=col; g.fillText(t,x,H-70); x+=g.measureText(t).width; }
     g.fillStyle='rgba(255,255,255,.55)'; g.font=this.font(400,14); g.fillText(k==='a'?'M51 · NASA, ESA, S. Beckwith (STScI), Hubble Heritage Team':'M104 · NASA, ESA, Hubble Heritage Team (STScI/AURA)',96,H-22);
     return c; },
-  // 창 카드 (2차 암호 화면) : 칸마다 [위 글자 · 번호 · 아래 글자] — 포스터 글줄에서 위 · 아래가 같은 곳을 찾으면 가운데(번호 자리)가 그 번째 글자
+  // 창 카드 (기관실 출입 인증 화면) : 칸마다 [위 글자 · 번호 · 아래 글자] — 포스터 글줄에서 위 · 아래가 같은 곳을 찾으면 가운데(번호 자리)가 그 번째 글자
   WIN:[['A','A',''],['H','N',''],['D','E','#ffc400'],['S','I',''],[' ','H','#ff3b30']],
   winCV(){ const W=900, H=380, c=this.cv(W,H), g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,W,H); g.textAlign='center'; g.textBaseline='middle';
     this.WIN.forEach(([a,b,fr],i)=>{ const x=60+i*165, cw=120, cell=(y,t,inv)=>{ g.fillStyle=inv||t===' '?'#000':'#fff'; g.fillRect(x,y,cw,96); g.strokeStyle='#000'; g.lineWidth=3; g.strokeRect(x,y,cw,96); if(t!==' '){ g.fillStyle=inv?'#fff':'#000'; g.font=this.font(900,64); g.fillText(t,x+cw/2,y+52); } };
@@ -134,10 +139,11 @@ const ATROX={
     // 시신마다 이름표 (레아가 아니다) — 애벌레가 깨어나기 전까지
     (GAME.hosts||[]).forEach((h,i)=>{ const nm=this.CREW[i%this.CREW.length], p=this.pick(h.x,.5,h.z,1.1,1,1.1); interact(p,'살펴본다 · 쓰러진 대원',()=>{ toast('이름표 — '+nm+'. …레아가 아니다.',2600); },{range:2.6,enabled:()=>!LARVA.on}); });
     // 문 그림을 보는 것은 문(복도 쪽)을 눌러서
-    const it=INTER.find(i=>i.name==='문 · 동면 구역 C'); if(it){ const fn=it.fn; it.name='살펴본다 · 동면 구역 C 문'; it.fn=()=>f.cryoOpen?fn():this.view('동면 구역 C 문',this.mazeCV(),'문짝 가득 그려진 지도','maze'); }
+    /* 5.0 사용자 : 문(성운 항로도)을 살피면 곧장 방향 자물쇠 — 문에 바짝 붙지 않아도 · 함교 봉쇄를 보기 전엔 지도만 */
+    const it=INTER.find(i=>i.name==='문 · 동면 구역 C'); if(it){ const fn=it.fn; it.name='살펴본다 · 동면 구역 C 문 (방향 자물쇠)'; it.range=Math.max(it.range||0,3.2); it.fn=()=>f.cryoOpen?fn():this.dirLock(); }
     interact(this.cluePick,'본다 · 경로 카드',async()=>this.view('경로 카드',await this.clueCV(),'문 왼쪽 벽에 붙은 카드','route'),{range:2.6});
     interact(this.legPick,'본다 · 작은 포스터',()=>this.view('작은 포스터',this.legendCV(),'문 오른쪽 벽','legend'),{range:2.6});
-    interact(this.lockPick,'방향 자물쇠',()=>this.dirLock(),{range:3,enabled:()=>!f.cryoOpen});
+    interact(this.lockPick,'방향 자물쇠',()=>this.dirLock(),{range:3.2,enabled:()=>!f.cryoOpen});
     // 문 상태
     if(f.chip) D.airlock.open(); if(f.cryoOpen) D.cryo.open(); if(f.bridgeOpen) D.bridge.open(); },
   // 크게 보기 (문서 창)
@@ -147,22 +153,24 @@ const ATROX={
   bridgeLock(){ const f=S.flags; if(f.lockSeen) return Promise.resolve(); goal('함교로 — 1호의 기록은 함교에 있다'); return until(()=>f.lockSeen); },
 
   /* ---- ③ 방향 자물쇠 ---- */
-  async dirLock(){ const f=S.flags; if(f.cryoOpen||this._dl) return; this._dl=true; S.phase='cut'; P.free=false;
-    CLUES.toggle(false,true); ['maze','route','legend'].forEach(id=>CLUES.add(id,true)); const ref=this.lockRef(await this.clueCV());
+  async dirLock(){ const f=S.flags; if(f.cryoOpen||this._dl) return;
+    if(!f.lockSeen){ toast('동면 구역 C — 방향 자물쇠로 잠겨 있다. …지금은 함교부터.',2400); return this.view('동면 구역 C 문',this.mazeCV(),'문짝 가득 그려진 지도','maze'); }      /* 순서가 아니면 문제를 열지 않는다 */
+    this._dl=true; S.phase='cut'; P.free=false;
+    CLUES.toggle(false,true); await CLUES.add('maze',true); const ref=this.lockRef(CLUES.idx('route')>=0?await this.clueCV():null,CLUES.idx('legend')>=0);
     const pr=dirLock({hd:'동면 구역 C · 방향 자물쇠',answer:this.MAZE}); ref.hold(); const ok=await pr; ref.close();      /* 4.41 : 자릿수를 알려 주지 않는다 · 밀고 걸쇠를 당긴다 */
     this._dl=false; if(ok){ f.cryoOpen=true; AUDIO.tone(520,.1,'square',.05); AUDIO.tone(780,.14,'square',.05,.12); if(this.lockG) WORLD.remove(this.lockG); this.shut(); await SHIP.doors.cryo.open(); SAVE.at('lea'); }
     S.phase='play'; P.free=true; },
 
-  /* 4.44 사용자 : 자물쇠를 열면 오른쪽에 성운 지도 크게 · 왼쪽에 경로 카드와 우주 낱말을 위아래로 한 장씩 */
-  lockRef(route){ const e=document.createElement('div'); e.id='dlref'; const u=c=>c.toDataURL('image/jpeg',.88);
-    e.innerHTML='<div class="l"><figure><img src="'+u(route)+'" alt=""><figcaption>경로 카드</figcaption></figure><figure><img src="'+u(this.legendCV())+'" alt=""><figcaption>우주 낱말</figcaption></figure></div><div class="m"></div><div class="r"><figure><img src="'+u(this.mazeCV())+'" alt=""><figcaption>동면 구역 C 문 · 성운 지도</figcaption></figure></div>';
+  /* 5.0 사용자 : 자물쇠는 한가운데 · 왼쪽에 경로 카드와 우주 낱말을 세로로 크게 나란히 (벽에서 읽은 것만 — 하나만 읽었으면 그 하나만) · 오른쪽에 성운 항로도 (조금 작게) */
+  lockRef(route,legend){ const e=document.createElement('div'); e.id='dlref'; const u=c=>c.toDataURL('image/jpeg',.88), fig=(c,t)=>'<figure><img src="'+u(c)+'" alt=""><figcaption>'+t+'</figcaption></figure>';
+    e.innerHTML='<div class="l">'+(route?fig(route,'경로 카드'):'')+(legend?fig(this.legendCV(true),'우주 낱말'):'')+'</div><div class="m"></div><div class="r">'+fig(this.mazeCV(),'동면 구역 C 문 · 성운 항로도')+'</div>';
     document.body.appendChild(e); document.body.classList.add('dlref'); requestAnimationFrame(()=>e.classList.add('on'));
     return {hold(){ const p=document.getElementById('podlock'); if(p) e.querySelector('.m').appendChild(p); }, close(){ document.body.classList.remove('dlref'); e.classList.remove('on'); setTimeout(()=>e.remove(),300); }}; },
   // 문이 열리면 펼쳐 둔 카드 · 열린 창을 모두 닫는다
   shut(){ CLUES.toggle(false,true); const d=document.getElementById('doc'); if(d&&d.classList.contains('on')) d.querySelector('.close').click(); },
 
   /* ---- ③ 레아 : 숨진 지 넉 달 · 옷 속 출입증 ---- */
-  async findLea(){ const f=S.flags, lx=24.5, lz=-5.0, le=GAME.leah; goal('선장 레아의 출입증을 찾는다');
+  async findLea(){ this.img('card_leah.jpg'); const f=S.flags, lx=24.5, lz=-5.0, le=GAME.leah; goal('선장 레아의 출입증을 찾는다');
     await new Promise(res=>interact(le.pick,'살펴본다 · 쓰러진 대원',()=>{ if(f.leahFound) return; f.leahFound=true; res(); },{range:3.2,enabled:()=>!f.leahFound}));
     S.phase='cut'; P.free=false; await camTo({x:lx+.9,z:lz-.6,yaw:yawTo(lx,lz-1.3),pitch:-.75,eye:1.55},1); P.look=true;
     await TALK.say([I('…대원복 가슴에 선장 표식. 레아. 1호 선장.'),I('차갑다. 숨진 지… 몇 달은 됐어.'),I('그럼 그동안 MAYDAY 를 보낸 건, 누구지.'),I('…출입증. 선장이면 몸에 지니고 있었을 거야.')]);
@@ -171,16 +179,16 @@ const ATROX={
     S.phase='cut'; P.free=false; await camTo({x:lx+.8,z:lz-.8,yaw:yawTo(lx,lz-1.2),pitch:-.85,eye:1.3},.7);
     const h=HANDS.left('open'), p=new THREE.Vector3(lx+.05,.32,lz-1.15); await HANDS.enter(h,WORLD,p.clone().add(HANDS.mx(new THREE.Vector3(.2,.15,0))),new THREE.Vector3(0,0,-1),.6); SFX.play('cloth',{vol:.5}); await HANDS.to(h,p,new THREE.Vector3(0,0,-1),.4); HANDS.pose(h,'grip',.2); await sleep(500); SFX.play('cloth',{vol:.4}); await HANDS.exit(h,.5);
     await camTo({eye:1.66,pitch:-.1},.6);
-    await doc('선장 출입증','<img src="'+GAME.cardCV().toDataURL()+'" class="atv card"><p class="dim">레아의 대원복 안주머니. 모서리에 말라붙은 피.</p>','하위헌스 1호 · 동면 구역 C');
+    await doc('선장 출입증','<img src="web/assets/card_leah.jpg?v='+(window.V||'')+'" class="atv card" alt="선장 출입증"><p class="dim">레아의 대원복 안주머니. 모서리에 말라붙은 피 · 엄지 자국.</p>','하위헌스 1호 · 동면 구역 C');
     await TALK.say([I('선장 출입증. 이거면 함교 봉쇄를 풀 수 있어.'),I('…미안해요, 선장. 빌려 갈게요.')]);
     this.keyIt&&(this.keyIt.name='출입증을 댄다 · 함교 키패드'); SAVE.at('pass'); S.phase='play'; P.free=true; },
 
-  /* ---- ④ 출입증 → 봉쇄 해제 (4.44 : 2차 암호는 기관실 문 출입 인증으로) ---- */
+  /* ---- ④ 출입증 → 봉쇄 해제 (봉쇄 프로토콜 : 선장 출입증만 — 암호는 기관실 문 출입 인증) ---- */
   async pass(){ const f=S.flags, k=this.KEY; S.phase='cut'; P.free=false;
     await camTo({x:k.x-.1,z:k.z+.8,yaw:yawTo(k.x,k.z),pitch:-.05,eye:1.6},.7); const h=HANDS.left('grip'), p=new THREE.Vector3(k.x,k.y-.05,k.z+.06); await HANDS.enter(h,WORLD,p.clone().add(HANDS.mx(new THREE.Vector3(0,-.08,.2))),new THREE.Vector3(0,1,0),.55); await HANDS.to(h,p,new THREE.Vector3(0,1,0),.3);
     SFX.play('swipe'); await sleep(300); await HANDS.exit(h,.4); f.swiped=true; f.bridgeOpen=true; this.keyCV('ok'); AUDIO.tone(520,.1,'square',.05); AUDIO.tone(780,.14,'square',.05,.12);
     await camTo({eye:1.66,pitch:0},.4); await SHIP.doors.bridge.open(); SAVE.at('pass'); await TALK.say([I('…봉쇄 해제. 고마워요, 선장.')]);
     S.phase='play'; P.free=true; return true; },
-  // 함교 문이 열릴 때까지 (키패드는 bridgeLock 이 단 것 — 출입증이 있으면 2차 암호로)
+  // 함교 문이 열릴 때까지 (출입증을 대면 봉쇄 해제)
   bridgeOpen(){ const f=S.flags; if(f.bridgeOpen) return Promise.resolve(); goal('함교로 — 출입증을 키패드에 댄다'); return until(()=>f.bridgeOpen); },
 };
