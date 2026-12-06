@@ -160,10 +160,10 @@ const GAME={part:2, cp:null,
   // 죽으면 : 마지막 저장 지점부터 — 몸(눈높이 · 걸음) · 손전등 · 숨기 · 애벌레 · 성체를 모두 처음 상태로 (4.18)
   async died(){ if(this.dying) return; this.dying=true; S.phase='cut'; P.free=false; HIDE.n++; camAnim=null; SCREAM(.5); await fade(true,1400);
     const c=this.cp||{x:50.43,z:7,yaw:Math.PI}; HIDE.reset(); ME.setCrouch(false); P.eye=1.66; P.speed=2.2; P.look=false; P.jump=false; FX.black(0); GUN.aimT=0; LARVA.back(c); FXEL('grabfx').classList.remove('on'); GUN.face(false);
-    warp(c.x,c.z,c.yaw); ME.heal();
+    warp(c.x,c.z,c.yaw); ME.heal(); await LARVA.restore(c.lv);
     if(c.reset) await c.reset(); else if(STALK.on) STALK.reset(20);
     await sleep(500); camAnim=null; await fade(false,1200); toast('다시 — 마지막 저장 지점',2200); S.phase='play'; P.free=true; this.dying=false; },
-  save(x,z,yaw,reset){ this.cp={x,z,yaw,reset}; },
+  save(x,z,yaw,reset){ this.cp={x,z,yaw,reset,lv:LARVA.snap()}; },      /* 5.4 : 애벌레 상태도 함께 저장 → 죽으면 되돌린다 */
 
   /* ---- ② 1호 에어록 → 복도 ---- */
   async board(){ SAVE.at('board'); const f=S.flags; warp(50.43,6.6,Math.PI); P.eye=1.66; P.look=false; P.pinY=false; this.save(50.43,6.6,Math.PI); await fade(false,1800); S.phase='play'; P.free=true;

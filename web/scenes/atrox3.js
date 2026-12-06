@@ -68,8 +68,8 @@ const A3={
     const pick=new THREE.Mesh(new THREE.BoxGeometry(1.3,1.7,1.1),PICK); pick.position.set(P0.x,1.2,P0.z-.5); WORLD.add(pick);
     return this.pn={g,pick,box}; },
   // 비상 함 : 빨간 상자 · 'EMERGENCY' · 초록 등 (비상 전지) — 안에 주황 차단기 모듈 하나
-  caseAt(id,name,x0,z0,lb='예비 차단기',item=null){ const f=S.flags, [x,z]=freeSpot(x0,z0,{r:.42,y1:.05,y2:.9}), y=floorAt(x,z), g=new THREE.Group(); g.position.set(x,y,z); WORLD.add(g);
-    const zone=SHIP.zoneAt(x,z), D=ROUTE.DOOR[zone]; g.rotation.y=D?Math.atan2(D[0][0]-x,D[0][1]-z):0;      // 앞(+z)이 방 문 쪽
+  caseAt(id,name,x0,z0,lb='예비 차단기',item=null,o={}){ const f=S.flags, [x,z]=o.y!=null?[x0,z0]:freeSpot(x0,z0,{r:.42,y1:.05,y2:.9}), y=o.y!=null?o.y:floorAt(x,z), g=new THREE.Group(); g.position.set(x,y,z); WORLD.add(g);      // o.y : 탁자 위 (5.4)
+    const zone=SHIP.zoneAt(x,z), D=ROUTE.DOOR[zone]; g.rotation.y=o.ry!=null?o.ry:D?Math.atan2(D[0][0]-x,D[0][1]-z):0;      // 앞(+z)이 방 문 쪽
     const red=new THREE.MeshStandardMaterial({color:0xa8231a,roughness:.45,metalness:.2}), body=new THREE.Mesh(new THREE.BoxGeometry(.56,.36,.4),red); body.position.y=.18; g.add(body);
     const lid=new THREE.Group(); lid.position.set(0,.36,-.2); g.add(lid); const lm=new THREE.Mesh(new THREE.BoxGeometry(.58,.05,.42),red); lm.position.set(0,.025,.21); lid.add(lm);
     const c=this.cv(256,96), x2=c.getContext('2d'); x2.fillStyle='#a8231a'; x2.fillRect(0,0,256,96); x2.fillStyle='#fff'; x2.textAlign='center'; x2.font=this.mono(700,30); x2.fillText('EMERGENCY',128,44); x2.font=this.font(600,24); x2.fillText(lb,128,80);
@@ -83,7 +83,7 @@ const A3={
     return {id,name,g,lid,mod,pick,x,z,y,led}; },
   // 손으로 꺼낸다 : 뚜껑을 열고 → 손이 모듈을 집어 → 거둔다
   async take(cs){ const f=S.flags; S.phase='cut'; P.free=false; ME.setCrouch(false);
-    const fw=new THREE.Vector3(Math.sin(cs.g.rotation.y),0,Math.cos(cs.g.rotation.y)), sx=cs.x+fw.x*1.05, sz=cs.z+fw.z*1.05; await camTo({x:sx,z:sz,yaw:yawTo(cs.x,cs.z),pitch:-.62,eye:1.35},.7);
+    const fw=new THREE.Vector3(Math.sin(cs.g.rotation.y),0,Math.cos(cs.g.rotation.y)), sx=cs.x+fw.x*1.05, sz=cs.z+fw.z*1.05; await camTo({x:sx,z:sz,yaw:yawTo(cs.x,cs.z),pitch:cs.y>.3?Math.atan2(cs.y+.25-1.55,1.05):-.62,eye:cs.y>.3?1.55:1.35},.7);      // 탁자 위 함이면 서서 내려다본다
     SFX.play('locker_open',{at:cs.g.position,vol:.7}); await new Promise(r=>{ let k=0; const fn=dt=>{ k=Math.min(1,k+dt/.45); cs.lid.rotation.x=-1.9*k*k; if(k>=1){ TICK.splice(TICK.indexOf(fn),1); r(); } }; TICK.push(fn); });
     const p=cs.mod.getWorldPosition(new THREE.Vector3()), h=HANDS.left('open'), dir=p.clone().sub(camera.getWorldPosition(new THREE.Vector3())).normalize();
     await HANDS.enter(h,WORLD,p.clone().addScaledVector(dir,-.35).add(new THREE.Vector3(0,.12,0)),dir,.5); await HANDS.to(h,p.clone().add(new THREE.Vector3(0,.04,0)),dir,.3); HANDS.pose(h,'pinch',.15); await sleep(160);

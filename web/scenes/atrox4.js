@@ -148,10 +148,12 @@ const A4={
       VGC('정확한 값은 계산해 봐야 합니다. 모형값으로 추정해야 합니다 — 1호 연구실의 우주 팽창 모형, 풍선입니다.')]);
     P.look=false; await camTo({eye:1.66,pitch:0},.6); f.arrived=true; },
   /* ---------- 연구실 예비 큐브 · 남은 애벌레 ---------- */
-  async labCube(){ SAVE.at('labcube'); const f=S.flags; S.phase='play'; P.free=true; ME.bar=true; ME.show(); MUSIC.play('hunt',{fade:2}); GAME.save(P.x,P.z,P.yaw);
-    LARVA.hosts.forEach(h=>h.done=true); LARVA.on=true; LARVA.onKill=null; const H=GAME.hosts||[];      // 지난 미션에서 깨우지 못한 것은 치우고 · 이번 길에 셋
-    [[H[5],4.6],[H[2],4.2],[H[4],4.4]].forEach(([h,n])=>h&&LARVA.host({x:h.x,z:h.z,near:n}));
-    const cs=A3.caseAt('cube','연구실',42.5,3.2,'예비 노심 큐브',this.cubeIn());
+  async labCube(){ SAVE.at('labcube'); const f=S.flags; S.phase='play'; P.free=true; ME.bar=true; ME.show(); MUSIC.play('hunt',{fade:2});
+    LARVA.hosts.forEach(h=>h.done=true); LARVA.on=true; LARVA.onKill=null; const H=GAME.hosts||[];      // 지난 미션에서 깨우지 못한 것은 치우고
+    /* 5.4 사용자 : 둘 — 연구실 시신 하나 · 연구실 입구 왼쪽 벽 아래 덕트 하나(들어서면 등 뒤에서) (전에는 셋째가 동면 C 시신이라 가는 길에 안 나왔다) */
+    if(H[5]) LARVA.host({x:H[5].x,z:H[5].z,near:4.6}); const ld=this.lowDuct(35.2,8.42,Math.PI); LARVA.host({x:ld.x,z:ld.z-.3,near:4,duct:{y:.55,open:ld.open}});
+    GAME.save(P.x,P.z,P.yaw);      /* 5.4 : 놓은 뒤에 저장 (죽으면 둘 모두 다시) */
+    const cs=A3.caseAt('cube','연구실',43.78,2.6,'예비 노심 큐브',this.cubeIn(),{y:.91,ry:0});      // 5.4 사용자 : 바닥이 아니라 실험대 위
     goal('미션 2 · 연구실 시료 보관함에서 예비 노심 큐브를 꺼낸다 (중앙 복도 · 연구실)');
     for(;;){ await STORY.wait(cs.pick,'꺼낸다 · 예비 노심 큐브',{range:2.3}); if(RX.threat()){ toast('…뭔가 기어 온다 — 등 뒤부터 처리한다',2600); await sleep(900); continue; } break; }
     await A3.take(cs); f.spare=true; f.cube=true; RX.cube=RX.cubeMesh(); RX.hold(); GAME.save(P.x,P.z,P.yaw);
@@ -160,6 +162,15 @@ const A4={
     await TALK.say([{...VGC('작은 반응… 0. 1호 안의 애벌레는 이제 없습니다.'),fx:()=>{ for(let i=0;i<3;i++) AUDIO.tone(1200,.05,'sine',.04,i*.3); }},I('…끝났다. 작은 것들은.'),VGC('원자로로 가십시오. 예비 큐브를 노심 점화 소켓에 넣고 점화합니다.')]);
     S.phase='play'; P.free=true; },
   cubeIn(){ const c=RX.cubeMesh(); c.scale.setScalar(1.2); return c; },
+  // 벽 아래 환기 덕트 (5.4) : 어두운 구멍 + 격자 덮개 — open() 이면 덮개가 튕겨 나와 바닥에 떨어진다 (앞 = +z · ry 로 돌린다)
+  lowDuct(x,z,ry=0){ if(this._ld&&this._ld.g.parent) return this._ld; const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=ry; WORLD.add(g);
+    const hole=new THREE.Mesh(new THREE.PlaneGeometry(.56,.32),new THREE.MeshBasicMaterial({color:0x020203})); hole.position.set(0,.28,.012); g.add(hole);
+    const steel=new THREE.MeshStandardMaterial({color:0x6c737a,roughness:.5,metalness:.7}), gr=new THREE.Group(); gr.position.set(0,.28,.03); g.add(gr);
+    for(const [w,h,px,py] of [[.6,.03,0,.165],[.6,.03,0,-.165],[.03,.36,.285,0],[.03,.36,-.285,0]]){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.02),steel); m.position.set(px,py,0); gr.add(m); }
+    for(let i=-3;i<=3;i++){ const m=new THREE.Mesh(new THREE.BoxGeometry(.012,.3,.035),steel); m.position.x=i*.075; m.rotation.y=.5; gr.add(m); }
+    const open=async()=>{ gr.position.set(0,.28,.03); gr.rotation.set(0,0,0); SFX.play('locker_close',{at:g.position,vol:.6}); AUDIO.noise(.2,.12,0,1600);
+      await over(.45,e=>{ gr.position.z=.03+e*.55; gr.position.y=.28+Math.sin(e*Math.PI)*.18-e*.26; gr.rotation.x=-e*1.57; gr.rotation.z=e*.5; }); THUD(.12); };
+    return this._ld={g,x,z,open}; },
 
   /* ---------- ③ 예비 큐브 → 정전 → 성체 ---------- */
   async blackout(){ SAVE.at('blackout'); const f=S.flags; S.phase='cut'; P.free=false; goal(''); LARVA.on=false; f.power=true; GAME.save(56.3,10.5,-Math.PI/2); const gv=GUN.held&&GUN.held.visible;

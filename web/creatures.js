@@ -118,6 +118,11 @@ const LARVA=(()=>{ let proto=null; const hosts=[], list=[]; const L={hosts,list,
   L.back=function(c){ if(L.grab) release(L.grab,false); const far=hosts.filter(h=>Math.hypot(h.x-c.x,h.z-c.z)>=9);
     for(const l of list){ if(l.state==='dead') continue; const w=l.wrap.position; if(l.wrap.parent!==WORLD){ camera.remove(l.wrap); WORLD.add(l.wrap); } l.wrap.scale.setScalar(1); l.wrap.rotation.x=l.wrap.rotation.z=0; l.kb.set(0,0,0); l.spd=0; l.cd=4; l.t=0; l.state='crawl'; play(l,'crawl');
       if(Math.hypot(w.x-c.x,w.z-c.z)<9&&far.length){ const open=far.filter(h=>!list.some(o=>o!==l&&o.state!=='dead'&&Math.hypot(o.wrap.position.x-h.x,o.wrap.position.z-h.z)<2)), h=(open.length?open:far).reduce((a,b)=>Math.hypot(a.x-w.x,a.z-w.z)<=Math.hypot(b.x-w.x,b.z-w.z)?a:b), [x,z]=freeSpot(h.x,h.z,{r:.25,y1:.1,y2:.5}); w.x=x; w.z=z; } w.y=floorAt(w.x,w.z); } };
+  // 5.4 사용자 : 저장 지점의 애벌레 상태 — 죽고 다시 하면 그 뒤에 깨운 것 · 잡은 것까지 모두 그때로 (GAME.save · died)
+  L.snap=()=>({h:hosts.map(h=>[h,h.done]),live:list.filter(l=>l.state!=='dead'&&l.state!=='grab').map(l=>[l.wrap.position.x,l.wrap.position.z])});
+  L.restore=async function(s){ if(!s) return; if(L.grab) release(L.grab,false); for(const l of list){ l.state='dead'; l.wrap.parent&&l.wrap.parent.remove(l.wrap); } list.length=0;
+    const m=new Map(s.h); hosts.forEach(h=>h.done=m.has(h)?m.get(h):false);
+    for(const [x,z] of s.live){ const l=await spawn(x,z,floorAt(x,z)); l.cd=4; play(l,'crawl'); } };
   // 대화가 떠 있는 동안에는 멈춘다 (나는 움직일 수도 쏠 수도 없다 — 4.18)
   L.tick=function(dt){ for(const l of list) l.mixer.update(dt*(l.state==='crawl'?.6+l.spd*.35:1)); if(!L.on||S.phase!=='play'||TALK.on) return;
     for(const h of hosts){ if(h.done) continue; const d=Math.hypot(P.x-h.x,P.z-h.z); if(d<2.6||d<h.near&&(h.duct||clearShot(new THREE.Vector3(h.x,h.y+1,h.z),camera.position))) burst(h); }
