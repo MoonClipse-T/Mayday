@@ -751,9 +751,15 @@ body.dlref #clues{display:none}
 #atx .fear{margin:12px 0 0;font-size:clamp(42px,6.4vw,80px);font-weight:700;color:#c40c0c;letter-spacing:.32em;text-indent:.32em;opacity:0;transform:scale(1.18);filter:blur(6px);transition:opacity 1.4s .4s,transform 2.6s .4s,filter 1.6s .4s;text-shadow:0 0 34px rgba(220,0,0,.55)}
 #atx.show .mean{opacity:1} #atx.show .fear{opacity:1;transform:none;filter:none}
 /* 5.1 : 기관실 암호 창 — 문짝 포스터 둘을 인증 창 아래 나란히 */
-#podlock.engpad .door{display:flex;gap:10px;justify-content:center;margin:0 0 8px}
-#podlock.engpad .door figure{margin:0;flex:1 1 0;max-width:200px;text-align:center}
-#podlock.engpad .door img{display:block;width:100%;max-height:min(36vh,300px);object-fit:contain;border-radius:3px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
-#podlock.engpad .door figcaption{font-size:12px;color:var(--mute);margin-top:4px}
-#podlock.engpad img.atv.win{max-width:360px}
+/* 5.3 사용자 : 동면 C 자물쇠처럼 화면 전체 — 왼쪽 문짝 포스터 · 가운데 인증 창 + 자판 · 오른쪽 문짝 포스터 (포스터 글씨가 읽히게 크게) */
+body #podlock.engpad,body #podlock.engpad.on{left:0;top:0;right:0;bottom:0;width:auto;max-height:none;transform:none;border:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,350px) minmax(0,1fr);grid-template-rows:repeat(4,auto);align-content:center;align-items:center;column-gap:clamp(10px,2vw,28px);padding:calc(var(--pad) + 8px);background:rgba(3,5,8,.97);overflow-y:auto}
+#podlock.engpad .lt,#podlock.engpad .door{display:contents}
+#podlock.engpad .lt>*,#podlock.engpad .rt{grid-column:2}
+#podlock.engpad .door figure{grid-row:1/-1;margin:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-width:0}
+#podlock.engpad .door figure:first-child{grid-column:1} #podlock.engpad .door figure:last-child{grid-column:3}
+#podlock.engpad .door img{display:block;max-width:100%;max-height:calc(100vh - 2*var(--pad) - 60px);max-height:calc(100dvh - 2*var(--pad) - 60px);object-fit:contain;border-radius:4px;box-shadow:0 14px 36px rgba(0,0,0,.7)}
+#podlock.engpad .door figcaption{font-size:13px;color:var(--mute);margin-top:6px}
+#podlock.engpad img.atv.win{max-width:100%;max-height:30vh;object-fit:contain;margin:4px auto 6px}
+#podlock.engpad .rt{padding-top:0}
+@media (orientation:portrait){ body #podlock.engpad{grid-template-columns:1fr 1fr;grid-template-rows:auto} #podlock.engpad .door figure{grid-row:1;height:auto} #podlock.engpad .door figure:last-child{grid-column:2} #podlock.engpad .lt>*,#podlock.engpad .rt{grid-column:1/-1} #podlock.engpad .door img{max-height:38vh} }
 body:has(#podlock.engpad) #clues{display:none}      /* 단서 묶음이 문짝 포스터 그림을 덮지 않게 */

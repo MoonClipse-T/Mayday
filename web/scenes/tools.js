@@ -182,7 +182,7 @@ const WEAR={INK:{b:'rgba(34,2,2,.93)',o:'rgba(26,7,5,.88)',w:'rgba(16,0,0,.97)',
 /* ---- 나 : 체력 · 웅크리기 · 권총 ---- */
 const ME={hp:3,max:3,crouch:false,dead:false,onDeath:null,
   // 다치기 : 화면 가장자리에 피 · 흔들림 → 0 이면 onDeath
-  hurt(n=1){ if(this.dead||S.phase!=='play') return; this.hp=Math.max(0,this.hp-n); FX.flash('#a00000',600); FX.shake(.4,.07); AUDIO.tone(160,.35,'sawtooth',.08,0,-80); AUDIO.noise(.3,.25,0,900); this.show();
+  hurt(n=1){ if(this.dead||S.phase!=='play') return; this.hp=Math.max(0,this.hp-n); this.calm=0; FX.flash('#a00000',600); FX.shake(.4,.07); AUDIO.tone(160,.35,'sawtooth',.08,0,-80); AUDIO.noise(.3,.25,0,900); this.show();
     if(this.hp<=0){ this.dead=true; this.onDeath&&this.onDeath(); } },
   heal(){ this.hp=this.max; this.dead=false; this.show(); },
   show(){ const e=FXEL('hurtfx'); e.style.opacity=[.85,.55,.25,0][this.hp]||0;
@@ -192,6 +192,8 @@ const ME={hp:3,max:3,crouch:false,dead:false,onDeath:null,
   setCrouch(on){ if(this.crouch===on) return; this.crouch=on; P.eye=on?1.0:1.66; P.speed=on?1.1:2.2; const b=$('#crouch'); if(b) b.classList.toggle('on2',on); },
 };
 addEventListener('keydown',e=>{ if(e.code==='KeyC'&&!e.repeat&&S.phase==='play'&&P.free&&!S.busy) ME.setCrouch(!ME.crouch); });
+/* 5.3 사용자 : 1 분 동안 다치지 않으면 HP 한 칸이 찬다 (게임 중인 시간만 센다 · TICK 은 장면마다 비워지니 따로 돈다) */
+ME.calm=0; setInterval(()=>{ if(ME.dead||ME.hp>=ME.max||S.phase!=='play'||document.hidden) return; if((ME.calm+=1)>=60){ ME.calm=0; ME.hp++; ME.show(); AUDIO.tone(660,.25,'sine',.05,0,220); } },1000);
 
 // 손에 든 것 (4.14 · 손 = scenes/hands.js) : 평소에는 왼손에 손전등 · 오른손에 권총 → 쏠 때는 왼손을 오른손 아래에 받친다 (잠시 뒤 다시 내린다)
 //   F 키 · [사격] 단추. 맞히면 GUN.targets 의 hit(t) 를 부른다 · 손전등 빛은 왼손에서 나간다 (STORY.dark)
@@ -238,10 +240,11 @@ const GUN={held:null,kick:0,cool:0,targets:[],aim:0,aimT:0,lamp:true,lampK:1,
     let far=hit?best:40; if(!hit) for(let k=.5;k<40;k+=.25){ const p=o.clone().addScaledVector(d,k); if(SOLID.hit(p.x,p.z,p.y-.03,p.y+.03,.02)){ far=k; break; } }
     const m=this.muzzle.getWorldPosition(new THREE.Vector3()), end=o.clone().addScaledVector(d,far);
     // 레이저 빛줄기 · 총구 빛 · 맞은 자리 불꽃
-    const beam=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1,6,1,true),new THREE.MeshBasicMaterial({color:0xff9a50,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));
-    const len=m.distanceTo(end); beam.scale.y=len; beam.position.copy(m).lerp(end,.5); beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),end.clone().sub(m).normalize()); WORLD.add(beam);
-    const fl=new THREE.PointLight(0xffa060,5,7,1.6); fl.position.copy(m); WORLD.add(fl);
-    let t=0; const fade=dt=>{ t+=dt; beam.material.opacity=Math.max(0,.95-t*9); fl.intensity=Math.max(0,5-t*60); if(t>.12){ WORLD.remove(beam,fl); TICK.splice(TICK.indexOf(fade),1); } }; TICK.push(fade);
+    /* 5.3 : 쏠 때마다 빛 · 빛줄기를 새로 만들면 빛 개수가 바뀌어 모든 재질의 셰이더를 다시 만든다(멈칫) → 빛줄기는 하나를 다시 쓰고, 총구 빛은 카메라의 손 빛을 잠깐 밝힌다 */
+    const beam=this.beam||(this.beam=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1,6,1,true),new THREE.MeshBasicMaterial({color:0xff9a50,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false})));
+    const len=m.distanceTo(end); beam.scale.y=len; beam.position.copy(m).lerp(end,.5); beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),end.clone().sub(m).normalize()); beam.material.opacity=.95; beam.visible=true; if(!beam.parent) WORLD.add(beam);
+    const fl=this.fill, i0=TICK.indexOf(this.fade); if(i0>=0) TICK.splice(i0,1);
+    let t=0; const fade=this.fade=dt=>{ t+=dt; const k=Math.max(0,1-t*12); beam.material.opacity=Math.max(0,.95-t*9); fl.color.setHex(0xfff1dc).lerp(new THREE.Color(0xffa060),k); fl.intensity=.95+4*k; fl.distance=1.3+5.7*k; if(t>.12){ beam.visible=false; fl.color.setHex(0xfff1dc); fl.intensity=.95; fl.distance=1.3; TICK.splice(TICK.indexOf(fade),1); this.fade=null; } }; TICK.push(fade);
     if(hit) hit.hit(end,d); else BLOOD.spray(end,6,1.2,0xffb070); },
 };
 // 두 점 사이를 벽 · 가구가 막지 않나 (몸 충돌 칸으로)

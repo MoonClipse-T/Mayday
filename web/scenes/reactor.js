@@ -128,7 +128,7 @@ const RX={C:{x:63.3,z:10.35}, PASS:'LIGHT',
         else if(!f.burnt){ const o=this.burntMesh(); o.userData.dead=true; g.add(o); o.position.set(0,1.05,.02); p.old=o; } }
       else { const cap=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.05,24),M.lite); cap.rotation.x=Math.PI/2; cap.position.set(0,1.05,.14); g.add(cap); for(let i=0;i<6;i++){ const b=this.box(.02,.02,.02,M.dark,Math.cos(i*1.047)*.085,1.05+Math.sin(i*1.047)*.085,.17,g); }
         this.box(.035,.035,.02,P0.k==='cool'?M.cyan:M.amber,-.29,1.44,.14,g); }
-      const pick=new THREE.Mesh(new THREE.BoxGeometry(.8,.9,.4),PICK); pick.position.copy(g.localToWorld(this.V(0,1.1,.25))); pick.rotation.y=g.rotation.y; WORLD.add(pick);
+      const pick=new THREE.Mesh(new THREE.BoxGeometry(.8,.9,.4),PICK); pick.position.set(0,1.1,.25); g.add(pick);      /* 5.3 : 전에는 g 의 matrixWorld 가 갱신되기 전에 localToWorld 를 불러 누르는 상자가 원점(함교)에 놓였다 → 장치를 못 눌렀다 */
       interact(pick,'살펴본다 · '+P0.t,()=>this.port(p),{range:2.4,enabled:()=>!f.ignited&&f.engIn});
       this.ports.push(p); } },
   // 장치를 눌렀다
