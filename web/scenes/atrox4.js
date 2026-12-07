@@ -39,7 +39,7 @@ const SIM={
       if(test(v)){ AUDIO.tone(660,.08,'sine',.05); AUDIO.tone(990,.12,'sine',.05,.08); r.textContent='맞았다'; r.className='r ok'; inp.disabled=true; box.querySelector('button').disabled=true; setTimeout(()=>res(inp.value.trim()),700); }
       else { AUDIO.tone(180,.18,'square',.05); r.textContent='다시 풀어 보자'; r.className='r bad'; inp.select(); } }); }); },
   // 별 · 구름 그림
-  dot(){ return this._dot||(this._dot=(()=>{ const c=A3.cv(64,64), g=c.getContext('2d'), r=g.createRadialGradient(32,32,0,32,32,32); r.addColorStop(0,'rgba(255,255,255,1)'); r.addColorStop(.22,'rgba(255,255,255,.9)'); r.addColorStop(.5,'rgba(255,255,255,.22)'); r.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=r; g.fillRect(0,0,64,64); return new THREE.CanvasTexture(c); })()); },
+  dot(){ return this._dot||(this._dot=(()=>{ const c=A3.cv(64,64), g=c.getContext('2d'), r=g.createRadialGradient(32,32,0,32,32,32); r.addColorStop(0,'rgba(255,255,255,1)'); r.addColorStop(.22,'rgba(255,255,255,.9)'); r.addColorStop(.5,'rgba(255,255,255,.22)'); r.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=r; g.fillRect(0,0,64,64); const t=new THREE.CanvasTexture(c); if(LITE){ t.generateMipmaps=false; t.minFilter=THREE.LinearFilter; } return t; })()); },      /* 5.7 : 작은 점은 그림 한가운데(밝은 곳)를 읽게 */
   cloud(seed){ const c=A3.cv(256,256), g=c.getContext('2d'); let s=seed*7919+13; const rnd=()=>((s=(s*9301+49297)%233280)/233280);
     for(let i=0;i<80;i++){ const a=rnd()*6.283, d=rnd()*rnd()*78, x=128+Math.cos(a)*d, y=128+Math.sin(a)*d*.8, rr=16+rnd()*44, gr=g.createRadialGradient(x,y,0,x,y,rr); gr.addColorStop(0,'rgba(255,255,255,'+(.08+rnd()*.12)+')'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.fillRect(0,0,256,256); }
     return new THREE.CanvasTexture(c); },
@@ -355,6 +355,10 @@ const A4={
     const arm=()=>{ const a=(Math.random()*4|0)*Math.PI/2, r=4+Math.pow(Math.random(),.75)*46, th=a+Math.log(r/4)*4.1+GAUSS()*.28, sp=GAUSS()*1.4; return V3(Math.cos(th)*r+sp,GAUSS()*.7*(1-r/70),Math.sin(th)*r+sp); };
     G.add(SIM.pts(14000,arm,.75,[0xbcd4ff,0xffffff,0xaecbff,0xdfe8ff]),SIM.pts(9000,()=>{ const r=3+Math.pow(Math.random(),.6)*48, t=Math.random()*6.283; return V3(Math.cos(t)*r,GAUSS()*.9,Math.sin(t)*r); },.55,[0xffe6c4,0xd9c6a8]),SIM.pts(160,arm,1.7,[0xff7aa0,0xff9ab4]));
     G.add(SIM.puff(0xffd49a,.55,26,V3(0,0,0),77));
+    /* 5.7 디벗 : 나선팔이 점(Points)으로만 그려져 디벗에서는 사라지고 둥근 중심핵(판)만 보였다 → 팔을 따라 원반에 눕힌 빛 구름 판을 깔아 둔다 (어느 기기에서나 그려진다) · 점은 그 위의 별 */
+    { const tx=SIM.cloud(5), cols=[0x9fbfff,0xbcd0ff,0xd8e2ff], gp=new THREE.PlaneGeometry(1,1);
+      for(let i=0;i<260;i++){ const a=(i%4)*Math.PI/2, r=5+Math.pow((i>>2)/65,.8)*42, th=a+Math.log(r/4)*4.1+GAUSS()*.12, m=new THREE.Mesh(gp,new THREE.MeshBasicMaterial({map:tx,color:cols[i%3],transparent:true,opacity:.12*(1-r/70),depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
+        m.rotation.set(-Math.PI/2,0,Math.random()*6.283); m.scale.setScalar(9+r*.2); m.position.set(Math.cos(th)*r,0,Math.sin(th)*r); G.add(m); } }
     // 축척 : 원반 지름
     const ruler=new THREE.Group(); s.sc.add(ruler); { const m=new THREE.LineBasicMaterial({color:0x9fd8ff}), L=a=>new THREE.Line(new THREE.BufferGeometry().setFromPoints(a),m); ruler.add(L([V3(-Rg,0,Rg+7),V3(Rg,0,Rg+7)]),L([V3(-Rg,0,Rg+4),V3(-Rg,0,Rg+10)]),L([V3(Rg,0,Rg+4),V3(Rg,0,Rg+10)])); }
     const rl=document.createElement('span'); rl.className='lbl rule'; rl.textContent='← 지름 약 10만 광년 →'; s.tags.appendChild(rl);
