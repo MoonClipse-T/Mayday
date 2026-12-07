@@ -804,3 +804,7 @@ body{-webkit-touch-callout:none}
 body:has(#sim.on) #talk{left:calc((100vw - min(420px,38vw))/2);width:min(760px,calc(100vw - min(420px,38vw) - 40px))}
 @media (max-width:820px){ body:has(#sim.on) #talk{left:50%;bottom:calc(44vh + 10px);width:calc(100vw - 24px)} }
 #sim aside{padding-bottom:45vh}
+/* 5.7 사용자 : 1부 ↔ 2부 연동 — 1부 끝의 [2부 시작] · 2부 시작 화면의 1부 링크 */
+#ending .go2{display:inline-flex;align-items:center;justify-content:center;min-height:52px;margin-top:12px;padding:0 26px;border:1px solid var(--alert);background:rgba(255,90,54,.18);color:#fff;font-size:18px;font-weight:600;text-decoration:none;letter-spacing:.04em}
+#ending .go2:hover,#ending .go2:focus-visible{background:rgba(255,90,54,.38)}
+#title .p1{align-self:flex-start;display:inline-flex;align-items:center;min-height:48px;margin-top:6px;color:rgba(233,231,226,.8);font-size:15px;text-underline-offset:4px}

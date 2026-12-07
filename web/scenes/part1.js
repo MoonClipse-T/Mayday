@@ -24,7 +24,7 @@ const GAME={part:1, NEXT:'atrox.html',
   async end(){ SAVE.at('end'); S.phase='cut'; P.free=false; goal(''); document.body.classList.add('overfade'); fade(true,10); MUSIC.play(null,{fade:2}); stamp('변광성 S-09 곁','하위헌스 1호 · 640 m');
     const e=document.createElement('div'); e.id='ending';
     e.innerHTML=`<p class="k">Mayday 1부 · 끝</p><h2>1호를 찾았다</h2><p class="s">대원 열두 명. 312일의 침묵.</p>
-      <div class="next"><p>2부</p><h3>Mayday_The Atrox</h3><span class="soon">2부에서 계속…</span></div><a class="again" href="./" onclick="SAVE.clear()">1부 처음으로</a>`;
+      <div class="next"><p>2부</p><h3>Mayday_The Atrox</h3><a class="go2" href="https://moonclipse-t.github.io/Mayday-The-Atrox/">2부 시작 →</a></div><a class="again" href="./" onclick="SAVE.clear()">1부 처음으로</a>`;
     document.body.appendChild(e); await sleep(1200); const mt=MORSE.play('MAYDAY'); await TALK.say([{...RADIO(MORSE.text('MAYDAY')),auto:Math.round(mt*1000)+900}]);
     SFX.play('beast_call',{vol:.5}); await sleep(2600); e.classList.add('on'); AUDIO.tone(55,3,'sine',.08); try{ localStorage.setItem('mayday.part1','done'); }catch(_){} },
 };
