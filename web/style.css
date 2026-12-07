@@ -812,3 +812,9 @@ body:has(#sim.on) #talk{left:calc((100vw - min(420px,38vw))/2);width:min(760px,c
 button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
 #title .credit{font-size:12px;color:var(--mute)} #talk .ch{color:var(--mute);border-color:rgba(233,231,226,.35)}
 #clues .bar button{min-height:48px;min-width:48px}
+
+/* 5.7 2부 제목 : MAYDAY 는 선체에 찍힌 스텐실 글자(꺼져 가는 불빛처럼 가끔 깜빡) · The Atrox 는 표본 이름표 같은 기울인 세리프 (핏빛) */
+#title h1.two{font-family:'Big Shoulders Stencil Display',var(--sans);font-weight:800;font-size:clamp(64px,12vw,170px);letter-spacing:.06em;line-height:.85;color:#d9d4c8;text-shadow:0 0 18px rgba(0,0,0,.8);animation:hullflick 7s steps(1) infinite}
+#title h1.two+.part{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:clamp(36px,5.4vw,78px);letter-spacing:.01em;margin:6px 0 0 .1em;color:#b8322a;text-shadow:0 0 22px rgba(120,10,0,.45)}
+@keyframes hullflick{0%,100%{opacity:1}61%{opacity:.35}62%{opacity:1}64%{opacity:.6}65%{opacity:1}}
+@media (prefers-reduced-motion:reduce){#title h1.two{animation:none}}

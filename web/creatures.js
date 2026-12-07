@@ -198,9 +198,9 @@ const BEAST=(()=>{ let proto=null; const list=[]; const B={list,H:2.55};
   /* 약점 (4.8) : 머리 · 가슴(심장) · 다리 사이 — 살 속에서 희미하게 맥동한다 (가까이 · 가리는 것 없이 보일 때만). 여기를 다섯 발 맞히면 물러간다 (STALK.rout)
      과녁은 뼈 자리의 작은 공 (GUN 이 몸통 과녁보다 먼저 친다 — prio) */
   B.WEAK=[['머리',/^Jaw_0/,.3,0,0],['가슴',/^spine_3/,.3,-.1,.3],['다리 사이',/^Hips_ctrl/,.27,-.5,.2]];      // [이름, 뼈, 반지름, 아래로, 앞으로] — 등뼈는 등 쪽에 있어 앞으로 민다
-  B.weakInit=function(b){ if(!B.glow){ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'), r=g.createRadialGradient(32,32,0,32,32,32); r.addColorStop(0,'rgba(255,240,200,1)'); r.addColorStop(.35,'rgba(255,170,60,.55)'); r.addColorStop(1,'rgba(255,120,20,0)'); g.fillStyle=r; g.fillRect(0,0,64,64); B.glow=new THREE.CanvasTexture(c); }
+  B.weakInit=function(b){ if(!B.glow){ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'), r=g.createRadialGradient(32,32,0,32,32,32); r.addColorStop(0,'rgba(255,200,140,.9)'); r.addColorStop(.3,'rgba(220,110,40,.4)'); r.addColorStop(1,'rgba(160,60,20,0)');      /* 5.7 : 하얀 심 → 살 속 붉은 빛 */ g.fillStyle=r; g.fillRect(0,0,64,64); B.glow=new THREE.CanvasTexture(c); }
     b.weak=B.WEAK.map(([name,re,r,dy,df])=>{ let bone=null; b.g.traverse(o=>{ if(!bone&&o.isBone&&re.test(o.name)) bone=o; }); if(!bone) return null;
-      const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:B.glow,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthTest:false,depthWrite:false,toneMapped:false,fog:false})); sp.scale.setScalar(r*2.6); sp.renderOrder=45; WORLD.add(sp);
+      const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:B.glow,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthTest:false,depthWrite:false,toneMapped:false,fog:false})); sp.scale.setScalar(r*1.6); sp.renderOrder=45; WORLD.add(sp);
       const k={name,bone,r,dy,df,sp,pos:new THREE.Vector3(),ph:Math.random()*6}; GUN.targets.push({center:()=>k.pos.clone(),r,prio:2,alive:()=>list.includes(b)&&!b.duct&&b.wrap.visible,hit:p=>B.weakHit(b,k,p)}); return k; }).filter(Boolean); };
   B.weakHit=function(b,k,p){ if(b.duct) return; GUN.marker&&GUN.marker(true); BLOOD.spray(p||k.pos,24,3,0xffd060); SFX.play('beast_roar',{at:k.pos,rate:1.7,vol:.7}); b.heard={x:P.x,z:P.z};
     if(b.enraged){ b.stun=Math.max(b.stun,.15); return; }      // 환풍구로 온 것은 멈추지 않는다
@@ -209,7 +209,7 @@ const BEAST=(()=>{ let proto=null; const list=[]; const B={list,H:2.55};
   // 덤빌 때만 빛난다 (벽 · 문 너머로 자리가 드러나지 않게)
   B.weakTick=function(b,dt){ if(!b.weak) return; const show=b.wrap.visible&&!b.duct&&b.mode==='chase'&&!b.enraged&&!b.rout&&!HIDE.in; camera.getWorldPosition(_cam); b.wT=(b.wT||0)-dt; const chk=b.wT<=0; if(chk) b.wT=.2;
     for(const k of b.weak){ k.bone.getWorldPosition(k.pos); k.pos.y+=k.dy; k.pos.x+=Math.sin(b.wrap.rotation.y)*k.df; k.pos.z+=Math.cos(b.wrap.rotation.y)*k.df; k.sp.position.copy(k.pos); if(chk) k.vis=show&&k.pos.distanceTo(_cam)<15&&clearShot(_cam,k.pos,.4); k.flash=Math.max(0,(k.flash||0)-dt*2.5);
-      k.sp.material.opacity=lerp(k.sp.material.opacity,k.vis?.62+.25*Math.sin(S.t*5+k.ph)+k.flash*.4:0,Math.min(1,dt*8)); } };
+      k.sp.material.opacity=lerp(k.sp.material.opacity,k.vis?.26+.1*Math.sin(S.t*5+k.ph)+k.flash*.35:0,Math.min(1,dt*8)); } };
   // 보이나 : 거리 · 앞쪽 · 가리는 것 (웅크려 가구 뒤면 가까이 와야 보인다)
   B.sees=function(b){ if(b.duct||HIDE.in&&!HIDE.seen) return false; const w=b.wrap.position, dx=P.x-w.x, dz=P.z-w.z, d=Math.hypot(dx,dz), lim=ME.crouch?6.5:17; if(d>lim) return false;
     let a=Math.atan2(dx,dz)-b.wrap.rotation.y; a=Math.atan2(Math.sin(a),Math.cos(a)); if(Math.abs(a)>1.05&&d>2.6) return false;
