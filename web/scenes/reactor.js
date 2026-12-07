@@ -64,7 +64,12 @@ const RX={C:{x:63.3,z:10.35}, PASS:'LIGHT',
   tick(dt){ const f=S.flags; if(this.cube&&!this.cube.userData.dead){ this.spin(this.cube,dt,this.boost||1); if(this.cube.parent){ this.cube.getWorldPosition(this.cl.position); this.cl.intensity=(f.ignited?0:.9)*(this.boost||1); } }
     (this.ports||[]).forEach(p=>{ if(p.led) p.led.visible=p.ok&&f.ignited?true:(Math.sin(S.t*5)>0); }); },
   // 지금 근처에 애벌레가 살아 있나 (보관함 · 소켓을 만지는 동안 등 뒤를 맡기지 않는다)
-  threat(r=13){ if(LARVA.grab||LARVA.pend>0) return true; return LARVA.list.some(l=>l.state!=='dead'&&l.state!=='video'&&l.wrap.parent===WORLD&&Math.hypot(l.wrap.position.x-P.x,l.wrap.position.z-P.z)<r); },
+  //   5.7 사용자 : 기관실 문이 안 열리고 '기관실 문을 연다'에 멈춰 있던 것 — 애벌레는 벽을 돌아오지 못하고 곧장 기어 와서 벽 너머(닫힌 기관실 · 연구실 안)에 붙어 있곤 했다
+  //   → 13 m 안이라도 다른 방에 있으면 문이 열려 있고 보일 때만 센다 (닫힌 문 · 벽 너머는 세지 않는다)
+  threat(r=13){ if(LARVA.grab) return true; const pz=SHIP.zoneAt(P.x,P.z), eye=this.V(P.x,(P.y||0)+P.eye,P.z);
+    return LARVA.list.some(l=>{ if(l.state==='dead'||l.state==='video'||l.wrap.parent!==WORLD) return false; const w=l.wrap.position, d=Math.hypot(w.x-P.x,w.z-P.z); if(d>=r) return false; if(d<2.5) return true;
+      const lz=SHIP.zoneAt(w.x,w.z), see=()=>clearShot(this.V(w.x,.6,w.z),eye); if(lz===pz) return d<7||see();      /* 같은 방 : 7 m 안이면 짐 · 시신에 가려도 · 더 멀면 보일 때만 (원자로 뒤에 걸린 것이 소켓을 영영 막던 것) */
+      const k=lz==='hall'?pz:lz, dr=SHIP.doors[k]; if(dr&&!dr.isOpen) return false; return see(); }); },
 
   /* ---------- ⓪ 기관실 문 : 출입 인증 (4.44 사용자 — 퀴즈는 기관실 문 자체를 여는 열쇠) ----------
      복도 동쪽 끝 : 문 위 인증 창 · 문짝 포스터(왼쪽 M51 · 오른쪽 솜브레로) · 문 왼쪽 키패드 → 문(또는 키패드)을 누르면 암호 창 */
