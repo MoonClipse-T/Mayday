@@ -818,3 +818,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visibl
 #title h1.two+.part{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:clamp(36px,5.4vw,78px);letter-spacing:.01em;margin:6px 0 0 .1em;color:#b8322a;text-shadow:0 0 22px rgba(120,10,0,.45)}
 @keyframes hullflick{0%,100%{opacity:1}61%{opacity:.35}62%{opacity:1}64%{opacity:.6}65%{opacity:1}}
 @media (prefers-reduced-motion:reduce){#title h1.two{animation:none}}
+
+/* 5.7 1부 제목 : 우주 시대 임무 표기처럼 넓은 기하 글씨(Michroma) · 먼 곳에서 받은 신호처럼 차가운 빛 · '1부'는 기록 장치 글씨 */
+#title h1:not(.two){font-family:'Michroma',var(--sans);font-weight:400;font-size:clamp(48px,9.5vw,140px);letter-spacing:.12em;line-height:1;color:#e9f1f5;text-shadow:0 0 24px rgba(140,200,235,.35)}
+#title h1:not(.two)+.part{font-family:var(--mono);font-weight:500;font-size:clamp(14px,1.6vw,20px);letter-spacing:.4em;color:#9fc6dc;margin:18px 0 0;display:flex;align-items:center;gap:14px}
+#title h1:not(.two)+.part::before{content:'';width:56px;height:1px;background:currentColor;opacity:.7}
