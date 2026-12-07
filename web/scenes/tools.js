@@ -204,9 +204,9 @@ const GUN={held:null,kick:0,cool:0,targets:[],aim:0,aimT:0,lamp:true,lampK:1,
   R0:[.2,-.2,-.42],RR0:[-.04,.12,.06], R1:[.075,-.125,-.4],RR1:[0,.04,0], L0:[-.2,-.2,-.42], L1:[.09,-.19,-.365],
   async hold(){ if(this.held){ if(!TICK.includes(this.fn)) TICK.push(this.fn); return; } await HANDS.load(); const g=new THREE.Group(), body=new THREE.Group(); g.add(body); camera.add(g); this.held=g; this.body=body;
     // 오른손 + 권총 : 손 틀을 권총 좌표로 되돌려 놓는다 (앞 −z)
-    const R=this.Rg=new THREE.Group(), ri=new THREE.Group(), rh=HANDS.make('R','gun'), src=HANDS.src; ri.matrixAutoUpdate=false; ri.matrix.copy(HANDS.gunInv); ri.add(rh.g,src.getObjectByName('pistol').clone(),src.getObjectByName('muzzle2').clone()); R.add(ri); R.scale.setScalar(.8); body.add(R); this.muzzle=ri.getObjectByName('muzzle2');
+    const R=this.Rg=new THREE.Group(), ri=new THREE.Group(), rh=this.rh=HANDS.make('R','gun'), src=HANDS.src; ri.matrixAutoUpdate=false; ri.matrix.copy(HANDS.gunInv); ri.add(rh.g,src.getObjectByName('pistol').clone(),src.getObjectByName('muzzle2').clone()); R.add(ri); R.scale.setScalar(.8); body.add(R); this.muzzle=ri.getObjectByName('muzzle2');
     // 왼손 + 손전등
-    const L=this.Lg=new THREE.Group(), lh=HANDS.make('L','grip'), fl=src.getObjectByName('flashlight').clone(); L.add(lh.g,fl); L.scale.setScalar(.82); body.add(L); fl.position.set(0,-.004,.004); this.lens=new THREE.Object3D(); this.lens.position.set(.15,0,0); L.add(this.lens);
+    const L=this.Lg=new THREE.Group(), lh=this.lh=HANDS.make('L','grip'), fl=src.getObjectByName('flashlight').clone(); L.add(lh.g,fl); L.scale.setScalar(.82); body.add(L); fl.position.set(0,-.004,.004); this.lens=new THREE.Object3D(); this.lens.position.set(.15,0,0); L.add(this.lens);
     this.LQ0=HANDS.quat(new THREE.Vector3(.06,.03,-1),new THREE.Vector3(-.3,-.8,.5)); this.LQ1=HANDS.quat(new THREE.Vector3(-.02,.06,-1),new THREE.Vector3(-.62,-.6,.5));
     g.traverse(o=>{ if(o.isMesh){ o.frustumCulled=false; o.renderOrder=30; } });
     const fill=this.fill=LIGHTPOOL.camFill(); fill.intensity=.95;      /* 4.41 : 카메라에 늘 있는 손 빛을 켠다 (새 빛을 더하지 않는다) */      // 어둠 속에서도 손이 보이게
@@ -214,7 +214,8 @@ const GUN={held:null,kick:0,cool:0,targets:[],aim:0,aimT:0,lamp:true,lampK:1,
     TICK.push(this.fn=dt=>{ if(!g.parent) return; this.kick=Math.max(0,this.kick-dt*7); this.cool=Math.max(0,this.cool-dt); this.aimT=Math.max(0,this.aimT-dt); const up=this.aimT>0; this.aim=clamp(this.aim+dt*(up?8.5:-2.6),0,1); const e=this.aim*this.aim*(3-2*this.aim), b=P.bob||0, w=1-e*.7;
       R.position.lerpVectors(A,B,e); R.position.x+=Math.cos(b*.5)*.006*w; R.position.y+=Math.sin(b)*.007*w+this.kick*.022; R.position.z+=this.kick*.05; const k=i=>lerp(this.RR0[i],this.RR1[i],e); R.rotation.set(k(0)+this.kick*.2,k(1),k(2));
       L.position.lerpVectors(C,D,e); L.position.x+=Math.cos(b*.5+1)*.007*w; L.position.y+=Math.sin(b+1.4)*.008*w+this.kick*.018*e; L.position.z+=this.kick*.045*e; L.quaternion.copy(this.LQ0).slerp(this.LQ1,e);
-      this.lampK=clamp(this.lampK+dt*(this.lamp?1.8:-3),0,1); const lk=1-this.lampK*this.lampK*(3-2*this.lampK); L.visible=this.lampK>.01&&!this.lHide; L.position.y-=lk*.34; L.position.x-=lk*.05; });
+      this.lampK=clamp(this.lampK+dt*(this.lamp?1.8:-3),0,1); const lk=1-this.lampK*this.lampK*(3-2*this.lampK); const oth=HANDS.list.filter(h=>h!==this.rh&&h!==this.lh&&h.g.parent), hL=oth.some(h=>h.side==='L'), hR=oth.some(h=>h.side==='R');      /* 5.7 사용자 : 손이 셋 — 다른 손(잡기 · 우주복 · 들고 다니기)이 나와 있으면 같은 쪽 총 · 손전등 손을 숨긴다 */
+      L.visible=this.lampK>.01&&!this.lHide&&!hL; R.visible=!hR; L.position.y-=lk*.34; L.position.x-=lk*.05; });
     let b=$('#fire'); if(!b){ b=document.createElement('button'); b.id='fire'; b.className='ring'; b.textContent='사격'; $('#hud').appendChild(b); b.addEventListener('pointerdown',e=>{ e.stopPropagation(); GUN.shoot(); }); }
     b.classList.add('on');
     if(!this.fk){ this.fk=true; addEventListener('keydown',e=>{ if(e.code==='KeyF'&&!e.repeat) GUN.shoot(); }); } },
