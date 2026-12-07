@@ -230,7 +230,8 @@ const FLIGHT={W:.6,                // 1호 자전 (rad/s ≈ 34°/s · 10초에 
       // ③ : 가운데 원 = 내 해치. 원의 크기는 지금 거리에서 보이는 고리의 크기 — 겹치면 초록
       const cd=Math.max(.6,d-.35), o=pp.clone().sub(this.dockPt()), tx=clamp(o.dot(rt)*.6,-1,1)-this.v.dot(rt), ty=clamp(o.dot(up)*.6,-1,1)-this.v.dot(up);
       rpx=Math.min(Math.min(innerWidth,innerHeight)*.47,1.9/cd/Math.tan(camera.fov*Math.PI/360)*innerHeight/2); good=lat<=this.TOL3; k=good?1:0;
-      if(lat>this.TOL3*.6){ if(Math.hypot(tx,ty)>.08&&S.phase==='play'){ nose.style.display='block'; nose.style.transform=`translate(-50%,-50%) rotate(${Math.atan2(-ty,tx)}rad)`; } h='화면을 화살표 쪽으로 끌어 원을 도킹 고리에 겹친다'; }
+      if(lat>this.TOL3*.6&&Math.hypot(tx,ty)>.08&&S.phase==='play'){ nose.style.display='block'; nose.style.transform=`translate(-50%,-50%) rotate(${Math.atan2(-ty,tx)}rad)`; }
+      if(!good) h='화면을 화살표 쪽으로 끌어 원을 도킹 고리에 겹친다';      /* 5.7 점검 : 겹친 뒤에도 '끌어 겹친다' 가 남던 것 */
       else { if(this.v.dot(fw)<.3) W.add('fwd'); h='원이 고리에 겹쳤다 — '+byDevice('W','[전진]')+' 로 끝까지 붙인다'; }
     } else if(!this.sync&&S.phase==='play') h='VEGA 가 고리 앞 '+this.STAND+' m 에 배를 세우는 중';
     el.querySelector('.w').textContent=w; el.querySelector('.h').textContent=TALK.on?'':h;

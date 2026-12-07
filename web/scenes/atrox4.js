@@ -33,7 +33,7 @@ const SIM={
       async close(){ e.classList.remove('on'); document.body.classList.remove('simon'); await sleep(450); on=false; r.dispose(); try{ r.forceContextLoss(); }catch(_){} e.remove(); } }; },
   // 단답 : 맞을 때까지 · 틀리면 '다시 풀어 보자' 만
   ask(s,q,test,ph='답을 쓴다'){ return new Promise(res=>{ const box=document.createElement('div'); box.className='ask'; box.innerHTML='<p class="q"></p><form><input type="text" autocomplete="off" spellcheck="false"><button type="submit">확인</button></form><p class="r"></p>';
-    box.querySelector('.q').textContent=q; const inp=box.querySelector('input'), r=box.querySelector('.r'); inp.placeholder=ph; s.aside.appendChild(box); box.scrollIntoView({block:'nearest'}); setTimeout(()=>inp.focus(),350);
+    box.querySelector('.q').textContent=q; const inp=box.querySelector('input'), r=box.querySelector('.r'); inp.placeholder=ph; s.aside.appendChild(box); box.scrollIntoView({block:'nearest'}); setTimeout(()=>inp.focus(),350); inp.addEventListener('focus',()=>setTimeout(()=>box.scrollIntoView({block:'start',behavior:'smooth'}),350));      /* 5.7 점검 : 태블릿 자판이 입력 칸을 덮지 않게 */
     ['keydown','keyup'].forEach(n=>inp.addEventListener(n,e=>e.stopPropagation()));
     box.querySelector('form').addEventListener('submit',e=>{ e.preventDefault(); const v=inp.value.replace(/\s+/g,''); if(!v) return;
       if(test(v)){ AUDIO.tone(660,.08,'sine',.05); AUDIO.tone(990,.12,'sine',.05,.08); r.textContent='맞았다'; r.className='r ok'; inp.disabled=true; box.querySelector('button').disabled=true; setTimeout(()=>res(inp.value.trim()),700); }
@@ -73,7 +73,7 @@ const SKYROUTE=[['open','dark','globular'],['emission','reflection','dark'],['re
 
 
 /* ---------- 누르고 있기 · 연타 막대 (화면 오른쪽 아래) ---------- */
-function HOLDBAR({k,btn,rate=.45,decay=.12,mash=false,step=.07,fn}){ const T=document.createElement('div'); T.id='torq'; T.innerHTML='<p class="k"></p><div class="t"><i></i></div><p class="m"></p><button></button>'; document.body.appendChild(T);
+function HOLDBAR({k,btn,rate=.45,decay=.12,mash=false,step=.07,fn}){ const T=document.createElement('div'); T.id='torq'; const SV=document.querySelector('#sim.on .view'); if(SV) T.classList.add('insim');      /* 5.7 점검 : 시뮬레이터 안에서는 오른쪽 설명 칸을 넘지 않게 */ T.innerHTML='<p class="k"></p><div class="t"><i></i></div><p class="m"></p><button></button>'; document.body.appendChild(T);
   T.querySelector('.k').textContent=k; const b=T.querySelector('button'), bar=T.querySelector('i'); b.textContent=btn; let press=false, v=0, hit=0;
   const dn=e=>{ e.preventDefault(); press=true; b.classList.add('on'); if(mash) hit++; }, up=()=>{ press=false; b.classList.remove('on'); }, kd=e=>{ if(e.code==='Space'&&!e.repeat&&!TALK.on){ e.preventDefault(); if(mash) hit++; } };
   b.addEventListener('pointerdown',dn); addEventListener('pointerup',up); addEventListener('pointercancel',up); addEventListener('keydown',kd); requestAnimationFrame(()=>T.classList.add('on'));
@@ -173,6 +173,32 @@ const A4={
     return this._ld={g,x,z,open}; },
 
   /* ---------- ③ 예비 큐브 → 정전 → 성체 ---------- */
+  /* 5.7 : 기관실 천장 바로 아래 큰 환기 덕트 (벽을 따라 4 m) — 앞면 가운데 격자 구멍. 첫 등장 때 부서진다 (blackout)
+     자리 : 내가 있는 쪽에서 비스듬히(정면 위가 아니라 고개를 들어 보이는 곳) · 가리는 것이 없는 쪽을 고른다 */
+  ceilDuct(){ const C=RX.C, Y=9.55, cam=camera.getWorldPosition(V3(0,0,0)), pa=Math.atan2(cam.x-C.x,cam.z-C.z), rc=new THREE.Raycaster(); rc.camera=camera;
+    const hits=(o,d,far)=>{ rc.set(o,d); rc.far=far; return rc.intersectObjects(WORLD.children,true).filter(h=>h.object.isMesh&&h.object.visible&&h.object.material!==PICK&&!h.object.material.transparent); };
+    let best=null; for(const k of [.85,-.85,1.15,-1.15,.55,-.55,1.5,-1.5]){ const a=pa+k, d=V3(Math.sin(a),0,Math.cos(a)), wh=hits(V3(C.x,Y,C.z),d,14)[0], rw=wh?wh.distance:7.8, R=Math.max(4,rw-.6);
+      const O=V3(C.x+d.x*R,Y,C.z+d.z*R).addScaledVector(d,-.55), to=O.clone().sub(cam), L=to.length(), clear=!hits(cam,to.normalize(),L-.3).length; const c={a,R,O,d}; if(!best) best=c; if(clear){ best=c; break; } }
+    const {a,R,d}=best, n=d.clone().negate(), r=V3(Math.cos(a),0,-Math.sin(a)), g=new THREE.Group(); g.position.set(C.x+d.x*R,Y,C.z+d.z*R); g.rotation.y=Math.atan2(n.x,n.z); WORLD.add(g);
+    const st=new THREE.MeshStandardMaterial({color:0x4f565d,metalness:.6,roughness:.62}), dk=new THREE.MeshBasicMaterial({color:0x010101,side:THREE.BackSide}), bx=(w,h,dd,x,y,z,m=st,par=g)=>{ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,dd),m); o.position.set(x,y,z); par.add(o); return o; };
+    const L=4, H=.9, D=1.1, HW=.9, HH=.66;
+    bx(L-.08,H-.06,D-.06,0,0,0,dk); bx(L,.04,D,0,H/2,0); bx(L,.04,D,0,-H/2,0); bx(L,H,.04,0,0,-D/2); bx(.04,H,D,-L/2,0,0); bx(.04,H,D,L/2,0,0);
+    const sw=(L-HW)/2; bx(sw,H,.04,-(HW/2+sw/2),0,D/2); bx(sw,H,.04,HW/2+sw/2,0,D/2); bx(HW,(H-HH)/2,.04,0,HH/2+(H-HH)/4,D/2);
+    const lip=new THREE.Group(); lip.position.set(0,-HH/2,D/2); g.add(lip); bx(HW,(H-HH)/2,.04,0,-(H-HH)/4,0,st,lip);      // 아래 턱 : 부서질 때 바깥으로 꺾인다
+    for(const x of [-1.8,-1,1,1.8]){ bx(.06,.03,D+.06,x,H/2+.015,0); bx(.06,.03,D+.06,x,-H/2-.015,0); bx(.06,H+.06,.03,x,0,D/2+.015); }
+    for(const x of [-1.4,1.4]){ const rod=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,1.1,6),st); rod.position.set(x,H/2+.55,0); g.add(rod); }
+    const gr=new THREE.Group(); gr.position.set(0,0,D/2+.03); g.add(gr);
+    for(const [w,h,px,py] of [[HW+.06,.035,0,HH/2],[HW+.06,.035,0,-HH/2],[.035,HH,HW/2,0],[.035,HH,-HW/2,0]]) bx(w,h,.025,px,py,0,st,gr);
+    for(let i=-5;i<=5;i++){ const m=bx(.014,HH-.04,.04,i*.075,0,0,st,gr); m.rotation.y=.55; }
+    const base=g.position.clone(), O=base.clone().addScaledVector(n,D/2);
+    const jolt=k=>over(.28,e=>{ const q=k*(1-e); g.position.set(base.x+(Math.random()-.5)*q,base.y+(Math.random()-.5)*q,base.z+(Math.random()-.5)*q); }).then(()=>g.position.copy(base));
+    const burst=()=>{ const fly=[gr]; for(let i=0;i<3;i++) fly.push(bx(.18+Math.random()*.2,.02,.12+Math.random()*.1,(Math.random()-.5)*.6,-HH/2,D/2));
+      fly.forEach((o,i)=>{ const wp=o.getWorldPosition(V3(0,0,0)), wq=o.getWorldQuaternion(new THREE.Quaternion()); WORLD.add(o); o.position.copy(wp); o.quaternion.copy(wq);
+        const v=n.clone().multiplyScalar(2+Math.random()*1.5).addScaledVector(r,(Math.random()-.5)*2).add(V3(0,1+Math.random(),0)), sp=V3(Math.random()*8-4,Math.random()*8-4,Math.random()*8-4); let done=false;
+        const fn=dt=>{ if(done) return; v.y-=9.8*dt; o.position.addScaledVector(v,dt); o.rotation.x+=sp.x*dt; o.rotation.y+=sp.y*dt; o.rotation.z+=sp.z*dt; const fy=floorAt(o.position.x,o.position.z)+.03;
+          if(o.position.y<=fy){ o.position.y=fy; done=true; o.rotation.x=o.rotation.z=0; TICK.splice(TICK.indexOf(fn),1); SFX.play('thud',{at:o.position,vol:i?.35:.8}); AUDIO.noise(.2,.12,0,2500); } }; TICK.push(fn); });
+      over(.25,e=>lip.rotation.x=-1.15*e); };
+    return {g,O,n,r,W:HW,H:HH,jolt,burst}; },
   async blackout(){ SAVE.at('blackout'); const f=S.flags; S.phase='cut'; P.free=false; goal(''); LARVA.on=false; f.power=true; GAME.save(56.3,10.5,-Math.PI/2); const gv=GUN.held&&GUN.held.visible;
     if(typeof GAME.lightsOn==='function'&&!f.dark) GAME.lightsOn(); RX.boost=2.5;
     await TALK.say([{...VGC('원자로 재점화! 출력 12 퍼센트… 30 퍼센트…'),auto:2300},{...I('…됐다.'),auto:1200},{...VGC('1호 전력 복구 — 배전 시작합니—'),auto:1500}]);
@@ -185,13 +211,30 @@ const A4={
     AUDIO.click(); await sleep(150); GUN.setLamp(true); $('#torch').classList.add('deep'); AUDIO.tone(2400,.03,'square',.05,.35); setTimeout(()=>STORY.torch(1),380); if(GUN.held) GUN.held.visible=gv!==false; await sleep(700);
     // 5.5 사용자 : 바닥까지 내려오지 않는다 — 냉각 덕트 입구에 거꾸로 매달려 나를 보다가 → 울부짖고 → 덕트 안으로 기어 들어간다
     await TALK.say([VGC('…크리스. 새 반응 하나. 아주 큽니다.'),VGC('원자로 열에 가려 지금까지 잡히지 않았습니다. 냉각 덕트 안 — 바로 위입니다.'),I('…영상 속, 그것.')]);
-    const v={x:58.6,z:1.6,y:4.6,mesh:null,open:false}, b=await BEAST.spawn({at:{x:v.x,z:v.z},face:0,clip:'idle'}); b.wrap.visible=false; GAME.beast=b;
-    MUSIC.play('hunt',{fade:1}); THUD(.7); FX.shake(.4,.04); await lookAt(v.x,3.5,v.z,.8); P.look=true; await sleep(450); THUD(.9); FX.shake(.5,.05); await sleep(550);
-    { const w=b.wrap.position, top=v.y+2.7, hang=v.y+.15; BEAST.openVent(v); b.wrap.rotation.set(0,Math.atan2(P.x-v.x,P.z-v.z),Math.PI); w.set(v.x,top,v.z); b.wrap.visible=true; b.low=true; BEAST.play(b,'crawl',{fade:0}); if(b.A.crawl) b.A.crawl.timeScale=.3;      // 발은 천장 · 머리는 아래
-      SFX.play('beast_growl',{at:V3(v.x,v.y,v.z),vol:1}); await over(.9,e=>w.y=lerp(top,hang,e)); THUD(.5); FX.shake(.4,.04);
-      await over(1.1,e=>w.y=hang-Math.sin(e*Math.PI)*.18); BEAST.play(b,'roar',{once:true,fade:.1}); SFX.play('beast_roar',{at:w}); STING(.7); FX.shake(.6,.05); await sleep(2100);
-      BEAST.play(b,'crawl',{fade:.15}); if(b.A.crawl) b.A.crawl.timeScale=1.6; SFX.play('beast_growl',{at:w,vol:.8}); await over(1.1,e=>w.y=lerp(hang,top,e)); AUDIO.noise(.6,.3,0,900); THUD(.4);
-      b.duct=true; b.wrap.visible=false; b.wrap.rotation.set(0,0,0); await sleep(900); for(let i=0;i<3;i++) AUDIO.noise(.25,.12-.03*i,i*.7,500); await sleep(1400); }
+    /* 5.7 사용자 : 첫 등장 — 기관실 천장 바로 아래 덕트 하나 → 덕트가 부서지며 얼굴만 나왔다가 → 손전등 빛을 보고 → 안으로 사라진다 (몸 전체는 보이지 않는다)
+       구멍 앞의 네모 기둥 밖은 재질 자름면(clippingPlanes)으로 잘라 낸다 → 머리 · 턱만 구멍 밖으로 보인다 */
+    const DU=this.ceilDuct(), b=await BEAST.spawn({at:{x:DU.O.x,z:DU.O.z},face:0,clip:'idle'}); b.wrap.visible=false; GAME.beast=b;
+    MUSIC.play('hunt',{fade:1}); const f0=camera.fov, zoom=(to,d)=>{ const a=camera.fov; return over(d,e=>{ camera.fov=lerp(a,to,e); camera.updateProjectionMatrix(); }); };
+    await lookAt(DU.O.x,DU.O.y-.1,DU.O.z,1); P.look=true; await zoom(f0*.36,1.2);
+    for(let i=0;i<3;i++){ THUD(.45+i*.15); AUDIO.noise(.3,.16+i*.04,0,600); DU.jolt(.03+i*.02); FX.shake(.15+i*.08,.02); await sleep(700-i*150); }
+    SFX.play('beast_growl',{at:DU.O,vol:.9}); await sleep(350);
+    DU.burst(); THUD(1); STING(.8); FX.shake(.5,.05); AUDIO.noise(.8,.35,0,3000); await sleep(500);
+    { const O=DU.O, n=DU.n, r=DU.r, up=V3(0,1,0), Wd=DU.W*.5, Hd=DU.H*.5, mk=(nm,pt)=>new THREE.Plane().setFromNormalAndCoplanarPoint(nm,pt);
+      const planes=[mk(n.clone(),O.clone().addScaledVector(n,-.02)),mk(r.clone(),O.clone().addScaledVector(r,-Wd)),mk(r.clone().negate(),O.clone().addScaledVector(r,Wd)),mk(up.clone(),O.clone().addScaledVector(up,-Hd)),mk(up.clone().negate(),O.clone().addScaledVector(up,Hd))];
+      const saved=new Map(); renderer.localClippingEnabled=true; b.wrap.traverse(o=>{ if(!o.material) return; (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ if(saved.has(m)) return; saved.set(m,m.clippingPlanes); m.clippingPlanes=(m.clippingPlanes||[]).concat(planes); m.needsUpdate=true; }); });
+      const cam=camera.getWorldPosition(V3(0,0,0)), hz=Math.hypot(cam.x-O.x,cam.z-O.z), w=b.wrap;
+      w.rotation.set(Math.min(1.15,Math.atan2(O.y-cam.y,hz)+.2),Math.atan2(cam.x-O.x,cam.z-O.z),0,'YXZ'); BEAST.play(b,'idle',{fade:0}); if(b.A.idle) b.A.idle.timeScale=.45; b.mixer.update(0);
+      let hb=null; b.g.traverse(o=>{ if(!hb&&o.isBone&&/^Head_0/.test(o.name)) hb=o; }); w.position.copy(O); w.updateMatrixWorld(true); const off=w.position.clone().sub(hb?hb.getWorldPosition(V3(0,0,0)):O.clone().add(V3(0,2,0)));
+      const inside=O.clone().addScaledVector(n,-.7).add(off), out=O.clone().addScaledVector(n,.5).add(V3(0,-.12,0)).add(off);
+      w.position.copy(inside); w.visible=true;
+      SFX.play('beast_growl',{at:O,vol:1}); await over(1.6,e=>w.position.lerpVectors(inside,out,e)); await sleep(500);
+      await over(1.2,e=>w.position.copy(out).addScaledVector(r,Math.sin(e*Math.PI)*.06)); await sleep(300);
+      // 빛을 본다 : 손전등이 얼굴을 비추자 움찔 — 찢어지는 소리 → 덕트 안으로
+      AUDIO.click(); AUDIO.tone(2400,.03,'square',.05); BEAST.play(b,Math.random()<.5?'hit':'hit2',{once:true,fade:.05}); SFX.play('beast_roar',{at:O,rate:1.5,vol:.9}); FX.shake(.35,.03); await sleep(250);
+      await over(.4,e=>w.position.lerpVectors(out,inside,e)); w.visible=false; THUD(.35);
+      for(let i=0;i<4;i++) AUDIO.noise(.3,.14-.03*i,i*.55,500); await sleep(700);
+      saved.forEach((v,m)=>{ m.clippingPlanes=v; m.needsUpdate=true; }); w.rotation.set(0,0,0,'XYZ'); if(b.A.idle) b.A.idle.timeScale=1; b.duct=true; }
+    await zoom(f0,.6); await sleep(900);
     await TALK.say([VGC('크리스. 잘 들으십시오.'),VGC('저것과 싸우는 건 무리입니다. 권총으로는 멈추지 못합니다.'),VGC('주변에 숨을 곳을 반드시 찾아 숨으십시오 — 바닥 덕트, 침대 밑, 옷장, 화물 상자.'),
       VGC('저는 18 Hz 로, 저것이 얼마나 가까이 있는지만 추적해 드리겠습니다.'),I('…18 Hz. MAYDAY 속에 있던 그 소리.'),VGC('예. 가까워지면 — 숨으십시오.'),VGC('우선 함교로 이동해야 합니다. 웜홀 너머 출구를 계산할 홀로 장치가 거기 있습니다.')]);
     P.look=false; f.blackout=true; f.power=false; await camTo({eye:1.66,pitch:0},.4); },
@@ -212,11 +255,10 @@ const A4={
       f.holoDead=true; await camTo({eye:1.66,pitch:0},.4); S.phase='play'; P.free=true; }
     const cs=A3.caseAt('battery','라운지',25.3,19.6,'예비 배터리',this.battMesh(),{bare:true,my:.09,r:.25,ry:.7}); goal('라운지 — 예비 배터리를 찾아 가져온다 (왼쪽 위 배 지도의 라운지 · 중앙 복도에서 들어간다)');      // 시신 곁 바닥 — 옮기다 놓친 것
     if(!(f.mods||[]).includes('battery')){ for(;;){ await STORY.wait(cs.pick,'집는다 · 예비 배터리',{range:2.3}); if(this.busy()){ toast('지금은 안 된다 — 저것부터',2200); await sleep(1200); continue; } break; }
-      await A3.take(cs); GAME.save(P.x,P.z,P.yaw,async()=>{ if(STALK.on) STALK.reset(20); }); }
+      await A3.take(cs,{quick:'예비 배터리'}); GAME.save(P.x,P.z,P.yaw,async()=>{ if(STALK.on) STALK.reset(20); }); }
     for(;;){ await STORY.at(this.nav(),'꽂는다 · 예비 배터리','함교로 — 홀로 장치에 배터리를 꽂는다 (함교 정면 조종석)',{range:2.6,up:.3}); if(this.busy()){ toast('지금은 안 된다 — 저것부터',2200); await sleep(1200); continue; } break; }
     S.phase='cut'; P.free=false; goal(''); await this.seat();
-    { const U=this.HOLO, h=HANDS.left('pinch'), at=V3(U.x+.35,.95,U.z+.17), dir=at.clone().sub(camera.getWorldPosition(V3(0,0,0))).normalize(), bm=this.battMesh(); bm.position.copy(at); bm.visible=false; WORLD.add(bm);
-      await HANDS.enter(h,WORLD,at.clone().addScaledVector(dir,-.3),dir,.4); bm.visible=true; await HANDS.to(h,at,dir,.25); AUDIO.tone(140,.1,'square',.06); AUDIO.noise(.12,.18,0,900); HANDS.pose(h,'open',.1); await HANDS.exit(h,.3); }
+    { const U=this.HOLO, at=V3(U.x+.35,.95,U.z+.17), bm=this.battMesh(); bm.position.copy(at); WORLD.add(bm); await sleep(250); AUDIO.tone(140,.1,'square',.06); AUDIO.noise(.12,.18,0,900); await sleep(300); }      /* 5.7 사용자 : 손 동작 없이 꽂는다 (손이 셋 되던 곳) */
     for(let i=0;i<4;i++) AUDIO.tone(400+i*160,.08,'sine',.04,i*.12); await sleep(600); f.battery=true; },
   /* 5.5 : 휴대용 전지 묶음 — 노란 띠 · 손잡이 · 앞면 단자 둘 · 초록 충전 등 (어둠 속 손전등에 보이게) */
   battMesh(){ const g=new THREE.Group(), M=RX.mats(), dk=new THREE.MeshStandardMaterial({color:0x1e2228,metalness:.25,roughness:.7}), yl=new THREE.MeshStandardMaterial({color:0xe0a81c,roughness:.5});
@@ -263,7 +305,8 @@ const A4={
       const grid=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(P.map(p=>p.multiplyScalar(1.003))),new THREE.LineBasicMaterial({color:HC,transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false})); B.add(grid); }      // 위도 · 경도 격자
     const knot=new THREE.Mesh(new THREE.ConeGeometry(.08,.16,16),ball.material); knot.position.y=-1.04; knot.rotation.x=Math.PI; B.add(knot);
     let R=1; const size=()=>{ B.scale.setScalar(R); B.position.y=R-1.2; stk.forEach(o=>o.m.scale.setScalar(1/R)); };
-    C.position.set(0,1.2,9.8); C.lookAt(0,.7,0); C.fov=42; C.updateProjectionMatrix();
+    C.position.set(0,1.1,9.7); C.lookAt(0,.35,0); C.fov=42;      /* 5.7 점검 : 풍선이 아래쪽에 작게 · 대사 창에 가려졌다 */
+    C.updateProjectionMatrix();
     s.aside.innerHTML='<p class="k">우주 팽창 모형</p><h3>풍선 우주</h3><p class="todo">① 풍선을 눌러 스티커 세 장을 붙인다. 첫 장은 <b>우리 은하</b>.</p><div class="tb"></div>';
     // 끌어 돌리기 · 누르기
     const stk=[], LB='우리,A,B'.split(','); let rot=0, want=3, down=null;      // 5.5 사용자 : 세 장만
@@ -275,7 +318,7 @@ const A4={
       if(stk.some(o=>o.n.angleTo(n)<.42)) return s.msg('조금 떨어뜨려 붙이자');
       if(stk.length===2&&Math.abs(stk[0].n.angleTo(n)-stk[0].n.angleTo(stk[1].n))<.35) return s.msg('우리 은하까지의 거리가 A 와 비슷하다 — 더 가깝게, 또는 더 멀리 붙이자');      /* 5.6 점검 : A · B 거리가 비슷하면 늘어난 거리 차가 0.1 cm 쯤이라 비교가 안 됐다 */
       const i=stk.length, c=A3.cv(128,128), g=c.getContext('2d'); g.fillStyle=i?'#ffd84a':'#4aa8ff'; g.beginPath(); g.arc(64,64,60,0,7); g.fill(); g.fillStyle=i?'#4a3500':'#fff'; g.textAlign='center'; g.font=A3.font(800,i?64:40); g.fillText(i?LB[i]:'우리',64,i?86:78);
-      const m=new THREE.Mesh(new THREE.CircleGeometry(.085,28),new THREE.MeshBasicMaterial({map:A3.tex(c),polygonOffset:true,polygonOffsetFactor:-2})); m.position.copy(n).multiplyScalar(1.004); m.quaternion.setFromUnitVectors(V3(0,0,1),n); ball.add(m);
+      const m=new THREE.Mesh(new THREE.CircleGeometry(.11,28),new THREE.MeshBasicMaterial({map:A3.tex(c),polygonOffset:true,polygonOffsetFactor:-2})); m.position.copy(n).multiplyScalar(1.004); m.quaternion.setFromUnitVectors(V3(0,0,1),n); ball.add(m);
       stk.push({n,m,l:lab(i?LB[i]:'우리 은하')}); m.scale.setScalar(1/R); AUDIO.tone(700,.05,'square',.03); s.msg(''); });
     const arcs=[]; let marks=[];
     s.tick(dt=>{ if(!down) rot+=dt*.12; B.rotation.y=rot; B.updateMatrixWorld(true); holo.uniforms.t.value+=dt; holo.uniforms.a.value=Math.random()<.015?.55:1;      // 가끔 지직
@@ -324,8 +367,8 @@ const A4={
     s.cv.addEventListener('pointerup',e=>{ const d=dn; dn=null; if(!d||TALK.on) return; if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>8||performance.now()-d.t>600) return;
       const rc=s.ray(e), h=new THREE.Vector3(); if(!rc.ray.intersectPlane(new THREE.Plane(V3(0,1,0),0),h)) return; const l=G.worldToLocal(h.clone()); if(Math.hypot(l.x,l.z)>Rg*1.08) return;
       pt=l; mk.position.set(l.x,0,l.z); mk.visible=true; ok.disabled=false; AUDIO.tone(800,.05,'square',.03); });
-    s.tick(dt=>{ G.rotation.y+=dt*.015; const D=138; C.position.set(Math.sin(az)*Math.cos(el)*D,Math.sin(el)*D,Math.cos(az)*Math.cos(el)*D); C.lookAt(0,0,0); ruler.rotation.y=0;
-      const [x,y]=s.px(V3(0,0,Rg+7)); rl.style.cssText='left:'+x+'px;top:'+(y+16)+'px'; mk.children[0].material.opacity=.6+.4*Math.sin(performance.now()/180); });
+    s.tick(dt=>{ G.rotation.y+=dt*.015; const D=138; C.position.set(Math.sin(az)*Math.cos(el)*D,Math.sin(el)*D,Math.cos(az)*Math.cos(el)*D); C.lookAt(0,0,0); ruler.rotation.y=az+Math.PI;      /* 5.7 점검 : 자가 고정돼 있어 비스듬한 흰 선으로 화면 밖까지 뻗고 [이 자리로 정한다] 와 겹쳤다 → 늘 은하 너머(화면 위쪽)에 가로로 */
+      const [x,y]=s.px(V3(-Math.sin(az)*(Rg+7),0,-Math.cos(az)*(Rg+7))); rl.style.cssText='left:'+x+'px;top:'+(y-18)+'px'; mk.children[0].material.opacity=.6+.4*Math.sin(performance.now()/180); });
     for(;;){ await new Promise(r=>ok.onclick=r); const k=Math.hypot(pt.x,pt.z)/Rg; if(k>=.45&&k<=.75) break; AUDIO.tone(180,.18,'square',.05); s.msg('다시 풀어 보자',true); await sleep(1200); s.msg(''); }
     ok.disabled=true; AUDIO.tone(660,.08,'sine',.05); AUDIO.tone(990,.12,'sine',.05,.08); const tl=document.createElement('span'); tl.className='lbl'; tl.textContent='태양계'; s.tags.appendChild(tl);
     s.tick(()=>{ const [x,y]=s.px(G.localToWorld(mk.position.clone())); tl.style.cssText='left:'+x+'px;top:'+(y-34)+'px'; });
@@ -336,7 +379,7 @@ const A4={
     if(!SHIP.doors.bridge.isOpen) await SHIP.doors.bridge.open();
     const cs=A3.caseAt('tank','식당 주방',13.3,1.35,'고압 산소통',this.tankMesh(),{bare:true,my:.36,r:.16}); goal('식당 주방 — 고압 산소통을 찾아 가져온다 (함교 옆 식당)');      // 식탁 곁 바닥에 세워 둔 것
     for(;;){ await STORY.wait(cs.pick,'집는다 · 고압 산소통',{range:2.3}); if(this.busy()){ toast('지금은 안 된다 — 저것부터',2200); await sleep(1200); continue; } break; }
-    await A3.take(cs); f.tank=true; },
+    await A3.take(cs,{quick:'고압 산소통'}); f.tank=true; },      /* 5.7 사용자 : 산소통도 손 동작 없이 */
 
   /* ---------- ⑤ 에어록 : 산소통 · 우주복 · 생명줄 · 미끼 · 폭파 ---------- */
   /* 5.6 사용자 : 산소통이 우주복과 겹쳤다 → 우주복함(동쪽 벽 · hide.js)과 떨어진 해치 옆 벽 거치대에 단다 · 거치대는 처음부터 비어 있다 (어디에 달지 보인다) */
@@ -366,7 +409,7 @@ const A4={
     if(!f.charged){ const hp=new THREE.Mesh(new THREE.BoxGeometry(.7,1.2,.9),PICK); hp.position.set(51.3,1,6.17); WORLD.add(hp);
       await wait(hp,'단다 · 산소통 (해치 옆 거치대)','에어록으로 — 연결 해치 옆 빈 거치대에 산소통을 단다 (복도 동쪽 끝)',{range:2.4,up:.3});
       STALK.stop(); await A3.hidden(); TRACK.fake={t:'멀다',lv:0}; await camTo({x:50.5,z:6.95,yaw:yawTo(51.46,6.17),pitch:-.22,eye:1.55},.8);
-      for(const t of tks){ const h=HANDS.left('pinch'), at=t.position.clone().add(V3(0,.1,0)), dir=at.clone().sub(camera.getWorldPosition(V3(0,0,0))).normalize(); await HANDS.enter(h,WORLD,at.clone().addScaledVector(dir,-.3),dir,.35); t.visible=true; await HANDS.to(h,at,dir,.2); AUDIO.tone(160,.1,'square',.05); AUDIO.noise(.15,.15,0,800); HANDS.pose(h,'open',.1); await HANDS.exit(h,.3); }
+      for(const t of tks){ await sleep(350); t.visible=true; AUDIO.tone(160,.1,'square',.05); AUDIO.noise(.15,.15,0,800); THUD(.15); }      /* 5.7 사용자 : 손 동작 없이 단다 (손이 셋 되던 곳) */
       f.charged=true;
       await TALK.say([VGC('산소통 둘, 해치 옆에 고정. 밸브는 제가 원격으로 깨뜨립니다 — 크리스가 신호를 주십시오.'),{...VGC('R-1 을 떼어 냅니다. 자동 조종으로 물러나 웜홀 앞에서 기다리게 합니다.'),fx:()=>{ THUD(.6); FX.shake(.4,.03); AUDIO.noise(1.2,.1,0,500); }},
         VGC('분리 완료. 연결 해치 너머는 이제 진공입니다.'),I('해치가 날아가면, 여기 있는 건 전부 빨려 나간다.'),VGC('그래서 우주복과 생명줄입니다. 우주복함 — 그리고 안쪽 문 옆 벽의 고리.')]);
@@ -382,7 +425,7 @@ const A4={
       await TALK.say([{...VGC('우주복 밀폐 확인. 내부 압력 29.6 킬로파스칼, 순수 산소.'),auto:2600}]); await camTo({eye:1.66,pitch:0},.3); }
     if(su&&su.suits&&su.suits[0]) su.suits[0].visible=false; if(HELMET.is) HELMET.suit(true);      // 입은 채 시작(점검 · 이어 하기)해도 한 벌은 비고 · 장갑
     // 생명줄 : 왼손이 카라비너를 고리에 건다 — 딸깍 · 끈이 보인다
-    const rg=this.ring(); await wait(rg.pick,'건다 · 생명줄 고리','안쪽 문 옆 벽 고리에 생명줄을 건다',{range:2,up:.2});
+    const rg=this.ring(); await wait(rg.pick,'건다 · 생명줄 고리','안쪽 문 옆 벽 고리에 생명줄을 건다 — 저것이 오면 먼저 숨는다',{range:2,up:.2});
     { const R=rg.position, at=R.clone().add(V3(.14,-.04,0)); await camTo({x:R.x+.75,z:R.z+.15,yaw:yawTo(R.x,R.z),pitch:-.5,eye:1.55},.6);
       const h=HANDS.left('pinch'); await HANDS.enter(h,WORLD,at.clone().add(V3(.25,-.12,.05)),V3(0,0,1),.4); await HANDS.to(h,at,V3(0,0,1),.25);
       rg.clip.visible=true; AUDIO.tone(1400,.04,'square',.05); AUDIO.tone(900,.06,'square',.05,.06); THUD(.2); HANDS.pose(h,'open',.1); await sleep(250); await HANDS.exit(h,.35); }

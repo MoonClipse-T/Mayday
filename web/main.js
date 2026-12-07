@@ -19,7 +19,7 @@ if(DEBUG_KEYS) addEventListener('keydown',e=>{ if(!e.ctrlKey||e.repeat||e.shiftK
 (async function boot(){
   const ONE=GAME.part===1;
   $('#title .how').innerHTML=ONE?(IS_TOUCH?'왼쪽 끌기 이동 · 오른쪽 끌기 둘러보기 · 물건을 눌러 조사':'W A S D 이동 · 마우스 끌기 둘러보기 · Shift 달리기 · E 조사')
-    :(IS_TOUCH?'왼쪽 끌기 이동 · 오른쪽 끌기 둘러보기 · [사격] · [웅크림] · 물건을 눌러 조사 · 숨기':'W A S D 이동 · 마우스 끌기 둘러보기 · F 사격 · C 웅크리기 · Shift 달리기 · E 조사 · 숨기');
+    :(IS_TOUCH?'왼쪽 끌기 이동 · 오른쪽 끌기 둘러보기 · [사격] · 물건을 눌러 조사 · 숨기':'W A S D 이동 · 마우스 끌기 둘러보기 · F 사격 · Shift 달리기 · E 조사 · 숨기');
   requestAnimationFrame(frame);
   const jump=(location.search.match(/[?&]s=(\w+)/)||[])[1], OTHER=ONE?['cockpit','board','lea','pass','core','survivor','hunt','power','engine','bridge','stalk','lure','wormhole','home']:['meeting','launch','depart','jupiter','seek','holo','warp','belt','crash','eva','site','found','end'];
   if(OTHER.includes(jump)) return location.replace(PAGE(ONE?2:1)+location.search);

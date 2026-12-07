@@ -191,7 +191,7 @@ const ME={hp:3,max:3,crouch:false,dead:false,onDeath:null,
   // 웅크리기 : 눈높이 · 속도를 낮춘다 (가구 뒤에 숨으면 성체가 못 본다)
   setCrouch(on){ if(this.crouch===on) return; this.crouch=on; P.eye=on?1.0:1.66; P.speed=on?1.1:2.2; const b=$('#crouch'); if(b) b.classList.toggle('on2',on); },
 };
-addEventListener('keydown',e=>{ if(e.code==='KeyC'&&!e.repeat&&S.phase==='play'&&P.free&&!S.busy) ME.setCrouch(!ME.crouch); });
+/* 5.7 사용자 : 웅크림 키는 필요 없다 → C 키 · [웅크림] 단추를 뺀다 */
 /* 5.3 사용자 : 1 분 동안 다치지 않으면 HP 한 칸이 찬다 (게임 중인 시간만 센다 · TICK 은 장면마다 비워지니 따로 돈다) */
 ME.calm=0; setInterval(()=>{ if(ME.dead||ME.hp>=ME.max||S.phase!=='play'||document.hidden) return; if((ME.calm+=1)>=60){ ME.calm=0; ME.hp++; ME.show(); AUDIO.tone(660,.25,'sine',.05,0,220); } },1000);
 
@@ -214,11 +214,9 @@ const GUN={held:null,kick:0,cool:0,targets:[],aim:0,aimT:0,lamp:true,lampK:1,
     TICK.push(this.fn=dt=>{ if(!g.parent) return; this.kick=Math.max(0,this.kick-dt*7); this.cool=Math.max(0,this.cool-dt); this.aimT=Math.max(0,this.aimT-dt); const up=this.aimT>0; this.aim=clamp(this.aim+dt*(up?8.5:-2.6),0,1); const e=this.aim*this.aim*(3-2*this.aim), b=P.bob||0, w=1-e*.7;
       R.position.lerpVectors(A,B,e); R.position.x+=Math.cos(b*.5)*.006*w; R.position.y+=Math.sin(b)*.007*w+this.kick*.022; R.position.z+=this.kick*.05; const k=i=>lerp(this.RR0[i],this.RR1[i],e); R.rotation.set(k(0)+this.kick*.2,k(1),k(2));
       L.position.lerpVectors(C,D,e); L.position.x+=Math.cos(b*.5+1)*.007*w; L.position.y+=Math.sin(b+1.4)*.008*w+this.kick*.018*e; L.position.z+=this.kick*.045*e; L.quaternion.copy(this.LQ0).slerp(this.LQ1,e);
-      this.lampK=clamp(this.lampK+dt*(this.lamp?1.8:-3),0,1); const lk=1-this.lampK*this.lampK*(3-2*this.lampK); L.visible=this.lampK>.01; L.position.y-=lk*.34; L.position.x-=lk*.05; });
+      this.lampK=clamp(this.lampK+dt*(this.lamp?1.8:-3),0,1); const lk=1-this.lampK*this.lampK*(3-2*this.lampK); L.visible=this.lampK>.01&&!this.lHide; L.position.y-=lk*.34; L.position.x-=lk*.05; });
     let b=$('#fire'); if(!b){ b=document.createElement('button'); b.id='fire'; b.className='ring'; b.textContent='사격'; $('#hud').appendChild(b); b.addEventListener('pointerdown',e=>{ e.stopPropagation(); GUN.shoot(); }); }
     b.classList.add('on');
-    let c=$('#crouch'); if(!c){ c=document.createElement('button'); c.id='crouch'; c.className='ring small'; c.textContent='웅크림'; $('#hud').appendChild(c); c.addEventListener('pointerdown',e=>{ e.stopPropagation(); if(S.phase!=='play'||!P.free||S.busy) return; ME.setCrouch(!ME.crouch); AUDIO.click(); }); }
-    c.classList.add('on');
     if(!this.fk){ this.fk=true; addEventListener('keydown',e=>{ if(e.code==='KeyF'&&!e.repeat) GUN.shoot(); }); } },
   // 애벌레가 얼굴에 붙으면 : 총은 가려지고 · 그 빛이 얼굴 앞의 살을 비춘다 (빛 개수를 바꾸면 화면이 멈칫하니 옮기기만 한다)
   face(on){ if(!this.held) return; this.body.visible=!on; this.fill.position.set(on?-.19:0,on?.26:-.1,on?.22:-.45); this.fill.intensity=on?1.8:.95; this.fill.distance=on?2.4:1.3; },

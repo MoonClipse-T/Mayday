@@ -77,7 +77,7 @@ const STALK={on:false,b:null,state:'off',t:0,type:'hall',last:null,force:null,vi
     } else if(!b.rout&&!HIDE.in&&see&&d<12) this.attack(b.enraged,true); },      // 서성이거나 돌아가는 중에 나를 보면 덤빈다
   // 약점에 맞았다 (BEAST.weakHit 이 부른다) — 다섯 발이면 물러간다
   weak(b){ if(b!==this.b||!this.on||b.enraged||b.rout) return; if(this.state!=='attack'){ if(['warn','prowl','leave'].includes(this.state)) this.attack(false,true); }
-    if(this.uik==='fight') this.ui('fight'); if(b.wk>=5) this.rout(); },
+    if(this.uik==='fight') this.ui('fight'); },      /* 5.7 사용자 : 총은 잠깐 멈추게 할 뿐 — 물러나게는 못 한다 (rout 없음) */
   // 몸통에 맞았다 : 통하지 않는다 — 다만 내가 있는 걸 안다
   body(b){ if(b!==this.b||!this.on) return; if(['warn','prowl','leave'].includes(this.state)&&!b.rout&&!HIDE.in) this.attack(b.enraged,true); },
   rout(){ const b=this.b; this.id++; this.busy=false; b.rout=true; b.mode='prowl'; this.ui(''); this.tell('rout'); SFX.play('beast_roar',{at:b.wrap.position,rate:1.5}); FX.shake(.3,.03); this.leave(false); },

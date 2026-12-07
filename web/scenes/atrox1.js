@@ -136,8 +136,8 @@ const ATROX={
         const lm=new THREE.Mesh(new THREE.PlaneGeometry(.2,.29),new THREE.MeshStandardMaterial({map:lt,transparent:true,alphaTest:.08,roughness:.45,metalness:.3})); lm.position.set(0,0,.04); g.add(lm);
         g.position.set(this.CRYO,1.05,DZF); WORLD.add(g); }
       this.cluePick=this.pick(LX+.17,1.45,PZ,.34,.85,.55); this.legPick=this.pick(RX-.17,1.55,PZ,.34,.55,.65); this.lockPick=this.pick(this.CRYO,1.05,DZF+.2,.75,.8,.5); }      /* 4.44 사용자 : 자물쇠 누르는 자리가 작다 → 키운다 */
-    // 시신마다 이름표 (레아가 아니다) — 애벌레가 깨어나기 전까지
-    (GAME.hosts||[]).forEach((h,i)=>{ const nm=this.CREW[i%this.CREW.length], p=this.pick(h.x,.5,h.z,1.1,1,1.1); interact(p,'살펴본다 · 쓰러진 대원',()=>{ toast('이름표 — '+nm+'. …레아가 아니다.',2600); },{range:2.6,enabled:()=>!LARVA.on}); });
+    // 시신마다 이름표 — 애벌레가 깨어나기 전까지 · 5.7 사용자 : '레아가 아니다' 는 레아를 찾는 동안만 (함교 봉쇄를 본 뒤 · 출입증을 얻기 전)
+    (GAME.hosts||[]).forEach((h,i)=>{ const nm=this.CREW[i%this.CREW.length], p=this.pick(h.x,.5,h.z,1.1,1,1.1); interact(p,'살펴본다 · 쓰러진 대원',()=>{ toast('이름표 — '+nm+(f.lockSeen&&!f.card?'. …레아가 아니다.':'.'),2600); },{range:2.6,enabled:()=>!LARVA.on}); });
     // 문 그림을 보는 것은 문(복도 쪽)을 눌러서
     /* 5.0 사용자 : 문(성운 항로도)을 살피면 곧장 방향 자물쇠 — 문에 바짝 붙지 않아도 · 함교 봉쇄를 보기 전엔 지도만 */
     const it=INTER.find(i=>i.name==='문 · 동면 구역 C'); if(it){ const fn=it.fn; it.name='살펴본다 · 동면 구역 C 문 (방향 자물쇠)'; it.range=Math.max(it.range||0,3.2); it.fn=()=>f.cryoOpen?fn():this.dirLock(); }

@@ -88,11 +88,13 @@ const A3={
   // 실제로 보이는 면의 높이 (5.5 : 라운지 나무 바닥은 0.13 m — floorAt 은 0 이라 물건이 묻혔다)
   surf(x,z){ const rc=new THREE.Raycaster(new THREE.Vector3(x,1.6,z),new THREE.Vector3(0,-1,0),0,1.7); rc.camera=camera; const h=rc.intersectObjects(WORLD.children,true).find(h=>h.object.isMesh&&h.object.visible&&h.object.material!==PICK&&!h.object.material.transparent); return h?Math.max(floorAt(x,z),h.point.y):floorAt(x,z); },
   // 손으로 꺼낸다 : 뚜껑을 열고 → 손이 모듈을 집어 → 거둔다
-  async take(cs){ const f=S.flags; S.phase='cut'; P.free=false; ME.setCrouch(false);
+  async take(cs,o={}){ const f=S.flags; S.phase='cut'; P.free=false; ME.setCrouch(false);
+    if(o.quick){ cs.mod.visible=false; if(cs.led) cs.led.material.color.setHex(0x333333); AUDIO.tone(520,.06,'square',.04); AUDIO.noise(.1,.08,0,2000); f.mods=(f.mods||[]).concat(cs.id); AUDIO.tone(660,.08,'sine',.05); AUDIO.tone(990,.12,'sine',.05,.08); toast(typeof o.quick==='string'?o.quick+' — 챙겼다':'챙겼다',1800); await sleep(300); S.phase='play'; P.free=true; return; }      /* 5.7 사용자 : 손으로 잡는 동작 없이 그냥 얻는다 */
     const fw=new THREE.Vector3(Math.sin(cs.g.rotation.y),0,Math.cos(cs.g.rotation.y)), sx=cs.x+fw.x*1.05, sz=cs.z+fw.z*1.05; await camTo({x:sx,z:sz,yaw:yawTo(cs.x,cs.z),pitch:cs.y>.3?Math.atan2(cs.y+.25-1.55,1.05):-.62,eye:cs.y>.3?1.55:1.35},.7);      // 탁자 위 함이면 서서 내려다본다
     if(!cs.bare){ SFX.play('locker_open',{at:cs.g.position,vol:.7}); await new Promise(r=>{ let k=0; const fn=dt=>{ k=Math.min(1,k+dt/.45); cs.lid.rotation.x=-1.9*k*k; if(k>=1){ TICK.splice(TICK.indexOf(fn),1); r(); } }; TICK.push(fn); }); }
     const p=cs.mod.getWorldPosition(new THREE.Vector3()), h=HANDS.left('open'), dir=p.clone().sub(camera.getWorldPosition(new THREE.Vector3())).normalize();
     await HANDS.enter(h,WORLD,p.clone().addScaledVector(dir,-.35).add(new THREE.Vector3(0,.12,0)),dir,.5); await HANDS.to(h,p.clone().add(new THREE.Vector3(0,.04,0)),dir,.3); HANDS.pose(h,'pinch',.15); await sleep(160);
+    { const m=cs.mod.clone(); cs.mod.parent.add(m); m.position.copy(cs.mod.position); m.quaternion.copy(cs.mod.quaternion); m.scale.copy(cs.mod.scale); h.g.attach(m); }      /* 5.7 사용자 : 집은 큐브를 손에 든 채 거둔다 */
     cs.mod.visible=false; AUDIO.tone(520,.06,'square',.04); AUDIO.noise(.1,.08,0,2000); await HANDS.exit(h,.45); cs.led.material.color.setHex(0x333333);
     f.mods=(f.mods||[]).concat(cs.id); AUDIO.tone(660,.08,'sine',.05); AUDIO.tone(990,.12,'sine',.05,.08);
     await camTo({eye:1.66,pitch:0},.4); S.phase='play'; P.free=true; },

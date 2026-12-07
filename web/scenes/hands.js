@@ -25,7 +25,7 @@ const HANDS={POSE:{}, suit:false, list:[],
   apply(h,to,from,k){ for(const n in to){ const b=h.bones[n]; if(!b) continue; if(from&&from[n]) b.quaternion.copy(from[n]).slerp(to[n],k); else b.quaternion.copy(to[n]); } },
   pose(h,name,dur=.22){ if(h.cur===name) return; const now={}; for(const n in h.bones) now[n]=h.bones[n].quaternion.clone(); h.from=now; h.cur=name; h.k=0; h.dur=dur; },
   tick(dt){ for(const h of this.list) if(h.k<1){ h.k=Math.min(1,h.k+dt/h.dur); const e=h.k*h.k*(3-2*h.k); this.apply(h,this.POSE[h.cur],h.from,e); } },
-  remove(h){ if(!h) return; if(h.hid){ h.hid.visible=true; h.hid=null; } if(h.g.parent) h.g.parent.remove(h.g); const i=this.list.indexOf(h); if(i>=0) this.list.splice(i,1); },
+  remove(h){ if(!h) return; if(h.hid){ h.hid.visible=true; h.hid=null; if(typeof GUN!=='undefined') GUN.lHide=Math.max(0,(GUN.lHide||0)-1); } if(h.g.parent) h.g.parent.remove(h.g); const i=this.list.indexOf(h); if(i>=0) this.list.splice(i,1); },
   // 방향 : X 엄지 쪽 · Z 팔뚝 쪽 (X 에 맞춰 바로잡는다)
   quat(x,z){ const X=x.clone().normalize(), Z=z.clone().addScaledVector(X,-z.dot(X)).normalize(), Y=new THREE.Vector3().crossVectors(Z,X); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z)); },
   // 어깨 : 지금 눈에서 (걷는 좌표 P — R-1 안에서는 g 의 좌표)
@@ -33,10 +33,10 @@ const HANDS={POSE:{}, suit:false, list:[],
   // 놓기 : p 자리 · x 엄지 쪽 → 팔뚝은 어깨 쪽으로
   put(h,p,x,z){ if(h.mir) x=this.mx(x); h.g.position.copy(p); h.g.quaternion.copy(this.quat(x,z||this.shoulder(h.side).sub(p))); },
   // 화면 아래에서 나와 → p 로 (처음 나타날 때)
-  enter(h,parent,p,x,dur=.55){ if(h.mir&&typeof GUN!=='undefined'&&GUN.Lg&&GUN.Lg.visible){ GUN.Lg.visible=false; h.hid=GUN.Lg; } parent.add(h.g); const s=this.shoulder(h.side); this.put(h,s.clone().lerp(p,.12).add(new THREE.Vector3(0,-.12,0)),x); return this.to(h,p,x,dur); },
+  enter(h,parent,p,x,dur=.55){ if(h.mir&&typeof GUN!=='undefined'&&GUN.Lg&&GUN.Lg.visible){ GUN.Lg.visible=false; h.hid=GUN.Lg; GUN.lHide=(GUN.lHide||0)+1; }      /* 5.7 사용자 : 손이 셋 — 손전등 손을 숨겨도 GUN 이 매 틱 다시 켰다 → lHide 동안은 켜지 않는다 */ parent.add(h.g); const s=this.shoulder(h.side); this.put(h,s.clone().lerp(p,.12).add(new THREE.Vector3(0,-.12,0)),x); return this.to(h,p,x,dur); },
   to(h,p,x,dur=.35,z){ if(h.mir) x=this.mx(x); const p0=h.g.position.clone(), q0=h.g.quaternion.clone(), q1=this.quat(x,z||this.shoulder(h.side).sub(p)); let k=0;
     return new Promise(res=>{ const f=dt=>{ k=Math.min(1,k+dt/dur); const e=k*k*(3-2*k); h.g.position.lerpVectors(p0,p,e); h.g.quaternion.copy(q0).slerp(q1,e); if(k>=1){ TICK.splice(TICK.indexOf(f),1); res(); } }; TICK.push(f); }); },
-  async exit(h,dur=.45){ if(!h||!h.g.parent) return this.remove(h); const s=this.shoulder(h.side); await this.to(h,s.add(new THREE.Vector3(0,-.25,0)),new THREE.Vector3(0,1,0),dur); this.remove(h); },
+  async exit(h,dur=.45){ if(!h||!h.g.parent) return this.remove(h); const s=this.shoulder(h.side), x=new THREE.Vector3(1,0,0).applyQuaternion(h.g.quaternion); x.y-=.35; if(h.mir) x.copy(this.mx(x)); await this.to(h,s.add(new THREE.Vector3(0,-.25,0)),x,dur); this.remove(h); },      /* 5.7 사용자 : 거둘 때 손가락을 위로 돌려 손목이 꺾인 채 나갔다 → 뻗은 방향 그대로(조금 아래로) 물린다 */
   // 검지 끝을 p 에 : 손 틀에서 본 검지 끝만큼 물러선 자리
   tipAt(h,p,x=new THREE.Vector3(0,1,0)){ this.apply(h,this.POSE.point,null,1); h.cur='point'; h.k=1; const q=this.quat(x,this.shoulder(h.side).sub(p)); h.g.updateMatrixWorld(true); const t=h.g.worldToLocal(h.tip.getWorldPosition(new THREE.Vector3())); return {p:p.clone().sub(t.applyQuaternion(q)),q,x}; },
   // 콕 누르기 : 손가락 끝으로 p 를 눌렀다 뗀다 (back = 뗄 때 물러날 쪽)
