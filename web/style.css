@@ -808,3 +808,7 @@ body:has(#sim.on) #talk{left:calc((100vw - min(420px,38vw))/2);width:min(760px,c
 #ending .go2{display:inline-flex;align-items:center;justify-content:center;min-height:52px;margin-top:12px;padding:0 26px;border:1px solid var(--alert);background:rgba(255,90,54,.18);color:#fff;font-size:18px;font-weight:600;text-decoration:none;letter-spacing:.04em}
 #ending .go2:hover,#ending .go2:focus-visible{background:rgba(255,90,54,.38)}
 #title .p1{align-self:flex-start;display:inline-flex;align-items:center;min-height:48px;margin-top:6px;color:rgba(233,231,226,.8);font-size:15px;text-underline-offset:4px}
+/* 5.7 접근성 재점검 : 키보드 포커스 표시 · 흐린 작은 글씨 · 단서 카드 단추 48px */
+button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+#title .credit{font-size:12px;color:var(--mute)} #talk .ch{color:var(--mute);border-color:rgba(233,231,226,.35)}
+#clues .bar button{min-height:48px;min-width:48px}

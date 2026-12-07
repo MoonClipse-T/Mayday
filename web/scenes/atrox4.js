@@ -16,7 +16,7 @@ const RDIR=()=>{ const z=Math.random()*2-1, a=Math.random()*6.283, s=Math.sqrt(1
 const SIM={
   open(cls){ const e=document.createElement('div'); e.id='sim'; e.className=cls||'';
     e.innerHTML='<div class="view"><canvas></canvas><div class="tags"></div><p class="hd"></p><p class="msg"></p><div class="ctl"></div></div><aside></aside>'; document.body.appendChild(e);
-    const cv=e.querySelector('canvas'), r=new THREE.WebGLRenderer({canvas:cv,antialias:true}); r.setPixelRatio(Math.min(2,devicePixelRatio||1)); r.outputEncoding=THREE.sRGBEncoding;
+    const cv=e.querySelector('canvas'), r=new THREE.WebGLRenderer({canvas:cv,antialias:!IS_TOUCH}); r.setPixelRatio(Math.min(LITE?1:2,devicePixelRatio||1)); r.outputEncoding=THREE.sRGBEncoding;
     const sc=new THREE.Scene(), cam=new THREE.PerspectiveCamera(55,1,.1,6000), fns=[], q=s=>e.querySelector(s); let on=true, t0=performance.now(), W=0, H=0;
     const loop=t=>{ if(!on) return; requestAnimationFrame(loop); const dt=Math.min(.05,Math.max(0,(t-t0)/1000)); t0=t; const w=cv.clientWidth|0, h=cv.clientHeight|0;
       if(w&&h&&(w!==W||h!==H)){ W=w; H=h; r.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); } for(const f of fns.slice()) f(dt); r.render(sc,cam); };

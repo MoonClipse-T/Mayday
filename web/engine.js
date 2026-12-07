@@ -238,7 +238,15 @@ function warp(x,z,yaw){ P.x=x; P.z=z; P.y=floorAt(x,z); P.vx=P.vz=0; if(yaw!==un
 /* ---------------- GLB ---------------- */
 const gltfLoader=new THREE.GLTFLoader().setMeshoptDecoder(MeshoptDecoder), GLB={};   // GLB 는 meshopt 로 줄여 둔다 (tools/pack.mjs)
 async function loadGLB(key){ if(!GLB[key]) GLB[key]=fetch('web/assets/'+key+'.glb?v='+(window.V||'')).then(r=>{ if(!r.ok) throw new Error(key+'.glb '+r.status); return r.arrayBuffer(); });
-  const buf=await GLB[key]; return new Promise((res,rej)=>gltfLoader.parse(buf,'',g=>{ g.scene.userData.animations=g.animations||[]; res(g.scene); },rej)); }
+  const buf=await GLB[key]; return new Promise((res,rej)=>gltfLoader.parse(buf,'',g=>{ g.scene.userData.animations=g.animations||[]; liteMaps(g.scene); res(g.scene); },rej)); }
+/* 5.7 디벗 렉 : 1호를 미리 풀어 두면 그림이 534 MB (디벗 목표 300 MB) — 그중 색이 아닌 지도(요철 · 거칠기 · 금속 · 그늘 · 발광)가 330 MB
+   태블릿은 이 지도들만 한 변 256 으로 줄인다 (메모리 1/4 · 색 그림은 512 그대로라 눈에 띄는 차이는 작다) */
+const LITEMAP=['normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','bumpMap','clearcoatNormalMap'], LITESZ=256, LITEC=new WeakMap();
+function liteMaps(root){ if(!LITE) return; const use=new Map();
+  root.traverse(o=>{ if(!o.material) return; (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ for(const k in m){ const t=m[k]; if(!t||!t.isTexture||!t.image) continue; const u=use.get(t.image)||[]; u.push([t,LITEMAP.includes(k)]); use.set(t.image,u); } }); });
+  use.forEach((u,im)=>{ if(!im.width||Math.max(im.width,im.height)<=LITESZ||u.some(x=>!x[1])) return;
+    let c=LITEC.get(im); if(!c){ const s=LITESZ/Math.max(im.width,im.height); c=document.createElement('canvas'); c.width=Math.max(1,Math.round(im.width*s)); c.height=Math.max(1,Math.round(im.height*s)); c.getContext('2d').drawImage(im,0,0,c.width,c.height); LITEC.set(im,c); }
+    u.forEach(([t])=>{ t.image=c; t.needsUpdate=true; }); }); }
 // 받아만 두기 (풀지 않는다) : 회의 장면 동안 함선 파일을 내려받아 둔다
 function prefetch(keys){ keys.forEach(key=>{ if(!GLB[key]) GLB[key]=fetch('web/assets/'+key+'.glb?v='+(window.V||'')).then(r=>{ if(!r.ok) throw new Error(key+'.glb '+r.status); return r.arrayBuffer(); }); GLB[key].catch(()=>delete GLB[key]); }); }
 const texLoader=new THREE.TextureLoader();
@@ -326,7 +334,8 @@ function shareMats(root){ root.traverse(o=>{ if(!o.isMesh||Array.isArray(o.mater
   if(MATS[k]&&MATS[k]!==m){ o.material=MATS[k]; ['map','normalMap','roughnessMap','metalnessMap','emissiveMap','aoMap'].forEach(t=>{ if(m[t]&&m[t]!==MATS[k][t]) m[t].dispose(); }); } else MATS[k]=m; }); }
 /* 빛 묶음 : 함선 안의 점광원은 수십 개 — 태블릿은 빛 하나하나를 모든 화면 점에서 계산한다.
    진짜 빛은 LIGHTPOOL.n 개만 두고, 맵 · 장면이 만든 빛(보이지 않게 바꾼다)의 색 · 세기 · 자리를 가까운 순으로 옮겨 담는다 (개수가 그대로라 셰이더를 다시 만들지 않는다) */
-const LIGHTPOOL={on:false,n:LITE?6:10,pool:[],acc:0,vl:[],
+const LIGHTPOOL={on:false,n:LITE?4:10,      /* 5.7 : 디벗은 4 (손 빛 · 손전등까지 6) — 화면 점마다 빛 계산이 줄어든다 */
+  pool:[],acc:0,vl:[],
   start(){ if(!this.pool.length) for(let i=0;i<this.n;i++){ const l=new THREE.PointLight(0xffffff,0,1,1.8); l.userData.pool=true; scene.add(l); this.pool.push(l); }
     this.camFill(); this.on=true; this.scan(); },
   camFill(){ if(!this.fill){ this.fill=new THREE.PointLight(0xfff1dc,0,1.3,2); this.fill.userData.pool=true; this.fill.position.set(0,-.1,-.45); camera.add(this.fill); } return this.fill; },      /* 손 빛 (GUN.fill) : 카메라에 늘 하나 */
@@ -470,7 +479,11 @@ function frame(now){ requestAnimationFrame(frame); const dt=Math.min(.1,(now-las
   if(P.free&&!S.busy&&S.phase==='play'){ const it=pick(0,0); if(it!==hot){ hot=it; $('#label').textContent=it?it.name:''; $('#label').classList.toggle('on',!!it); $('#reticle').classList.toggle('hot',!!it); $('#act').classList.toggle('on',!!it); } }
   else if(hot){ hot=null; $('#label').classList.remove('on'); $('#reticle').classList.remove('hot'); $('#act').classList.remove('on'); }
   TICK.forEach(f=>f(dt)); LIGHTPOOL.tick(dt); if(typeof PEOPLE!=='undefined') PEOPLE.tick(dt); if(typeof ALIEN!=='undefined') ALIEN.tick(dt); if(typeof SKY!=='undefined') SKY.tick(dt); if(typeof SCREEN!=='undefined') SCREEN.tick(dt);
-  renderer.render(scene,camera); }
+  DYNRES.tick(dt); if(!document.body.classList.contains('simon')) renderer.render(scene,camera); }      // 5.7 : 시뮬레이터 화면(전체를 덮는다)이 떠 있으면 함선은 그리지 않는다 — 전엔 두 화면을 함께 그렸다
+/* 5.7 디벗 렉 : 태블릿에서 3 초 평균 한 장이 40 ms(25 fps)보다 길면 3D 해상도를 한 단계 낮춘다 (1 → .85 → .7) · 글자 · 단추는 HTML 이라 그대로 선명 · 확인용 ?lite */
+const DYNRES={k:1,acc:0,n:0,tick(dt){ if(!LITE||S.phase!=='play'||document.hidden||document.body.classList.contains('simon')||renderer.domElement.classList.contains('cctvc')){ this.acc=this.n=0; return; }
+  this.acc+=dt; this.n++; if(this.acc<3) return; const avg=this.acc/this.n; this.acc=this.n=0;
+  if(avg>.04&&this.k>.7){ this.k=Math.max(.7,Math.round((this.k-.15)*100)/100); renderer.setPixelRatio(this.k); console.info('DYNRES',this.k,Math.round(avg*1000)+'ms'); } } };
 
 /* 장면 등록 : SCENES.<key> = {title, async enter(){…}} — main.js 가 순서대로 부른다. 제작용 바로 가기 : 주소 ?s=<key> */
 const SCENES={};
