@@ -705,7 +705,8 @@ body.cluesup #doc{left:auto!important;right:calc(var(--pad) + 8px)!important;tra
 #sim .msg{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);margin:0;font-size:clamp(20px,2.6vw,30px);font-weight:600;color:#fff;text-shadow:0 0 12px #000;pointer-events:none;opacity:0;transition:opacity .3s}
 #sim .msg.pop{opacity:1} #sim .msg.bad{color:#ff9a80}
 #sim .tags{position:absolute;inset:0;pointer-events:none}
-#sim .tag{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed transparent;background:none;pointer-events:auto;cursor:pointer;padding:0}
+#sim.route{z-index:19} #sim.route .view{touch-action:manipulation}
+#sim .tag{touch-action:manipulation;position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:2px dashed transparent;background:none;pointer-events:auto;cursor:pointer;padding:0}
 #sim .tag:hover,#sim .tag:focus-visible{border-color:rgba(170,220,255,.75)}
 #sim .lbl{position:absolute;transform:translate(-50%,-50%);font:700 15px var(--mono);color:#ffe27a;text-shadow:0 0 6px #000,0 0 2px #000;white-space:nowrap;pointer-events:none}
 #sim .lbl.cm{color:#fff3b0;font-size:15px} #sim .lbl.rule{color:#9fd8ff}

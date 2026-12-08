@@ -113,9 +113,15 @@ const A4={
     C.position.set(0,0,0); const lk=V3(0,0,-100); C.lookAt(lk);
     const fly=(to,look,dur)=>new Promise(res=>{ const p0=C.position.clone(), l0=lk.clone(); let k=0; AUDIO.noise(dur,.07,0,700); const off=s.tick(dt=>{ k=Math.min(1,k+dt/dur); const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2; C.position.lerpVectors(p0,to,e); lk.lerpVectors(l0,look,Math.min(1,e*1.3)); C.lookAt(lk); if(k>=1){ off(); res(); } }); });
     const fadeOut=(g,dur=.6)=>new Promise(res=>{ const M=[]; g.traverse(o=>{ if(o.material){ o.material.transparent=true; M.push([o.material,o.material.opacity]); } }); let k=0; const off=s.tick(dt=>{ k=Math.min(1,k+dt/dur); M.forEach(([m,o])=>m.opacity=o*(1-k)); if(k>=1){ off(); s.sc.remove(g); res(); } }); });
-    const choose=G=>new Promise(res=>{ const th=Math.tan(C.fov*Math.PI/360), bs=G.map((g,i)=>{ const b=document.createElement('button'); b.className='tag'; b.setAttribute('aria-label','후보 '+(i+1)); b.addEventListener('click',()=>{ AUDIO.click&&AUDIO.click(); done(i); }); s.tags.appendChild(b); return b; });
-      const off=s.tick(()=>bs.forEach((b,i)=>{ const g=G[i], [x,y,z]=s.px(g.position), dd=g.position.distanceTo(C.position), rp=Math.max(40,g.r*.8/dd*(s.cv.clientHeight/2)/th); b.style.cssText='left:'+x+'px;top:'+y+'px;width:'+rp*2+'px;height:'+rp*2+'px;display:'+(z<1?'block':'none'); }));
-      const done=i=>{ off(); bs.forEach(b=>b.remove()); res(i); }; });
+    /* 5.7 사용자 : 디벗에서 어떤 고개는 오른쪽 후보만 눌리고 왼쪽 둘은 안 눌렸다 → 단추의 click 에 기대지 않는다
+       화면(보기 칸) 어디를 눌러도 손을 뗄 때 가장 가까운 후보를 고른다 (구름 가장자리를 눌러도) · 끌면(10 px 넘게) 고르지 않는다 */
+    const choose=G=>new Promise(res=>{ const th=Math.tan(C.fov*Math.PI/360), V=s.e.querySelector('.view'), at=[], bs=G.map((g,i)=>{ const b=document.createElement('button'); b.className='tag'; b.setAttribute('aria-label','후보 '+(i+1)); b.addEventListener('click',e=>{ if(e.detail===0) pick(i); }); s.tags.appendChild(b); return b; });
+      let pd=null, fin=false; const pick=i=>{ if(fin||TALK.on) return; fin=true; AUDIO.click&&AUDIO.click(); done(i); };
+      const near=(cx,cy)=>{ const b=V.getBoundingClientRect(), x=cx-b.left, y=cy-b.top; let bi=-1, bd=1e9; at.forEach(([px,py,r,vis],i)=>{ if(!vis) return; const d=Math.hypot(x-px,y-py)-r; if(d<bd){ bd=d; bi=i; } }); return bd<Math.max(90,b.width*.12)?bi:-1; };
+      const dn=e=>{ pd=[e.clientX,e.clientY,e.pointerId]; }, up=e=>{ if(!pd||pd[2]!==e.pointerId) return; const m=Math.hypot(e.clientX-pd[0],e.clientY-pd[1]); pd=null; if(m>10) return; const i=near(e.clientX,e.clientY); if(i>=0){ e.preventDefault(); pick(i); } }, cc=()=>{ pd=null; };
+      V.addEventListener('pointerdown',dn,true); V.addEventListener('pointerup',up,true); V.addEventListener('pointercancel',cc,true);
+      const off=s.tick(()=>bs.forEach((b,i)=>{ const g=G[i], [x,y,z]=s.px(g.position), dd=g.position.distanceTo(C.position), rp=Math.max(40,g.r*.8/dd*(s.cv.clientHeight/2)/th); b.style.cssText='left:'+x+'px;top:'+y+'px;width:'+rp*2+'px;height:'+rp*2+'px;display:'+(z<1?'block':'none'); at[i]=[x,y,rp,z<1]; }));
+      const done=i=>{ off(); V.removeEventListener('pointerdown',dn,true); V.removeEventListener('pointerup',up,true); V.removeEventListener('pointercancel',cc,true); bs.forEach(b=>b.remove()); res(i); }; });
     await sleep(700);
     for(let i=0;i<5;i++){ sts.forEach((e,j)=>e.classList.toggle('now',j===i)); sts[i].scrollIntoView({block:'nearest',behavior:'smooth'});
       const base=C.position.clone().add(V3(0,0,-95)), xs=[-32,0,32].sort(()=>Math.random()-.5), kinds=SKYROUTE[i].slice().sort(()=>Math.random()-.5);
