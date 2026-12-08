@@ -60,6 +60,9 @@ addEventListener('resize',resize); resize();
 /* ---------------- 상태 · 충돌 ---------------- */
 const P={x:0,z:0,y:0,vy:0,eye:1.66,yaw:0,pitch:0,vx:0,vz:0,r:0.3,speed:2.2,free:false};
 const FLOORS=[], COL=[], CIRC=[], INTER=[], TICK=[];
+/* 5.7 : 매 프레임 일 목록에서 빼기 — 이미 빠진 것을 빼려 하면 indexOf −1 → splice(−1) 이 맨 끝(방금 넣은 기다리기)을 지웠다 → 미션이 영영 멈췄다 */
+function untick(f){ const i=TICK.indexOf(f); if(i>=0) TICK.splice(i,1); }
+const TICKERR=new WeakSet();
 const WORLD=new THREE.Group(); scene.add(WORLD);
 const S={phase:'title',flags:{},t:0,busy:false,run:false};
 function floorAt(x,z){ let y=0; for(const f of FLOORS){ if(x>f.x1&&x<f.x2&&z>f.z1&&z<f.z2) y=Math.max(y,f.y); } return y; }
@@ -209,7 +212,7 @@ async function card(kick,title,sub,ms=3200){ const c=$('#card'); c.querySelector
    TALK.say([{who,t,ch,kind,npc}, …]) → Promise. kind : ''(사람) · 'me'(크리스 독백) · 'vega'(함선 AI) · 'radio'(무전)
    말하는 동안 npc.talking = true (people.js 가 턱 · 고개를 움직인다) */
 const TALK={on:false,q:[],i:0,res:null,timer:0,full:'',
-  say(lines){ return new Promise(res=>{ this.q=lines; this.i=0; this.res=res; this.on=true; $('#talk').classList.add('on'); busy(); this.show(); }); },
+  say(lines){ return new Promise(res=>{ const pr=this.on?this.res:null; this.q=lines; this.i=0; this.res=res; if(pr) Promise.resolve().then(pr);      /* 5.7 : 대사 위에 대사가 겹치면 앞 대사를 기다리던 일(미션)이 영영 풀려나지 못했다 → 앞 것은 끝난 것으로 */ this.on=true; $('#talk').classList.add('on'); busy(); this.show(); }); },
   show(){ const L=this.q[this.i], el=$('#talk'); this.n++; this.full=L.t; el.className='on '+(L.kind||'');
     el.querySelector('.name').textContent=L.who||(L.kind==='me'?'크리스':''); el.querySelector('.ch').textContent=L.ch||(L.kind==='vega'?'VEGA':L.kind==='radio'?'무전':L.kind==='me'?'생각':'현장');
     const t=el.querySelector('.txt'); t.textContent=''; let k=0; clearInterval(this.timer); TALK.speaker(L.npc);
@@ -478,7 +481,7 @@ function frame(now){ requestAnimationFrame(frame); const dt=Math.min(.1,(now-las
   if(window.camHook) camHook();      // 움직이는 배 안을 걸을 때 (scenes/r1.js) : P 는 배 안의 좌표 → 배의 자세를 곱한다 (조사 판정보다 먼저)
   if(P.free&&!S.busy&&S.phase==='play'){ const it=pick(0,0); if(it!==hot){ hot=it; $('#label').textContent=it?it.name:''; $('#label').classList.toggle('on',!!it); $('#reticle').classList.toggle('hot',!!it); $('#act').classList.toggle('on',!!it); } }
   else if(hot){ hot=null; $('#label').classList.remove('on'); $('#reticle').classList.remove('hot'); $('#act').classList.remove('on'); }
-  TICK.forEach(f=>f(dt)); LIGHTPOOL.tick(dt); if(typeof PEOPLE!=='undefined') PEOPLE.tick(dt); if(typeof ALIEN!=='undefined') ALIEN.tick(dt); if(typeof SKY!=='undefined') SKY.tick(dt); if(typeof SCREEN!=='undefined') SCREEN.tick(dt);
+  TICK.forEach(f=>{ try{ f(dt); }catch(e){ if(!TICKERR.has(f)){ TICKERR.add(f); console.error('TICK',e); } } }); LIGHTPOOL.tick(dt);      /* 5.7 : 하나가 오류를 내도 뒤의 일(미션 기다리기)은 계속 돈다 */ if(typeof PEOPLE!=='undefined') PEOPLE.tick(dt); if(typeof ALIEN!=='undefined') ALIEN.tick(dt); if(typeof SKY!=='undefined') SKY.tick(dt); if(typeof SCREEN!=='undefined') SCREEN.tick(dt);
   DYNRES.tick(dt); if(!document.body.classList.contains('simon')) renderer.render(scene,camera); }      // 5.7 : 시뮬레이터 화면(전체를 덮는다)이 떠 있으면 함선은 그리지 않는다 — 전엔 두 화면을 함께 그렸다
 /* 5.7 디벗 렉 : 태블릿에서 3 초 평균 한 장이 40 ms(25 fps)보다 길면 3D 해상도를 한 단계 낮춘다 (1 → .85 → .7) · 글자 · 단추는 HTML 이라 그대로 선명 · 확인용 ?lite */
 const DYNRES={k:1,acc:0,n:0,tick(dt){ if(!LITE||S.phase!=='play'||document.hidden||document.body.classList.contains('simon')||renderer.domElement.classList.contains('cctvc')){ this.acc=this.n=0; return; }

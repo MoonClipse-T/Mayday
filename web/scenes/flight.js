@@ -76,7 +76,7 @@ const FLIGHT={W:.6,                // 1호 자전 (rad/s ≈ 34°/s · 10초에 
     this.lamp.position.set(0,this.HY+1,this.nose+.4); this.lamp.target.position.set(0,this.HY,this.nose+40); },
   // 배 돌리기 : 조종하는 몸(rig)은 그대로 1호를 보고, R-1 만 반 바퀴 — 끝나면 외부 해치가 앞(1호 쪽)
   turn(){ const g=R1.g; let k=0, th=0; this.turned=new Promise(res=>{ const f=dt=>{ k=Math.min(1,k+dt/9); g.rotation.y=Math.PI*k*k*(3-2*k); th-=dt; if(k<1&&th<=0){ th=.7; SFX.play('thruster',{vol:.5}); }
-      if(k>=1){ TICK.splice(TICK.indexOf(f),1); this.turned.done=true; toast('배 돌리기 완료 — 외부 해치가 1호 쪽 · 이제 후방 도킹 조종대를 살핀다',3200); if(R1._wait.aft) goal('해치 방(맨 뒤) — 후방 도킹 조종대를 살핀다'); res(); } }; TICK.push(f); }); },
+      if(k>=1){ untick(f); this.turned.done=true; toast('배 돌리기 완료 — 외부 해치가 1호 쪽 · 이제 후방 도킹 조종대를 살핀다',3200); if(R1._wait.aft) goal('해치 방(맨 뒤) — 후방 도킹 조종대를 살핀다'); res(); } }; TICK.push(f); }); },
   // 도킹 기준점 : 보통은 조종하는 몸의 자리 · 도킹 절차에 들어가면 외부 해치 한가운데 (기수 쪽으로 NOSE m · 바닥에서 HY m)
   dockPt(){ const p=this.rig.getWorldPosition(new THREE.Vector3()); if(this.nose) p.add(new THREE.Vector3(0,this.HY,this.nose).applyQuaternion(this.rig.getWorldQuaternion(new THREE.Quaternion()))); return p; },
 
@@ -259,7 +259,7 @@ const FLIGHT={W:.6,                // 1호 자전 (rad/s ≈ 34°/s · 10초에 
     const G=this.G, rig=this.rig; G.attach(rig); this.v.set(0,0,0); this.av.set(0,0,0); AUDIO.tone(180,.12,'square',.07); AUDIO.noise(.25,.3,0,500); FX.shake(.35,.03); toast('포착 — 걸쇠가 문다',1600);
     // 외부 해치 한가운데가 고리 한가운데(GAP m 앞)에 오도록 끌려 들어간다 (G 안의 좌표)
     const from=rig.position.clone(), to=this.port.position.clone().add(new THREE.Vector3(0,0,-this.GAP)).sub(new THREE.Vector3(0,this.HY,this.nose).applyQuaternion(rig.quaternion)); let k=0;
-    await new Promise(res=>{ const f=dt=>{ k=Math.min(1,k+dt/1.8); rig.position.lerpVectors(from,to,k*k*(3-2*k)); if(k>=1){ TICK.splice(TICK.indexOf(f),1); res(); } }; TICK.push(f); });
+    await new Promise(res=>{ const f=dt=>{ k=Math.min(1,k+dt/1.8); rig.position.lerpVectors(from,to,k*k*(3-2*k)); if(k>=1){ untick(f); res(); } }; TICK.push(f); });
     SFX.play('dock'); FX.shake(.8,.05); await sleep(1600); FX.shake(.3,.03); await sleep(900);
     // 뒤 카메라를 끄고 해치 방으로
     this.ui(false); this.helm=false; this.aftcam=false; document.body.classList.remove('aftcam'); this.lamp.intensity=0;
@@ -304,9 +304,9 @@ const FLIGHT={W:.6,                // 1호 자전 (rad/s ≈ 34°/s · 10초에 
     await TALK.say([I('…1호 쪽 문. 손으로 연다.')]);
     await camTo({z:-16.02,pitch:-.1},.7); const dh=[HANDS.make('R'),HANDS.make('L')], DZ=-16.66; await Promise.all(dh.map((h,i)=>HANDS.enter(h,R1.g,V3(i?-.05:.05,1.16,DZ),V3(0,1,0),.6))); dh.forEach(h=>HANDS.pose(h,'grip',.2)); await sleep(350);
     // 1호 해치 : 잠금을 풀고 양쪽으로 미끄러진다 → 캄캄한 1호 에어록으로
-    SFX.play('airlock',{vol:.8}); let k=0; await new Promise(res=>{ const f=dt=>{ k=Math.min(1,k+dt/1.4); T.h1.position.x=-.375-k*.75; T.h2.position.x=.375+k*.75; dh.forEach((h,i)=>HANDS.put(h,V3((i?-1:1)*(.05+k*.5),1.16,DZ),V3(0,1,0))); T.red.intensity=.7*(1-k); if(k>=1){ TICK.splice(TICK.indexOf(f),1); res(); } }; TICK.push(f); });
+    SFX.play('airlock',{vol:.8}); let k=0; await new Promise(res=>{ const f=dt=>{ k=Math.min(1,k+dt/1.4); T.h1.position.x=-.375-k*.75; T.h2.position.x=.375+k*.75; dh.forEach((h,i)=>HANDS.put(h,V3((i?-1:1)*(.05+k*.5),1.16,DZ),V3(0,1,0))); T.red.intensity=.7*(1-k); if(k>=1){ untick(f); res(); } }; TICK.push(f); });
     dh.forEach(h=>HANDS.exit(h,.4)); await camTo({x:0,z:-17.4},1.8); AUDIO.noise(1.5,.15,0,600);
-    fade.next='1호로 들어가는 중'; await fade(true,1400); HANDS.suit=false; TICK.splice(TICK.indexOf(this.fn),1); this.boarding=false; this.auto=false; this.stage=0; window.dragHook=null; window.camHook=null; document.body.classList.remove('flying'); },
+    fade.next='1호로 들어가는 중'; await fade(true,1400); HANDS.suit=false; untick(this.fn); this.boarding=false; this.auto=false; this.stage=0; window.dragHook=null; window.camHook=null; document.body.classList.remove('flying'); },
   // 1호로 들어간 뒤 : R-1 과 1호 겉모습을 그래픽 메모리에서 내린다 (디벗 · 다시 쓰면 저절로 올라온다)
   free(){ const seen=new Set(); [R1.g,this.G].forEach(r=>r&&r.traverse(o=>{ if(!o.isMesh) return; o.geometry.dispose(); (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>['map','normalMap','roughnessMap','metalnessMap','emissiveMap','aoMap'].forEach(k=>{ const t=m[k]; if(t&&!seen.has(t)){ seen.add(t); t.dispose(); } })); })); }
 };

@@ -78,9 +78,9 @@ const HIDE={in:null,spots:[],seen:false,busy:false,
   // open : true 다 열기 · false 닫기 · 숫자 그만큼 (실험대 문은 틈을 남긴다) · 샤워 부스 문은 옆으로 민다
   doors(s,open,dur=.6){ const my=s.da=(s.da||0)+1; return new Promise(res=>{ let k=0; const lid=!!s.lid, sl=!!s.door, a0=sl?s.door.position.x:lid?-s.lid.rotation.x:s.dr?s.dr.rotation.y:0;
     const a1=typeof open==='number'?open:open?(sl?1.05:s.kind==='duct'?1.4:lid?1.25:s.kind==='bench'?1.55:1.75):0;
-    const f=dt=>{ if(my!==s.da){ TICK.splice(TICK.indexOf(f),1); return res(); } k=Math.min(1,k+dt/dur); const e=k*k*(3-2*k), a=lerp(a0,a1,e); if(sl) s.door.position.x=a; else if(lid) s.lid.rotation.x=-a; else { if(s.dl) s.dl.rotation.y=-a; if(s.dr) s.dr.rotation.y=a; } if(k>=1){ TICK.splice(TICK.indexOf(f),1); res(); } }; TICK.push(f); }); },
+    const f=dt=>{ if(my!==s.da){ untick(f); return res(); } k=Math.min(1,k+dt/dur); const e=k*k*(3-2*k), a=lerp(a0,a1,e); if(sl) s.door.position.x=a; else if(lid) s.lid.rotation.x=-a; else { if(s.dl) s.dl.rotation.y=-a; if(s.dr) s.dr.rotation.y=a; } if(k>=1){ untick(f); res(); } }; TICK.push(f); }); },
   // 우주복이 흔들린다 (헤치고 들어갈 때 · 나올 때)
-  sway(s,amp=.22){ (s.suits||[]).forEach((o,i)=>{ const z0=o.userData.z0??(o.userData.z0=o.rotation.z), x0=o.userData.x0??(o.userData.x0=o.rotation.x); let t=0; const f=dt=>{ t+=dt; const k=Math.exp(-t*1.6)*amp*(i?-1:1); o.rotation.z=z0+Math.sin(t*5.5)*k; o.rotation.x=x0+Math.sin(t*4.1+1)*k*.5; if(t>3){ o.rotation.z=z0; o.rotation.x=x0; TICK.splice(TICK.indexOf(f),1); } }; TICK.push(f); }); },
+  sway(s,amp=.22){ (s.suits||[]).forEach((o,i)=>{ const z0=o.userData.z0??(o.userData.z0=o.rotation.z), x0=o.userData.x0??(o.userData.x0=o.rotation.x); let t=0; const f=dt=>{ t+=dt; const k=Math.exp(-t*1.6)*amp*(i?-1:1); o.rotation.z=z0+Math.sin(t*5.5)*k; o.rotation.x=x0+Math.sin(t*4.1+1)*k*.5; if(t>3){ o.rotation.z=z0; o.rotation.x=x0; untick(f); } }; TICK.push(f); }); },
   front(s,d){ return {x:s.x+Math.sin(s.yaw)*d,z:s.z+Math.cos(s.yaw)*d}; },
   // 성체가 찾아와 설 자리 (숨은 곳 앞 · 빈 바닥)
   stand(s){ const f=this.front(s,s.kind==='bed'?1.7:1.75), [x,z]=freeSpot(f.x,f.z,{r:.45,y1:.3,y2:1.1}); return {x,z}; },

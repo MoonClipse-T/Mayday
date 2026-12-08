@@ -58,7 +58,7 @@ const R1={g:null,b:null,seated:true,on:{},_wait:{},
     hatch(){ AUDIO.tone(520,.1,'square',.04); return TALK.say([VG('외부 해치 잠금 정상. 바깥은 진공입니다, 크리스.')]); } },
   // 외부 해치 : 옆으로 미끄러져 열린다
   openHatch(){ const d=this.items.hatchdoor; if(!d||this.hatchOpen) return Promise.resolve(); this.hatchOpen=true; SFX.play('airlock'); AUDIO.noise(1.4,.15,0,900);
-    const x0=d.position.x; let k=0; return new Promise(res=>{ const f=dt=>{ k=Math.min(1,k+dt/1.6); d.position.x=x0+k*k*(3-2*k)*1.45; DO.D.W.position.x=k*k*(3-2*k)*1.45; if(k>=1){ TICK.splice(TICK.indexOf(f),1); res(); } }; TICK.push(f); }); },
+    const x0=d.position.x; let k=0; return new Promise(res=>{ const f=dt=>{ k=Math.min(1,k+dt/1.6); d.position.x=x0+k*k*(3-2*k)*1.45; DO.D.W.position.x=k*k*(3-2*k)*1.45; if(k>=1){ untick(f); res(); } }; TICK.push(f); }); },
   // 동면 캡슐에서 깨어난다 : 캡슐 안 → 밖으로 한 걸음
   async wake(){ const c=this.spots.capsule||{x:-.25,z:-8.75}; this.seated=false; this.follow(true); warp(-0.86,-8.75,-Math.PI/2); P.eye=1.62; P.pitch=-.1; S.phase='cut'; P.free=false; return c; },
   async outOfCapsule(){ const c=this.spots.capsule||{x:-.25,z:-8.75}; await camTo({x:c.x+.15,z:c.z,yaw:-Math.PI/2,pitch:0,eye:1.66},1.6); S.phase='play'; P.free=true; },

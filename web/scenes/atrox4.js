@@ -196,7 +196,7 @@ const A4={
       fly.forEach((o,i)=>{ const wp=o.getWorldPosition(V3(0,0,0)), wq=o.getWorldQuaternion(new THREE.Quaternion()); WORLD.add(o); o.position.copy(wp); o.quaternion.copy(wq);
         const v=n.clone().multiplyScalar(2+Math.random()*1.5).addScaledVector(r,(Math.random()-.5)*2).add(V3(0,1+Math.random(),0)), sp=V3(Math.random()*8-4,Math.random()*8-4,Math.random()*8-4); let done=false;
         const fn=dt=>{ if(done) return; v.y-=9.8*dt; o.position.addScaledVector(v,dt); o.rotation.x+=sp.x*dt; o.rotation.y+=sp.y*dt; o.rotation.z+=sp.z*dt; const fy=floorAt(o.position.x,o.position.z)+.03;
-          if(o.position.y<=fy){ o.position.y=fy; done=true; o.rotation.x=o.rotation.z=0; TICK.splice(TICK.indexOf(fn),1); SFX.play('thud',{at:o.position,vol:i?.35:.8}); AUDIO.noise(.2,.12,0,2500); } }; TICK.push(fn); });
+          if(o.position.y<=fy){ o.position.y=fy; done=true; o.rotation.x=o.rotation.z=0; untick(fn); SFX.play('thud',{at:o.position,vol:i?.35:.8}); AUDIO.noise(.2,.12,0,2500); } }; TICK.push(fn); });
       over(.25,e=>lip.rotation.x=-1.15*e); };
     return {g,O,n,r,W:HW,H:HH,jolt,burst}; },
   async blackout(){ SAVE.at('blackout'); const f=S.flags; S.phase='cut'; P.free=false; goal(''); LARVA.on=false; f.power=true; GAME.save(56.3,10.5,-Math.PI/2); const gv=GUN.held&&GUN.held.visible;
@@ -204,7 +204,7 @@ const A4={
     await TALK.say([{...VGC('원자로 재점화! 출력 12 퍼센트… 30 퍼센트…'),auto:2300},{...I('…됐다.'),auto:1200},{...VGC('1호 전력 복구 — 배전 시작합니—'),auto:1500}]);
     // 정전 : 등이 떨다 → 꺼진다
     if(typeof FLICKER!=='undefined'){ FLICKER.start(); FLICKER.hold=false; } let k=0; const crazy=dt=>{ k+=dt; FLICKER.g=Math.random()<.5?Math.random()*.25:.5+Math.random()*.5; if(k>1.6) FLICKER.g*=Math.max(0,1-(k-1.6)*1.8); }; TICK.push(crazy);
-    THUD(.7); FX.shake(.6,.04); AUDIO.noise(1.4,.14,0,300); for(let i=0;i<6;i++) AUDIO.tone(60+i*12,.12,'square',.03,i*.25); await sleep(2200); TICK.splice(TICK.indexOf(crazy),1);
+    THUD(.7); FX.shake(.6,.04); AUDIO.noise(1.4,.14,0,300); for(let i=0;i<6;i++) AUDIO.tone(60+i*12,.12,'square',.03,i*.25); await sleep(2200); untick(crazy);
     AUDIO.tone(140,.9,'sawtooth',.06,0,-120); f.power=false; f.dark=true; FLICKER.stop(); STORY.dark(true); SHIP.dim=.8; if(SHIP.hemi) SHIP.hemi.intensity=.035; GUN.setLamp(false,true); RX.boost=1;
     await sleep(1200);
     await TALK.say([I('…불이.'),VGC('배전선 절단! 원자로는 돌고 있습니다 — 전기가 배로 가지 못합니다.'),VGC('끊긴 곳은… 원자로 냉각 덕트 안. 누군가 안에서 뜯었습니다.')]);
@@ -436,7 +436,7 @@ const A4={
     const line=this.rope(), tip=V3(0,0,0), tether=()=>{ camera.localToWorld(tip.set(0,-.62,-.18)); line.set(rg.position.clone().add(V3(.12,-.1,0)),tip); }; TICK.push(tether);
     const RP={x:rg.position.x+.55,z:8.05}; this.ringSave=()=>GAME.save(RP.x,RP.z,yawTo(H.x,H.z)); this.ringSave();
     for(;;){ const ok=await this.lure(RP); if(ok) break; await GAME.died(); }
-    TICK.splice(TICK.indexOf(tether),1); WORLD.remove(line);
+    untick(tether); WORLD.remove(line);
     await this.blast(rg); },
   // 미끼 : MAYDAY → 덕트가 울리며 다가온다 → 해치 바로 위 환풍구에서 거꾸로 내려온다 (그때 폭파) → 늦으면 떨어져 덤빈다
   async lure(RP){ const H=A3.HATCH, b=await A3.hidden(), id=(this.lid=(this.lid||0)+1), live=()=>id===this.lid, V=this.hvent();
@@ -475,7 +475,7 @@ const A4={
     await camTo({x:50.15,z:6.75,yaw:yawTo(H.x,H.z),pitch:-.05,eye:1.2},.5); FX.shake(3,.05);
     await TALK.say([{...VGC('감압! 저것이 — 밖으로!'),auto:1300},{...I('…날아간다! 나도 끌려—'),auto:1400}]);
     await this.pull(rg);
-    clearInterval(wind); TICK.splice(TICK.indexOf(fj),1); junk.forEach(([m])=>WORLD.remove(m));
+    clearInterval(wind); untick(fj); junk.forEach(([m])=>WORLD.remove(m));
     await SHIP.doors.airlock.close(); AUDIO.tone(70,.5,'square',.09); THUD(.7); FX.shake(.4,.03); TRACK.fake={t:'—',lv:0};
     await TALK.say([VGC('안쪽 문 밀폐! …크리스.'),I('…살았다.'),{...VGC('18 Hz — 없습니다. 저것은 배 밖입니다.'),fx:()=>{ for(let i=0;i<3;i++) AUDIO.tone(1200,.05,'sine',.04,i*.35); }},I('…잘 가라. 이 우주 한가운데서.')]);
     TRACK.stop(); STALK.stop(); HELMET.on(false); SFX.play('airlock',{vol:.5});

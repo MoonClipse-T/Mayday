@@ -40,7 +40,7 @@ const LIGHTS={
   async blackout(){ const f=S.flags; S.phase='cut'; P.free=false; goal('');
     GROWL(.06); await sleep(900); THUD(.5); FX.shake(.5,.03); AUDIO.noise(1.4,.12,0,300);
     FLICKER.hold=false; let k=0; const crazy=dt=>{ k+=dt; FLICKER.g=Math.random()<.5?Math.random()*.25:.5+Math.random()*.5; if(k>1.9) FLICKER.g*=Math.max(0,1-(k-1.9)*1.6); }; TICK.push(crazy);
-    for(let i=0;i<6;i++){ AUDIO.tone(60+i*12,.12,'square',.03,i*.3); } await sleep(2500); TICK.splice(TICK.indexOf(crazy),1);
+    for(let i=0;i<6;i++){ AUDIO.tone(60+i*12,.12,'square',.03,i*.3); } await sleep(2500); untick(crazy);
     AUDIO.tone(140,.9,'sawtooth',.06,0,-120); f.dark=true; FLICKER.stop(); STORY.dark(true); SHIP.dim=.8; if(SHIP.hemi) SHIP.hemi.intensity=.035; $('#torch').classList.add('deep'); GUN.setLamp(false,true); renderer.toneMappingExposure*=.4;
     await sleep(1300);
     await TALK.say([I('…불이 나갔다.'),VG('1호 비상 전력 차단. 배전반 하나가 끊겼습니다. 고장이 아닙니다 — 누군가 뜯었습니다.'),I('…누군가.')]);
@@ -315,7 +315,7 @@ const CCTV={k:1,
   thing(o){ WORLD.add(o); this.act.push({kind:'o',o}); return o; },
   lplay(l,k,{once=false,speed=1}={}){ const a=l.A[k]; if(!a) return; a.timeScale=speed; a.reset(); a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,Infinity); a.clampWhenFinished=once; a.play(); if(l.cur&&l.cur!==a) l.cur.crossFadeTo(a,.15,false); l.cur=a; },
   // 움직이기 : 시간 동안 f(k)
-  over(d,f){ return new Promise(res=>{ let t=0; const fn=dt=>{ t+=dt; const k=Math.min(1,t/d); f(k); if(k>=1){ TICK.splice(TICK.indexOf(fn),1); res(); } }; TICK.push(fn); }); },
+  over(d,f){ return new Promise(res=>{ let t=0; const fn=dt=>{ t+=dt; const k=Math.min(1,t/d); f(k); if(k>=1){ untick(fn); res(); } }; TICK.push(fn); }); },
   // 불이 한순간 나간다 (그 사이에 무언가가 나타난다)
   async dip(ms){ const h=SHIP.hemi, h0=h&&h.intensity; if(h) h.intensity=.03; setTimeout(()=>{ if(h) h.intensity=h0; },ms); this.k=.03; AUDIO.tone(60,.12,'square',.03); await sleep(ms); this.k=1; AUDIO.tone(90,.05,'square',.03); },
 
@@ -331,7 +331,7 @@ const CCTV={k:1,
     let sh=0; const shake=dt=>{ sh+=dt; const a=Math.min(1,sh/4)*.045; w.position.y=top+Math.abs(Math.sin(S.t*31))*a; w.rotation.z=Math.sin(S.t*27)*a*.8; }; TICK.push(shake); AUDIO.noise(1.2,.05,0,500);
     await sleep(3600); const chest=new THREE.Vector3(bx-.3,top+.25,bz);
     BLOOD.spray(chest,26,2.6); SFX.play('burst',{at:chest}); await sleep(420); BLOOD.spray(chest,40,3.2); const fl=new THREE.PointLight(0xff2010,6,5,1.6); fl.position.copy(chest); this.thing(fl); setTimeout(()=>fl.intensity=0,160);
-    TICK.splice(TICK.indexOf(shake),1); w.position.y=top; w.rotation.z=0;
+    untick(shake); w.position.y=top; w.rotation.z=0;
     const l=await this.larva(chest.x,chest.z,chest.y-.08); l.wrap.scale.setScalar(.25); l.wrap.rotation.y=-Math.PI/2; this.lplay(l,'bite',{once:true});
     await this.over(1.3,k=>l.wrap.scale.setScalar(.25+k*.4)); await sleep(500);
     // 침대에서 바닥으로 → 환기구로

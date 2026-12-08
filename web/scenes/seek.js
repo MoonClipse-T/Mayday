@@ -230,7 +230,7 @@ const SEEK={
           this.no(); miss++; await TALK.say([V('기록과 맞지 않습니다. 다시 해 보십시오.')]); return; }
         if(L.length===1&&L[0]===this.TARGET){ done=true; this.ok(); res(); return; }
         this.no(); miss2++; await TALK.say([V(L.length===1?'기록과 맞지 않습니다. 다시 해 보십시오.':'하나만 남기십시오.')]); }; });
-    TICK.splice(TICK.indexOf(f),1); el.removeEventListener('pointerdown',down); removeEventListener('pointermove',move); removeEventListener('pointerup',upx); removeEventListener('pointercancel',upx); chip.classList.remove('on'); this.off('.bot'); goal('');
+    untick(f); el.removeEventListener('pointerdown',down); removeEventListener('pointermove',move); removeEventListener('pointerup',upx); removeEventListener('pointercancel',upx); chip.classList.remove('on'); this.off('.bot'); goal('');
     this.E.querySelector('.rec').classList.remove('on');
     // 남은 하나 : 판 가운데로 커진다
     const T=this.T=this.S.find(s=>s.d.n===this.TARGET); this.S.forEach(s=>{ if(s!==T) over(.6,e=>{ s.a=Math.min(s.a,.24*(1-e)); }); }); const p0=T.o.position.clone(); this.live=true; await over(1.4,e=>{ T.o.position.lerpVectors(p0,new THREE.Vector3(-.6,.12,.05),e); T.k=1+e*1.9; this.paint(); }); T.tag.position.y=-.25; T.tag.scale.multiplyScalar(1.5);

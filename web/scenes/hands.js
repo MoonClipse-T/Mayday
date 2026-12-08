@@ -35,11 +35,11 @@ const HANDS={POSE:{}, suit:false, list:[],
   // 화면 아래에서 나와 → p 로 (처음 나타날 때)
   enter(h,parent,p,x,dur=.55){ if(h.mir&&typeof GUN!=='undefined'&&GUN.Lg&&GUN.Lg.visible){ GUN.Lg.visible=false; h.hid=GUN.Lg; GUN.lHide=(GUN.lHide||0)+1; }      /* 5.7 사용자 : 손이 셋 — 손전등 손을 숨겨도 GUN 이 매 틱 다시 켰다 → lHide 동안은 켜지 않는다 */ parent.add(h.g); const s=this.shoulder(h.side); this.put(h,s.clone().lerp(p,.12).add(new THREE.Vector3(0,-.12,0)),x); return this.to(h,p,x,dur); },
   to(h,p,x,dur=.35,z){ if(h.mir) x=this.mx(x); const p0=h.g.position.clone(), q0=h.g.quaternion.clone(), q1=this.quat(x,z||this.shoulder(h.side).sub(p)); let k=0;
-    return new Promise(res=>{ const f=dt=>{ k=Math.min(1,k+dt/dur); const e=k*k*(3-2*k); h.g.position.lerpVectors(p0,p,e); h.g.quaternion.copy(q0).slerp(q1,e); if(k>=1){ TICK.splice(TICK.indexOf(f),1); res(); } }; TICK.push(f); }); },
+    return new Promise(res=>{ const f=dt=>{ k=Math.min(1,k+dt/dur); const e=k*k*(3-2*k); h.g.position.lerpVectors(p0,p,e); h.g.quaternion.copy(q0).slerp(q1,e); if(k>=1){ untick(f); res(); } }; TICK.push(f); }); },
   async exit(h,dur=.45){ if(!h||!h.g.parent) return this.remove(h); const s=this.shoulder(h.side), x=new THREE.Vector3(1,0,0).applyQuaternion(h.g.quaternion); x.y-=.35; if(h.mir) x.copy(this.mx(x)); await this.to(h,s.add(new THREE.Vector3(0,-.25,0)),x,dur); this.remove(h); },      /* 5.7 사용자 : 거둘 때 손가락을 위로 돌려 손목이 꺾인 채 나갔다 → 뻗은 방향 그대로(조금 아래로) 물린다 */
   // 검지 끝을 p 에 : 손 틀에서 본 검지 끝만큼 물러선 자리
   tipAt(h,p,x=new THREE.Vector3(0,1,0)){ this.apply(h,this.POSE.point,null,1); h.cur='point'; h.k=1; const q=this.quat(x,this.shoulder(h.side).sub(p)); h.g.updateMatrixWorld(true); const t=h.g.worldToLocal(h.tip.getWorldPosition(new THREE.Vector3())); return {p:p.clone().sub(t.applyQuaternion(q)),q,x}; },
   // 콕 누르기 : 손가락 끝으로 p 를 눌렀다 뗀다 (back = 뗄 때 물러날 쪽)
-  async poke(h,p,back,dur=.16){ const a=this.tipAt(h,p), q0=h.g.quaternion.clone(), p0=h.g.position.clone(), off=a.p.clone().add(back); const mv=(pA,pB,qA,qB,d)=>new Promise(res=>{ let k=0; const f=dt=>{ k=Math.min(1,k+dt/d); const e=k*k*(3-2*k); h.g.position.lerpVectors(pA,pB,e); h.g.quaternion.copy(qA).slerp(qB,e); if(k>=1){ TICK.splice(TICK.indexOf(f),1); res(); } }; TICK.push(f); });
+  async poke(h,p,back,dur=.16){ const a=this.tipAt(h,p), q0=h.g.quaternion.clone(), p0=h.g.position.clone(), off=a.p.clone().add(back); const mv=(pA,pB,qA,qB,d)=>new Promise(res=>{ let k=0; const f=dt=>{ k=Math.min(1,k+dt/d); const e=k*k*(3-2*k); h.g.position.lerpVectors(pA,pB,e); h.g.quaternion.copy(qA).slerp(qB,e); if(k>=1){ untick(f); res(); } }; TICK.push(f); });
     await mv(p0,off,q0,a.q,dur); await mv(off,a.p,a.q,a.q,dur*.5); AUDIO.tone(1250,.03,'square',.04); await mv(a.p,off,a.q,a.q,dur*.6); },
 };

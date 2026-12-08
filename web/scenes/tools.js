@@ -43,7 +43,7 @@ const STORY={
   // 기다리기 : 물건을 누를 때까지
   wait(mesh,name,o={}){ return new Promise(res=>{ const it=interact(mesh,name,()=>{ if(!it.done){ it.done=true; INTER.splice(INTER.indexOf(it),1); res(); } },{range:o.range||3,enabled:o.enabled}); }); },
   // 위치에 닿을 때까지
-  reach(x,z,r=1.2){ return new Promise(res=>{ const f=()=>{ if(Math.hypot(P.x-x,P.z-z)<r){ TICK.splice(TICK.indexOf(f),1); res(); } }; TICK.push(f); }); },
+  reach(x,z,r=1.2){ return new Promise(res=>{ const f=()=>{ if(Math.hypot(P.x-x,P.z-z)<r){ untick(f); res(); } }; TICK.push(f); }); },
   // 갈 곳 위에 깜빡이는 표지 → 지우는 함수
   mark(x,y,z){ const cv=document.createElement('canvas'); cv.width=cv.height=64; const g=cv.getContext('2d');
     g.strokeStyle='#ff5a36'; g.lineWidth=6; g.beginPath(); g.moveTo(32,6); g.lineTo(58,32); g.lineTo(32,58); g.lineTo(6,32); g.closePath(); g.stroke();
@@ -53,7 +53,7 @@ const STORY={
   async go(x,z,text,{r=1.4,y=1.6}={}){ goal(text); const un=this.mark(x,y,z); await this.reach(x,z,r); un(); },
   async at(mesh,name,text,o={}){ if(text) goal(text); const v=new THREE.Vector3(); new THREE.Box3().setFromObject(mesh).getCenter(v); const un=this.mark(v.x,v.y+(o.up||.7),v.z); await this.wait(mesh,name,o); un(); },
   // 한 곳을 지날 때 한 번 (독백 · 연출)
-  once(x,z,r,fn){ const f=()=>{ if(S.phase==='play'&&!TALK.on&&Math.hypot(P.x-x,P.z-z)<r){ TICK.splice(TICK.indexOf(f),1); fn(); } }; TICK.push(f); },
+  once(x,z,r,fn){ const f=()=>{ if(S.phase==='play'&&!TALK.on&&Math.hypot(P.x-x,P.z-z)<r){ untick(f); fn(); } }; TICK.push(f); },
 
   /* ---- 문제 화면 : 위쪽 패널 (문제는 나중에 사용자 지시로 끼운다) ---- */
   panel(hd){ const el=document.createElement('div'); el.className='spanel'; el.innerHTML=`<p class="hd"><span>${hd}</span><span class="ph"></span></p><div class="bd"></div><p class="msg"></p>`;
@@ -114,7 +114,7 @@ const SQUELCH=(v=.2)=>SFX.play('squelch',{vol:Math.min(1,v*4)});
 const FX={
   black(op){ FXEL('blackout').style.opacity=op; },                          // 순간 암전 (1 = 완전히)
   flash(color='#ff2a10',ms=420){ const e=FXEL('flashfx'); e.style.transition='none'; e.style.background=color; e.style.opacity=.8; setTimeout(()=>{ e.style.transition=`opacity ${ms}ms`; e.style.opacity=0; },30); },
-  shake(dur=.5,amp=.06){ let t=0; const f=dt=>{ t+=dt; const k=amp*Math.max(0,1-t/dur); camera.position.x+=(Math.random()-.5)*k; camera.position.y+=(Math.random()-.5)*k; camera.rotateZ((Math.random()-.5)*k*.6); if(t>dur) TICK.splice(TICK.indexOf(f),1); }; TICK.push(f); },      // 기울기는 더하기만 (도킹 때 함께 도는 화면이 바로 섰다가 다시 기울던 것 — 4.18)
+  shake(dur=.5,amp=.06){ let t=0; const f=dt=>{ t+=dt; const k=amp*Math.max(0,1-t/dur); camera.position.x+=(Math.random()-.5)*k; camera.position.y+=(Math.random()-.5)*k; camera.rotateZ((Math.random()-.5)*k*.6); if(t>dur) untick(f); }; TICK.push(f); },      // 기울기는 더하기만 (도킹 때 함께 도는 화면이 바로 섰다가 다시 기울던 것 — 4.18)
   // 조명이 이따금 끊긴다 → 멈추는 함수
   flicker(){ let next=1+Math.random()*2, off=0; const f=dt=>{ if(off>0){ off-=dt; if(off<=0) FX.black(0); return; } next-=dt;
       if(next<=0){ next=1.5+Math.random()*3.5; off=.06+Math.random()*.14; FX.black(.88); AUDIO.noise(.08,.05,0,6000); } };
@@ -133,7 +133,7 @@ const BLOOD={
   pool(x,z,s=1.6,y=0){ const m=new THREE.Mesh(new THREE.PlaneGeometry(s,s),this.poolMat()); m.rotation.set(-Math.PI/2,0,Math.random()*6); m.position.set(x,y+.036,z); m.renderOrder=2; WORLD.add(m); return m; },      // 복도 바닥 면이 3 cm 높다 — 그 위로
   // 핏방울이 튄다 (p 에서 n 개 · 속도 spd)
   spray(p,n,spd,col){ const tex=this.tex(); for(let k=0;k<n;k++){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,color:col||0xffffff})); sp.scale.setScalar(.03+Math.random()*.06); sp.position.copy(p); WORLD.add(sp);
-    const v=new THREE.Vector3(Math.random()-.5,Math.random()*.9+.2,Math.random()-.5).multiplyScalar(spd); let t=0; const fn=dt=>{ t+=dt; sp.position.addScaledVector(v,dt); v.y-=dt*7; if(sp.position.y<.02){ v.set(0,0,0); sp.position.y=.02; } if(t>1.4){ WORLD.remove(sp); TICK.splice(TICK.indexOf(fn),1); } }; TICK.push(fn); } },
+    const v=new THREE.Vector3(Math.random()-.5,Math.random()*.9+.2,Math.random()-.5).multiplyScalar(spd); let t=0; const fn=dt=>{ t+=dt; sp.position.addScaledVector(v,dt); v.y-=dt*7; if(sp.position.y<.02){ v.set(0,0,0); sp.position.y=.02; } if(t>1.4){ WORLD.remove(sp); untick(fn); } }; TICK.push(fn); } },
   // 끌린 자국 : (x,z) 에서 ang 쪽으로 len m — 길게 번진 핏줄기가 끝으로 갈수록 옅어진다 (몸은 x,z 에 있다)
   trail(x,z,ang,len=3,w=.6){ if(!this._tr) this._tr=[0,1].map(()=>{ const c=document.createElement('canvas'); c.width=128; c.height=512; const g=c.getContext('2d');
         for(let i=0;i<46;i++){ const px=20+Math.random()*88, y0=Math.random()*150, y1=y0+90+Math.random()*(400-y0), wd=2+Math.random()*13, gr=g.createLinearGradient(0,y0,0,y1), a=.5+Math.random()*.4; gr.addColorStop(0,`rgba(62,2,2,${a})`); gr.addColorStop(.75,`rgba(52,1,1,${a*.55})`); gr.addColorStop(1,'rgba(40,0,0,0)');
@@ -148,8 +148,8 @@ const BLOOD={
     if(!P3.length) return null; const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P3,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C3,3)); g.computeVertexNormals();
     const m=new THREE.Mesh(g,this._sc||(this._sc=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0,side:THREE.DoubleSide}))); WORLD.add(m); return m; },
   // 천장 한 점에서 떨어진다
-  drip(x,y,z,dur=4){ const tex=this.tex(); let t=0, n=0; const f=dt=>{ t+=dt; if(t>dur){ TICK.splice(TICK.indexOf(f),1); return; } n+=dt*(6-t); while(n>1){ n--; const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false})); sp.scale.setScalar(.03+Math.random()*.03); sp.position.set(x+(Math.random()-.5)*.25,y,z+(Math.random()-.5)*.25); WORLD.add(sp);
-      let v=0; const g=dt=>{ v+=dt*9.8; sp.position.y-=v*dt; if(sp.position.y<.02){ WORLD.remove(sp); TICK.splice(TICK.indexOf(g),1); } }; TICK.push(g); } }; TICK.push(f); },
+  drip(x,y,z,dur=4){ const tex=this.tex(); let t=0, n=0; const f=dt=>{ t+=dt; if(t>dur){ untick(f); return; } n+=dt*(6-t); while(n>1){ n--; const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false})); sp.scale.setScalar(.03+Math.random()*.03); sp.position.set(x+(Math.random()-.5)*.25,y,z+(Math.random()-.5)*.25); WORLD.add(sp);
+      let v=0; const g=dt=>{ v+=dt*9.8; sp.position.y-=v*dt; if(sp.position.y<.02){ WORLD.remove(sp); untick(g); } }; TICK.push(g); } }; TICK.push(f); },
 };
 
 /* ---- 몸에 칠하기 : 피 · 찢김 · 때 ----
@@ -243,7 +243,7 @@ const GUN={held:null,kick:0,cool:0,targets:[],aim:0,aimT:0,lamp:true,lampK:1,
     const beam=this.beam||(this.beam=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1,6,1,true),new THREE.MeshBasicMaterial({color:0xff9a50,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false})));
     const len=m.distanceTo(end); beam.scale.y=len; beam.position.copy(m).lerp(end,.5); beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),end.clone().sub(m).normalize()); beam.material.opacity=.95; beam.visible=true; if(!beam.parent) WORLD.add(beam);
     const fl=this.fill, i0=TICK.indexOf(this.fade); if(i0>=0) TICK.splice(i0,1);
-    let t=0; const fade=this.fade=dt=>{ t+=dt; const k=Math.max(0,1-t*12); beam.material.opacity=Math.max(0,.95-t*9); fl.color.setHex(0xfff1dc).lerp(new THREE.Color(0xffa060),k); fl.intensity=.95+4*k; fl.distance=1.3+5.7*k; if(t>.12){ beam.visible=false; fl.color.setHex(0xfff1dc); fl.intensity=.95; fl.distance=1.3; TICK.splice(TICK.indexOf(fade),1); this.fade=null; } }; TICK.push(fade);
+    let t=0; const fade=this.fade=dt=>{ t+=dt; const k=Math.max(0,1-t*12); beam.material.opacity=Math.max(0,.95-t*9); fl.color.setHex(0xfff1dc).lerp(new THREE.Color(0xffa060),k); fl.intensity=.95+4*k; fl.distance=1.3+5.7*k; if(t>.12){ beam.visible=false; fl.color.setHex(0xfff1dc); fl.intensity=.95; fl.distance=1.3; untick(fade); this.fade=null; } }; TICK.push(fade);
     if(hit) hit.hit(end,d); else BLOOD.spray(end,6,1.2,0xffb070); },
 };
 // 두 점 사이를 벽 · 가구가 막지 않나 (몸 충돌 칸으로)

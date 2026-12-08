@@ -199,28 +199,33 @@ const GAME={part:2, cp:null,
     BLOOD.spray(chest,30,3); SFX.play('burst',{at:chest}); await sleep(500); BLOOD.spray(chest,40,3.6); AUDIO.noise(.6,.3,0,900); await sleep(400);
     const fl=new THREE.PointLight(0xff2010,8,6,1.6); fl.position.copy(chest); WORLD.add(fl); setTimeout(()=>WORLD.remove(fl),160);
     BLOOD.spray(chest,70,5); AUDIO.tone(1100,.5,'sawtooth',.07,0,700); STING(.8); FX.flash('#ff2010',300); FX.shake(.5,.05);
-    shake=false; TICK.splice(TICK.indexOf(sh),1); le.wrap.rotation.set(-Math.PI/2+.12,0,0); le.wrap.position.y=.1; le.wear&&le.wear.add([[.5,.68,.9,.11,'w'],[.5,.6,.85,.13,'b']]);
+    shake=false; untick(sh); le.wrap.rotation.set(-Math.PI/2+.12,0,0); le.wrap.position.y=.1; le.wear&&le.wear.add([[.5,.68,.9,.11,'w'],[.5,.6,.85,.13,'b']]);
     const l=await LARVA.spawn(chest.x,chest.z,0); l.state='rise'; l.t=1.4; l.wrap.rotation.y=Math.atan2(P.x-chest.x,P.z-chest.z); l.wrap.position.y=.0;
     LARVA.hosts.push({x:chest.x,z:chest.z,done:true}); await sleep(900); return l; },
   leahDead(){ const lx=24.5, lz=-5.0; this.leahBody(lx,lz).then(le=>{ le.wear.add([[.5,.68,.9,.11,'w'],[.5,.6,.85,.13,'b']]); le.wrap.rotation.x=-Math.PI/2+.12; }); BLOOD.pool(lx,lz-1,2.2); S.flags.leahFound=true; },
 
   /* ---- ④ 미션 (5.0 사용자) : 기관실 문 → 원자로를 살피면 큐브가 다 탔다 → 연구실 예비 큐브 (남은 애벌레) → 점화 소켓 → 정전 (scenes/reactor.js · atrox4.js) ---- */
   //   애벌레는 미션을 하는 길에 시신 곁 · 덕트 밑에서 덮친다 · 죽으면 그 미션의 처음부터
-  async mission(){ const f=S.flags; S.phase='play'; P.free=true; ME.bar=true; ME.show(); LARVA.on=true; LARVA.onKill=null; MUSIC.play('hunt',{fade:2}); this.larvae();
+  async mission(){ const f=S.flags, id=this.mid=(this.mid||0)+1, gone=()=>id!==this.mid; this.guard(); S.phase='play'; P.free=true; ME.bar=true; ME.show(); LARVA.on=true; LARVA.onKill=null; MUSIC.play('hunt',{fade:2}); this.larvae();
     if(!f.engIn){ SAVE.at('hunt'); this.save(4.2,10.5,-Math.PI/2); goal('미션 1 · 기관실 문을 연다 — 복도 동쪽 끝');
-      if(!f.larvaTold){ f.larvaTold=true; S.phase='cut'; P.free=false; await TALK.say([VGC('크리스, 하나 알려 드립니다. 애벌레는 권총 세 발이면 죽습니다.'),VGC('시신 곁이나 덕트 밑을 지날 때 — 깨어나면 쏘십시오. 세 번 물리면 버티지 못합니다.')]); S.phase='play'; P.free=true; }
+      if(!f.larvaTold){ f.larvaTold=true; S.phase='cut'; P.free=false; await TALK.say([VGC('크리스, 하나 알려 드립니다. 애벌레는 권총 세 발이면 죽습니다.'),VGC('시신 곁이나 덕트 밑을 지날 때 — 깨어나면 쏘십시오. 세 번 물리면 버티지 못합니다.')]); if(gone()) return; S.phase='play'; P.free=true; }
       /* 4.44 사용자 : 기관실 문은 처음부터 잠겨 있다 — 출입 인증 암호(LIGHT)가 열쇠 (scenes/reactor.js engDoor) */
-      await until(()=>f.engOpen||(P.x>52.3&&S.phase==='play'&&!TALK.on)); if(!f.engOpen&&!f.engLock){ f.engLock=true; S.phase='cut'; P.free=false; await TALK.say([I('…잠겨 있다. 기관실 출입 인증 — 영문 다섯 글자.'),I('문 위에 화면, 문짝마다 포스터. …누가 일부러 붙여 둔 거야.')]); S.phase='play'; P.free=true; goal('미션 1 · 기관실 출입 인증 암호를 알아낸다 — 문 위 화면 · 문짝 포스터 둘'); }
-      await until(()=>SHIP.zoneAt(P.x,P.z)==='engine'&&S.phase==='play'); f.engIn=true; }
+      await until(()=>gone()||f.engOpen||(P.x>52.3&&S.phase==='play'&&!TALK.on)); if(gone()) return; if(!f.engOpen&&!f.engLock){ f.engLock=true; S.phase='cut'; P.free=false; await TALK.say([I('…잠겨 있다. 기관실 출입 인증 — 영문 다섯 글자.'),I('문 위에 화면, 문짝마다 포스터. …누가 일부러 붙여 둔 거야.')]); if(gone()) return; S.phase='play'; P.free=true; goal('미션 1 · 기관실 출입 인증 암호를 알아낸다 — 문 위 화면 · 문짝 포스터 둘'); }
+      await until(()=>gone()||f.engIn||SHIP.zoneAt(P.x,P.z)==='engine'&&S.phase==='play'); if(gone()) return; f.engIn=true; }
     if(!f.burnt){ SAVE.at('engine'); this.save(56.3,10.5,-Math.PI/2);
-      if(!f.engSeen){ f.engSeen=true; S.phase='cut'; P.free=false; goal(''); await TALK.say([I('…기관실. 원자로가 죽어 있다.'),VGC('원자로 받침 둘레에 장치가 셋 있습니다. 노심 점화 소켓부터 확인하십시오.')]); S.phase='play'; P.free=true; }
-      goal('미션 2 · 원자로를 살핀다 — 원자로 받침 둘레의 노심 점화 소켓'); await RX.burnt(); }
-    if(!f.spare) await A4.labCube();
+      if(!f.engSeen){ f.engSeen=true; S.phase='cut'; P.free=false; goal(''); await TALK.say([I('…기관실. 원자로가 죽어 있다.'),VGC('원자로 받침 둘레에 장치가 셋 있습니다. 노심 점화 소켓부터 확인하십시오.')]); if(gone()) return; S.phase='play'; P.free=true; }
+      goal('미션 2 · 원자로를 살핀다 — 원자로 받침 둘레의 노심 점화 소켓'); await RX.burnt(); if(gone()) return; }
+    if(!f.spare){ await A4.labCube(); if(gone()) return; }
     SAVE.at('reactor'); this.save(56.3,10.5,-Math.PI/2); LARVA.on=false;
-    goal('미션 3 · 예비 큐브를 노심 점화 소켓에 넣고 점화한다 — 기관실 원자로'); await RX.ignite();
+    goal('미션 3 · 예비 큐브를 노심 점화 소켓에 넣고 점화한다 — 기관실 원자로'); await RX.ignite(); if(gone()) return;
     return A4.go(); },      // 점화 → 정전 → … (scenes/atrox4.js)
+  /* 5.7 사용자 : 기관실 문이 열려 들어가도 열에 둘은 '미션 1'에 멈춰 있던 것 — 미션을 잇는 기다리기가 끊겨도 (대사 겹침 · 일 목록에서 빠짐)
+     1 초마다 따로 본다 : 문이 열렸고 · 기관실 안에 서 있고 · 대사도 연출도 없는데 3 초째 미션 2 로 넘어가지 않으면 → 기관실에서부터 다시 잇는다 (앞의 것은 gone 으로 멈춘다) */
+  guard(){ if(this._gd) return; let n=0; this._gd=setInterval(()=>{ const f=S.flags;
+      const stuck=!!(SHIP.doors&&SHIP.doors.engine&&f.vega&&f.engOpen&&!f.burnt&&(!f.engIn||!f.engSeen)&&!this.dying&&SHIP.zoneAt(P.x,P.z)==='engine'&&S.phase==='play'&&P.free&&!TALK.on);
+      n=stuck?n+1:0; if(n<3) return; n=0; console.warn('미션 감시 : 기관실에 들어왔는데 미션 2 로 넘어가지 않아 다시 잇는다'); f.engIn=true; this.mission(); },1000); },
 };
 // 입김 : 작은 흰 안개가 퍼지며 사라진다
 function breath(p){ const t=BREATH_TEX(); const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,opacity:.0})); sp.position.copy(p); sp.scale.setScalar(.15); WORLD.add(sp);
-  let k=0; const f=dt=>{ k+=dt; sp.material.opacity=Math.sin(Math.min(1,k/1.6)*Math.PI)*.18; sp.scale.setScalar(.15+k*.25); sp.position.y+=dt*.05; if(k>1.6){ WORLD.remove(sp); TICK.splice(TICK.indexOf(f),1); } }; TICK.push(f); }
+  let k=0; const f=dt=>{ k+=dt; sp.material.opacity=Math.sin(Math.min(1,k/1.6)*Math.PI)*.18; sp.scale.setScalar(.15+k*.25); sp.position.y+=dt*.05; if(k>1.6){ WORLD.remove(sp); untick(f); } }; TICK.push(f); }
 const BREATH_TEX=()=>BREATH_TEX.t||(BREATH_TEX.t=(()=>{ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'), r=g.createRadialGradient(32,32,0,32,32,32); r.addColorStop(0,'rgba(230,236,245,.9)'); r.addColorStop(1,'rgba(230,236,245,0)'); g.fillStyle=r; g.fillRect(0,0,64,64); return new THREE.CanvasTexture(c); })());

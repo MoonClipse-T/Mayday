@@ -90,7 +90,7 @@ const LARVA=(()=>{ let proto=null; const hosts=[], list=[]; const L={hosts,list,
     BLOOD.spray(p,40,3,0xd8ff70); const g=BLOOD.pool(l.wrap.position.x,l.wrap.position.z,.9); g.material=g.material.clone(); g.material.color.setRGB(.5,.8,.2);
     if(d) l.kb.set(d.x,0,d.z).normalize().multiplyScalar(1.8);
     let t=0; const f=dt=>{ t+=dt; const w=l.wrap.position, y0=floorAt(w.x,w.z); knock(l,dt,5); l.wrap.rotation.x*=1-Math.min(1,dt*6); if(t<=2.5) w.y=Math.max(y0,w.y-dt*3.2); else { const k=Math.min(1,(t-2.5)/2); l.wrap.scale.setScalar(1-k*.5); w.y=y0-k*.12; }
-      if(t>4.5){ TICK.splice(TICK.indexOf(f),1); WORLD.remove(l.wrap); const i=list.indexOf(l); if(i>=0) list.splice(i,1); } }; TICK.push(f);
+      if(t>4.5){ untick(f); WORLD.remove(l.wrap); const i=list.indexOf(l); if(i>=0) list.splice(i,1); } }; TICK.push(f);
     L.onKill&&L.onKill(L.left()); }
   // 밀려나기 : 벽에 막히면 선다 (벽 너머 · 선체 밖으로 밀려나 잡을 수 없게 되던 것 — 4.18)
   function knock(l,dt,k){ const w=l.wrap.position, nx=w.x+l.kb.x*dt, nz=w.z+l.kb.z*dt; if(SOLID.hit(nx,nz,w.y+.12,w.y+.45,.15)) l.kb.set(0,0,0); else { w.x=nx; w.z=nz; } l.kb.multiplyScalar(1-Math.min(1,dt*k)); }
@@ -221,7 +221,7 @@ const BEAST=(()=>{ let proto=null; const list=[]; const B={list,H:2.55};
     B.grate=new THREE.MeshStandardMaterial({map:t,roughness:.55,metalness:.6,side:THREE.DoubleSide}); B.hole=new THREE.MeshBasicMaterial({color:0x000000,side:THREE.DoubleSide}); B.told=0;
     for(const v of B.VENTS){ v.y=2.35; for(let k=1.7;k<3.6;k+=.05) if(SOLID.hit(v.x,v.z,k,k+.05,.25)){ v.y=k; break; } v.open=false;
       v.mesh=new THREE.Mesh(new THREE.PlaneGeometry(1.05,1.05),B.grate); v.mesh.rotation.x=Math.PI/2; v.mesh.position.set(v.x,v.y-.03,v.z); WORLD.add(v.mesh); } };
-  const anim=(dur,fn)=>new Promise(res=>{ let k=0; const f=dt=>{ k=Math.min(1,k+dt/dur); fn(k); if(k>=1){ TICK.splice(TICK.indexOf(f),1); res(); } }; TICK.push(f); });
+  const anim=(dur,fn)=>new Promise(res=>{ let k=0; const f=dt=>{ k=Math.min(1,k+dt/dur); fn(k); if(k>=1){ untick(f); res(); } }; TICK.push(f); });
   // 격자가 떨어진다 (한 번) — 뚫린 자리는 검은 구멍
   B.openVent=function(v){ if(v.open||!v.mesh) return; v.open=true; v.mesh.material=B.hole; SFX.play('locker_open',{at:v,vol:1}); AUDIO.noise(.25,.3,0,2400);
     const m=new THREE.Mesh(v.mesh.geometry,B.grate); m.position.copy(v.mesh.position); m.rotation.x=Math.PI/2; WORLD.add(m); const y0=m.position.y, y1=floorAt(v.x,v.z)+.05, sx=(Math.random()-.5)*1.2;

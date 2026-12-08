@@ -62,7 +62,7 @@ const A3={
     const wl=new THREE.Mesh(new THREE.PlaneGeometry(.9,1.1),new THREE.MeshBasicMaterial({map:this.tex(this.claws(3,9)),transparent:true,depthWrite:false})); wl.position.set(-.95,1.55,.02); wl.rotation.z=.25; g.add(wl);
     // 불꽃 : 고치기 전까지 가끔 튄다
     const sp=new THREE.PointLight(0x9fd0ff,0,2.6,2); sp.position.set(.2,1.5,.35); g.add(sp); let t=1;
-    const fx=dt=>{ if(!g.parent) return TICK.splice(TICK.indexOf(fx),1); if(f.panelFixed){ sp.intensity=0; return; } t-=dt; sp.intensity*=.6; if(t<=0){ t=.8+Math.random()*3; sp.intensity=2.4; if(Math.hypot(P.x-P0.x,P.z-P0.z)<9) AUDIO.noise(.08,.04,0,5200,'highpass'); } }; TICK.push(fx);
+    const fx=dt=>{ if(!g.parent) return untick(fx); if(f.panelFixed){ sp.intensity=0; return; } t-=dt; sp.intensity*=.6; if(t<=0){ t=.8+Math.random()*3; sp.intensity=2.4; if(Math.hypot(P.x-P0.x,P.z-P0.z)<9) AUDIO.noise(.08,.04,0,5200,'highpass'); } }; TICK.push(fx);
     // 위 천장 격자는 뜯겨 떨어져 있다 (그것이 드나든 구멍)
     const v=BEAST.VENTS.find(v=>v.x===this.VENT); if(v&&v.mesh&&!v.open){ v.open=true; v.mesh.material=BEAST.hole; const gr=new THREE.Mesh(v.mesh.geometry,BEAST.grate); gr.position.set(v.x+.5,floorAt(v.x,v.z)+.04,v.z-.3); gr.rotation.set(Math.PI/2,0,.6); WORLD.add(gr); }
     const pick=new THREE.Mesh(new THREE.BoxGeometry(1.3,1.7,1.1),PICK); pick.position.set(P0.x,1.2,P0.z-.5); WORLD.add(pick);
@@ -82,7 +82,7 @@ const A3={
     const glow=new THREE.PointLight(0x3dff7a,0,1.6,2); glow.position.set(.22,.36,.3); g.add(glow);
     const mod=item||new THREE.Mesh(new THREE.BoxGeometry(.32,.08,.06),new THREE.MeshStandardMaterial({color:0xff7a2a,roughness:.5,emissive:0x2a0e02})); mod.position.set(0,item?.29:.3,0); g.add(mod);      // 4.44 : 예비 큐브 · 배터리 · 산소통도 이 함에
     const got=()=>(f.mods||[]).includes(id); if(got()){ mod.visible=false; lid.rotation.x=-1.9; led.material.color.setHex(0x333333); }
-    const blink=()=>{ if(!g.parent) return TICK.splice(TICK.indexOf(blink),1); const on=!got()&&Math.sin(S.t*5)>.2; led.visible=on||got(); glow.intensity=on?.5:0; }; TICK.push(blink);
+    const blink=()=>{ if(!g.parent) return untick(blink); const on=!got()&&Math.sin(S.t*5)>.2; led.visible=on||got(); glow.intensity=on?.5:0; }; TICK.push(blink);
     const pick=new THREE.Mesh(new THREE.BoxGeometry(.9,.9,.9),PICK); pick.position.set(x,y+.4,z); WORLD.add(pick);
     return {id,name,g,lid,mod,pick,x,z,y,led}; },
   // 실제로 보이는 면의 높이 (5.5 : 라운지 나무 바닥은 0.13 m — floorAt 은 0 이라 물건이 묻혔다)
@@ -91,7 +91,7 @@ const A3={
   async take(cs,o={}){ const f=S.flags; S.phase='cut'; P.free=false; ME.setCrouch(false);
     if(o.quick){ cs.mod.visible=false; if(cs.led) cs.led.material.color.setHex(0x333333); AUDIO.tone(520,.06,'square',.04); AUDIO.noise(.1,.08,0,2000); f.mods=(f.mods||[]).concat(cs.id); AUDIO.tone(660,.08,'sine',.05); AUDIO.tone(990,.12,'sine',.05,.08); toast(typeof o.quick==='string'?o.quick+' — 챙겼다':'챙겼다',1800); await sleep(300); S.phase='play'; P.free=true; return; }      /* 5.7 사용자 : 손으로 잡는 동작 없이 그냥 얻는다 */
     const fw=new THREE.Vector3(Math.sin(cs.g.rotation.y),0,Math.cos(cs.g.rotation.y)), sx=cs.x+fw.x*1.05, sz=cs.z+fw.z*1.05; await camTo({x:sx,z:sz,yaw:yawTo(cs.x,cs.z),pitch:cs.y>.3?Math.atan2(cs.y+.25-1.55,1.05):-.62,eye:cs.y>.3?1.55:1.35},.7);      // 탁자 위 함이면 서서 내려다본다
-    if(!cs.bare){ SFX.play('locker_open',{at:cs.g.position,vol:.7}); await new Promise(r=>{ let k=0; const fn=dt=>{ k=Math.min(1,k+dt/.45); cs.lid.rotation.x=-1.9*k*k; if(k>=1){ TICK.splice(TICK.indexOf(fn),1); r(); } }; TICK.push(fn); }); }
+    if(!cs.bare){ SFX.play('locker_open',{at:cs.g.position,vol:.7}); await new Promise(r=>{ let k=0; const fn=dt=>{ k=Math.min(1,k+dt/.45); cs.lid.rotation.x=-1.9*k*k; if(k>=1){ untick(fn); r(); } }; TICK.push(fn); }); }
     const p=cs.mod.getWorldPosition(new THREE.Vector3()), h=HANDS.left('open'), dir=p.clone().sub(camera.getWorldPosition(new THREE.Vector3())).normalize();
     await HANDS.enter(h,WORLD,p.clone().addScaledVector(dir,-.35).add(new THREE.Vector3(0,.12,0)),dir,.5); await HANDS.to(h,p.clone().add(new THREE.Vector3(0,.04,0)),dir,.3); HANDS.pose(h,'pinch',.15); await sleep(160);
     { const m=cs.mod.clone(); cs.mod.parent.add(m); m.position.copy(cs.mod.position); m.quaternion.copy(cs.mod.quaternion); m.scale.copy(cs.mod.scale); h.g.attach(m); }      /* 5.7 사용자 : 집은 큐브를 손에 든 채 거둔다 */
@@ -109,7 +109,7 @@ const A3={
     const m=new THREE.Mesh(new THREE.PlaneGeometry(1.9,2.4),new THREE.MeshBasicMaterial({map:this.tex(c)})); m.position.set(H.x,1.22,H.z); m.visible=false; WORLD.add(m); return this.ht=m; },
   async setHatch(open){ const m=this.hatch(); SFX.play('airlock',{at:m.position,vol:.9}); AUDIO.noise(.9,.12,0,700); if(open){ await sleep(350); m.visible=true; } else { m.visible=false; await sleep(200); AUDIO.tone(70,.5,'square',.09); THUD(.6); FX.shake(.35,.03); } this.hatchOpen=open; },
   // MAYDAY 를 되풀이한다 (R-1 외부 스피커)
-  morse(on){ this.mOn=on; if(!on) return; if(this._mf&&TICK.includes(this._mf)) return; let t=0; this._mf=dt=>{ if(!this.mOn){ TICK.splice(TICK.indexOf(this._mf),1); return; } t-=dt; if(t<=0){ const d=Math.hypot(P.x-this.HATCH.x,P.z-this.HATCH.z); t=(MORSE.play('MAYDAY',{vol:clamp(.08-d*.0012,.012,.07)})||3)+2.2; } }; TICK.push(this._mf); },
+  morse(on){ this.mOn=on; if(!on) return; if(this._mf&&TICK.includes(this._mf)) return; let t=0; this._mf=dt=>{ if(!this.mOn){ untick(this._mf); return; } t-=dt; if(t<=0){ const d=Math.hypot(P.x-this.HATCH.x,P.z-this.HATCH.z); t=(MORSE.play('MAYDAY',{vol:clamp(.08-d*.0012,.012,.07)})||3)+2.2; } }; TICK.push(this._mf); },
 
   /* ---------- ④ 웜홀 속 : 밖에서 본 1호 · 뱃머리의 R-1 → 분리 ---------- */
   // 바깥 장면 : 1호 겉 (ship_ext · 1호 안은 비운다) — tunnel 이면 웜홀 터널 · 아니면 목성 곁
@@ -139,13 +139,13 @@ const A3={
     await TALK.say([VGC('웜홀 진입. 선체 응력 70 퍼센트.'),I('…버텨라, 1호.'),{...VGC('18 Hz — 없습니다. 이 배에 탄 건 크리스뿐입니다.'),fx:()=>{ for(let i=0;i<3;i++) AUDIO.tone(1200,.05,'sine',.03,i*.35); }},I('…끝났다.')]);
     await sleep(1200); clearInterval(rum);
     // 출구 : 하얗게
-    const U=SKY.U; let e=0; await new Promise(r=>{ const f=dt=>{ e=Math.min(1,e+dt/3.5); sh=.01+e*.06; Cp.lerp(new THREE.Vector3(10,4,zf-30),dt*.4); if(e>=1){ TICK.splice(TICK.indexOf(f),1); r(); } }; TICK.push(f); AUDIO.hum(1.2,30); });
+    const U=SKY.U; let e=0; await new Promise(r=>{ const f=dt=>{ e=Math.min(1,e+dt/3.5); sh=.01+e*.06; Cp.lerp(new THREE.Vector3(10,4,zf-30),dt*.4); if(e>=1){ untick(f); r(); } }; TICK.push(f); AUDIO.hum(1.2,30); });
     const fe=$('#fade'); fe.style.background='#fff'; fade.next='웜홀을 빠져나오는 중'; await fade(true,700); U.tun.value=0; await sleep(900);
     return this.home(true); },
   puff(G,at){ const tex=BREATH_TEX(); for(let i=0;i<14;i++){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,opacity:.0,color:0xdde8ff})); sp.position.copy(at); sp.scale.setScalar(1); G.add(sp);
-      const d=new THREE.Vector3(Math.random()-.5,Math.random()-.5,-Math.random()*.6).normalize().multiplyScalar(4+Math.random()*6); let k=0; const f=dt=>{ k+=dt; sp.position.addScaledVector(d,dt); sp.scale.setScalar(1+k*5); sp.material.opacity=Math.max(0,.55*(1-k/1.6)); if(k>1.6){ G.remove(sp); TICK.splice(TICK.indexOf(f),1); } }; TICK.push(f); } },
+      const d=new THREE.Vector3(Math.random()-.5,Math.random()-.5,-Math.random()*.6).normalize().multiplyScalar(4+Math.random()*6); let k=0; const f=dt=>{ k+=dt; sp.position.addScaledVector(d,dt); sp.scale.setScalar(1+k*5); sp.material.opacity=Math.max(0,.55*(1-k/1.6)); if(k>1.6){ G.remove(sp); untick(f); } }; TICK.push(f); } },
   flash(p){ const c=this.cv(128,128), g=c.getContext('2d'), r=g.createRadialGradient(64,64,0,64,64,64); r.addColorStop(0,'rgba(255,255,255,1)'); r.addColorStop(.3,'rgba(190,220,255,.6)'); r.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=r; g.fillRect(0,0,128,128);
-    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false})); sp.position.copy(p); WORLD.add(sp); let k=0; const f=dt=>{ k+=dt; sp.scale.setScalar(20+k*260); sp.material.opacity=Math.max(0,1-k/1.4); if(k>1.4) TICK.splice(TICK.indexOf(f),1); }; TICK.push(f); return sp; },
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false})); sp.position.copy(p); WORLD.add(sp); let k=0; const f=dt=>{ k+=dt; sp.scale.setScalar(20+k*260); sp.material.opacity=Math.max(0,1-k/1.4); if(k>1.4) untick(f); }; TICK.push(f); return sp; },
 
   /* ---------- ⑤ 귀환 : 목성 · 휴스턴 · 동면 · 끝 ---------- */
   async home(white){ SAVE.at('home'); S.phase='cut'; P.free=false; goal(''); if(!white){ fade.next='웜홀을 빠져나오는 중'; await fade(true,900); }

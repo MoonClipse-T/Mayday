@@ -9,7 +9,7 @@
 'use strict';
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
 // 매 프레임 할 일 : f(dt) 가 true 를 돌려주면 끝
-const until=f=>new Promise(res=>{ const t=dt=>{ if(f(dt)){ TICK.splice(TICK.indexOf(t),1); res(); } }; TICK.push(t); });
+const until=f=>new Promise(res=>{ const t=dt=>{ if(f(dt)){ untick(t); res(); } }; TICK.push(t); });
 const over=(dur,f)=>{ let k=0; return until(dt=>{ k=Math.min(1,k+dt/dur); f(k*k*(3-2*k),k); return k>=1; }); };
 
 const DO={g:null, D:{}, WC:V3(0,.6,-11.526), SUIT:[{o2:100,bat:9,date:'2091.03.18'},{o2:71,bat:9,date:'2091.03.18'}],
